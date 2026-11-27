@@ -1,9 +1,9 @@
-<div class="v-workspace">
-    <div class="s-heading"><div><span class="v-eyebrow">هیچ ارتباطی فراموش نشود</span><h1>پیگیری مشتریان</h1><p class="s-muted">تماس بعدی، درخواست مشتری یا کار باقی‌مانده را یادداشت کنید.</p></div>@can('crm.manage')<button class="s-btn s-mainbtn" wire:click="create"><i data-lucide="contact-round"></i> پیگیری جدید</button>@endcan</div>
+<div class="v-workspace v-unified-workspace v-guided-operations">
+    <div class="s-heading"><div><span class="v-eyebrow">هیچ ارتباطی فراموش نشود</span><h1 tabindex="-1" x-ref="operationsHeading">پیگیری مشتریان</h1><p class="s-muted">تماس بعدی، درخواست مشتری یا کار باقی‌مانده را یادداشت کنید.</p></div>@can('crm.manage')<button class="s-btn s-mainbtn" wire:click="create"><i data-lucide="contact-round"></i> پیگیری جدید</button>@endcan</div>
     <x-workspace.feedback :notice="$notice" />
     @if($showForm)
         <form wire:submit="save" class="s-panel v-form-panel" wire:key="followup-form-{{ $editingId ?? 'new' }}">
-            <div class="s-panelhead"><h2>{{ $editingId ? 'ویرایش پیگیری' : 'افزودن پیگیری' }}</h2><button type="button" class="s-btn" wire:click="$set('showForm', false)">بستن فرم</button></div>
+            <div class="s-panelhead"><h2 tabindex="-1" x-init="$nextTick(() => $el.focus())">{{ $editingId ? 'ویرایش پیگیری' : 'افزودن پیگیری' }}</h2><button type="button" class="s-btn" wire:click="$set('showForm', false)" @click="$refs.operationsHeading.focus()">بستن فرم</button></div>
             <x-workspace.field label="جست‌وجوی مشتری"><input wire:model.live.debounce.300ms="customerSearch" placeholder="نام یا شمارهٔ موبایل…" maxlength="120"></x-workspace.field>
             <div class="v-form-grid">
                 <x-workspace.field label="مشتری *" name="form.customer_id"><select wire:model="form.customer_id" required><option value="">انتخاب مشتری — تا ۵۰ نتیجهٔ جست‌وجو</option>@foreach($customers as $customer)<option value="{{ $customer->id }}">{{ $customer->name }} · {{ $customer->mobile }}</option>@endforeach</select></x-workspace.field>
@@ -11,7 +11,7 @@
             </div>
             <x-workspace.field label="چه کاری باید انجام شود؟ *" name="form.title"><input wire:model="form.title" maxlength="160" placeholder="مثلاً تماس دربارهٔ سفارش جدید" required></x-workspace.field>
             <x-workspace.field label="یادداشت" name="form.note"><textarea wire:model="form.note" rows="3" maxlength="3000"></textarea></x-workspace.field>
-            <div class="v-form-footer"><button class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="save">ذخیرهٔ پیگیری</button><button type="button" class="s-btn" wire:click="$set('showForm', false)">انصراف</button></div>
+            <div class="v-form-footer"><button class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="save"><span wire:loading.remove wire:target="save">ذخیرهٔ پیگیری</span><span wire:loading wire:target="save">در حال ذخیره…</span></button><button type="button" class="s-btn" wire:click="$set('showForm', false)" @click="$refs.operationsHeading.focus()">انصراف</button></div>
         </form>
     @endif
     <section class="s-panel">

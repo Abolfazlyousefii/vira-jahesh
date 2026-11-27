@@ -11,7 +11,7 @@ class ViraPublicLandingTest extends TestCase
 
     public function test_public_homepage_introduces_vira_as_business_management_software(): void
     {
-        $this->get('/')
+        $this->get('/vira')
             ->assertOk()
             ->assertSee('تمام کسب‌وکارتان')
             ->assertSee('در یک پنل مدیریتی یکپارچه')
@@ -25,7 +25,7 @@ class ViraPublicLandingTest extends TestCase
     {
         $loginUrl = route('login');
 
-        $this->get('/')
+        $this->get('/vira')
             ->assertOk()
             ->assertSee('ورود به پنل مدیریت')
             ->assertSee('href="'.$loginUrl.'"', false);
@@ -35,7 +35,7 @@ class ViraPublicLandingTest extends TestCase
     {
         config(['vira.sales_phone' => '02112345678']);
 
-        $this->get('/')
+        $this->get('/vira')
             ->assertOk()
             ->assertSee('02112345678')
             ->assertSee('tel:02112345678', false);
@@ -43,7 +43,7 @@ class ViraPublicLandingTest extends TestCase
 
     public function test_public_homepage_does_not_publish_a_placeholder_contact_address(): void
     {
-        $this->get('/')
+        $this->get('/vira')
             ->assertOk()
             ->assertDontSee('example.com')
             ->assertDontSee('info@example');
@@ -51,7 +51,7 @@ class ViraPublicLandingTest extends TestCase
 
     public function test_public_homepage_renders_the_features_section_once(): void
     {
-        $html = $this->get('/')->assertOk()->getContent();
+        $html = $this->get('/vira')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, 'همه‌چیز برای مدیریت ساده‌تر'));
     }

@@ -1,0 +1,130 @@
+/* Phase 3: existing operational pages share the restrained entry/workdesk language.
+   Catalog V2, customer 360 and the original website backend remain independently scoped. */
+#jstudio .v4-app .v-unified-workspace {
+    --s-primary: #152d3b;
+    --s-text: #152d3b;
+    --s-muted: #63717c;
+    --s-line: #e1e6e9;
+    --s-bg: #fafbfc;
+    --s-surface: #fff;
+    --s-soft: #edf5f5;
+    --v-accent-ink: #147d80;
+    min-width: 0;
+    gap: 20px;
+    font-size: 13px;
+    line-height: 1.8;
+}
+#jstudio .v4-app .v-unified-workspace > * { min-width: 0; }
+#jstudio .v4-app .v-unified-workspace .s-heading { padding: 0; background: transparent; border: 0; box-shadow: none; gap: 16px; align-items: center; }
+#jstudio .v4-app .v-unified-workspace .s-heading h1 { color: #152d3b; font-size: 23px; font-weight: 700; margin: 0 0 6px; }
+#jstudio .v4-app .v-unified-workspace .s-heading p { margin: 0; font-size: 12px; line-height: 1.9; }
+#jstudio .v4-app .v-unified-workspace .v-eyebrow { display: none; }
+#jstudio .v4-app .v-unified-workspace .s-panel { padding: 22px; border: 1px solid #e1e6e9; border-radius: 8px; background: #fff; box-shadow: none; }
+#jstudio .v4-app .v-unified-workspace .s-panel h2 { font-size: 15px; line-height: 1.8; color: #152d3b; }
+#jstudio .v4-app .v-unified-workspace .s-panelhead { gap: 12px; flex-wrap: wrap; }
+#jstudio .v4-app .v-unified-workspace .s-muted,
+#jstudio .v4-app .v-unified-workspace .v-subtext,
+#jstudio .v4-app .v-unified-workspace .v-help { color: #63717c; }
+#jstudio .v4-app .v-unified-workspace .s-btn { min-height: 40px; border: 1px solid #cdd5da; border-radius: 5px; padding: 8px 14px; background: #fff; color: #42535e; box-shadow: none; font-size: 12px; font-weight: 400; transition: border-color .15s, background .15s; }
+#jstudio .v4-app .v-unified-workspace .s-btn:hover { transform: none; border-color: #147d80; background: #f5f8f8; box-shadow: none; }
+#jstudio .v4-app .v-unified-workspace .s-mainbtn { color: #fff; background: #152d3b; border-color: #152d3b; }
+#jstudio .v4-app .v-unified-workspace .s-mainbtn:hover { color: #fff; background: #234653; border-color: #234653; }
+#jstudio .v4-app .v-unified-workspace .s-btn:disabled { opacity: .5; cursor: not-allowed; }
+#jstudio .v4-app .v-unified-workspace .v-field { gap: 7px; font-size: 12px; font-weight: 400; }
+#jstudio .v4-app .v-unified-workspace .v-field :is(input, select, textarea),
+#jstudio .v4-app .v-unified-workspace .v-quantity input { min-height: 42px; border: 1px solid #cdd5da; border-radius: 5px; padding: 9px 12px; background: #fff; color: #152d3b; box-shadow: none; }
+#jstudio .v4-app .v-unified-workspace .v-field :is(input, select, textarea):disabled { background: #f5f6f7; color: #63717c; }
+#jstudio .v4-app .v-unified-workspace .v-search { border: 1px solid #cdd5da; border-radius: 5px; background: #fff; }
+#jstudio .v4-app .v-unified-workspace .v-search input { min-height: 42px; font-size: 12px; }
+#jstudio .v4-app .v-unified-workspace :is(button, input, select, textarea, a, summary):focus-visible { outline: 2px solid #147d80; outline-offset: 3px; }
+#jstudio .v4-app .v-unified-workspace .v-table-wrap { min-width: 0; border: 1px solid #edf0f2; border-radius: 5px; }
+#jstudio .v4-app .v-unified-workspace .v-table th { padding: 12px 14px; color: #63717c; background: #fafbfc; font-size: 11px; }
+#jstudio .v4-app .v-unified-workspace .v-table td { padding: 14px; color: #42535e; font-size: 12px; border-color: #edf0f2; }
+#jstudio .v4-app .v-unified-workspace .v-table tbody tr:hover { background: #f8fafa; }
+#jstudio .v4-app .v-unified-workspace .v-toolbar { gap: 14px; }
+#jstudio .v4-app .v-unified-workspace .v-segments { gap: 4px; }
+#jstudio .v4-app .v-unified-workspace .s-pill { border-radius: 4px; font-size: 11px; font-weight: 400; }
+#jstudio .v4-app .v-unified-workspace .s-pill:not(.green):not(.orange):not(.blue) { color: #147d80; background: #edf5f5; }
+#jstudio .v4-app .v-unified-workspace .s-avatar,
+#jstudio .v4-app .v-unified-workspace .v-step { color: #147d80; background: #edf5f5; border-radius: 5px; box-shadow: none; }
+#jstudio .v4-app .v-unified-workspace .v-followup { padding: 18px 0; border-color: #edf0f2; }
+#jstudio .v4-app .v-unified-workspace .v-followup h2 { font-size: 13px; }
+#jstudio .v4-app .v-unified-workspace .v-empty { padding: 36px 16px; }
+#jstudio .v4-app .v-unified-workspace .v-empty-icon { width: 44px; height: 44px; border-radius: 6px; color: #147d80; background: #edf5f5; }
+#jstudio .v4-app .v-unified-workspace .v-product-choice { border-radius: 6px; box-shadow: none; background: #fff; }
+#jstudio .v4-app .v-unified-workspace .v-product-choice:hover { border-color: #147d80; background: #f8fafa; }
+#jstudio .v4-app .v-unified-workspace .v-cart-total { border-color: #e1e6e9; color: #152d3b; }
+@media (max-width: 700px) {
+    #jstudio .v4-app .v-unified-workspace .s-heading { align-items: flex-start; flex-direction: column; }
+    #jstudio .v4-app .v-unified-workspace .s-heading h1 { font-size: 21px; }
+    #jstudio .v4-app .v-unified-workspace .s-panel { padding: 16px; }
+    #jstudio .v4-app .v-unified-workspace .v-form-grid { grid-template-columns: minmax(0, 1fr); }
+    #jstudio .v4-app .v-unified-workspace .v-toolbar .v-search { width: 100%; }
+    #jstudio .v4-app .v-unified-workspace .v-followup { flex-wrap: wrap; }
+    #jstudio .v4-app .v-unified-workspace .v-followup > div:last-child { max-width: 100%; }
+    #jstudio .v4-app .v-unified-workspace .v-sale-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #jstudio .v4-app .v-unified-workspace .s-btn { transition: none; }
+}
+#jstudio .v4-app .v-unified-workspace .v-invoice-filters { justify-content: flex-start; align-items: flex-end; padding: 14px 0 18px; margin: 0; }
+#jstudio .v4-app .v-unified-workspace .v-invoice-filters .v-field { margin: 0; min-width: 170px; }
+#jstudio .v4-app .v-unified-workspace .v-invoice-filters .v-search { flex: 1; max-width: 420px; }
+@media (max-width: 700px) {
+    #jstudio .v4-app .v-unified-workspace .v-invoice-filters .v-search { flex-basis: 100%; }
+    #jstudio .v4-app .v-unified-workspace .v-invoice-filters .v-field { flex: 1; }
+}
+/* Guided manual sale: no stock/payment writes before the final confirmed action. */
+#jstudio .v4-app .v-sales-workspace .v-draft-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 18px; border: 1px solid #e1e6e9; border-radius: 6px; background: #fff; }
+#jstudio .v4-app .v-sales-workspace .v-draft-bar > div { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+#jstudio .v4-app .v-sales-workspace .v-draft-bar .s-muted { font-size: 11px; }
+#jstudio .v4-app .v-sales-workspace .v-sale-jumps { display: flex; gap: 10px; flex-wrap: wrap; }
+#jstudio .v4-app .v-sales-workspace .v-sale-jumps a { color: #147d80; border: 1px solid #cdd5da; border-radius: 5px; background: #fff; padding: 9px 14px; font-size: 12px; }
+#jstudio .v4-app .v-sales-workspace :is(#sale-products, #sale-cart) { scroll-margin-top: 18px; }
+#jstudio .v4-app .v-sales-workspace .v-product-picker { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+#jstudio .v4-app .v-sales-workspace .v-product-choice { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 12px; }
+#jstudio .v4-app .v-sales-workspace .v-product-choice > :first-child { grid-column: 1; grid-row: 1 / span 3; width: 48px; height: 48px; min-height: 48px; border-radius: 4px; object-fit: cover; }
+#jstudio .v4-app .v-sales-workspace .v-product-choice > strong { grid-column: 2; grid-row: 1; font-size: 12px; }
+#jstudio .v4-app .v-sales-workspace .v-product-choice > small:first-of-type { grid-column: 2; grid-row: 2; font-size: 10px; }
+#jstudio .v4-app .v-sales-workspace .v-product-choice > .v-number { grid-column: 3; grid-row: 1; font-size: 12px; }
+#jstudio .v4-app .v-sales-workspace .v-product-choice > small:last-of-type { grid-column: 2; grid-row: 3; font-size: 10px; }
+#jstudio .v4-app .v-sales-workspace .v-product-choice > .s-pill { grid-column: 3; grid-row: 2 / span 2; justify-self: end; }
+#jstudio .v4-app .v-sales-workspace .v-cart { position: sticky; top: 0; }
+#jstudio .v4-app .v-sales-workspace .v-cart-empty { display: grid; justify-items: center; gap: 8px; padding: 24px 12px; border: 1px dashed #cdd5da; border-radius: 6px; color: #63717c; }
+#jstudio .v4-app .v-sales-workspace .v-cart-empty .v-help { margin: 0; text-align: center; }
+#jstudio .v4-app .v-sales-workspace .v-line-total { display: block; color: #152d3b; font-size: 11px; margin-top: 5px; }
+#jstudio .v4-app .v-sales-workspace .v-cart-total { background: #f5f8f8; padding: 16px 12px; border-radius: 5px; margin-top: 14px; }
+@media (max-width: 1100px) {
+    #jstudio .v4-app .v-sales-workspace .v-cart { position: static; }
+}
+@media (max-width: 700px) {
+    #jstudio .v4-app .v-sales-workspace .v-draft-bar { align-items: flex-start; flex-direction: column; }
+    #jstudio .v4-app .v-sales-workspace .v-product-choice { grid-template-columns: 36px minmax(0, 1fr); gap: 5px 10px; }
+    #jstudio .v4-app .v-sales-workspace .v-product-choice > :first-child { width: 36px; height: 36px; min-height: 36px; }
+    #jstudio .v4-app .v-sales-workspace .v-product-choice > .v-number { grid-column: 2; grid-row: 4; }
+    #jstudio .v4-app .v-sales-workspace .v-product-choice > .s-pill { grid-column: 1; grid-row: 4; font-size: 9px; padding: 3px; justify-self: stretch; text-align: center; }
+    #jstudio .v4-app .v-sales-workspace .v-cart-line { grid-template-columns: minmax(0, 1fr) 58px; }
+    #jstudio .v4-app .v-sales-workspace .v-cart-line > button { grid-column: 2; }
+}
+/* Guided operation forms: keep important instructions beside the committing action. */
+#jstudio .v4-app .v-guided-operations .v-operation-help { padding: 13px 16px; margin: 16px 0; background: #f5f8f8; border-right: 3px solid #147d80; border-radius: 4px; color: #42535e; line-height: 2; }
+#jstudio .v4-app .v-guided-operations .v-operation-choices { gap: 8px; flex-wrap: wrap; }
+#jstudio .v4-app .v-guided-operations .v-checks { padding: 12px 14px; border: 1px solid #e1e6e9; border-radius: 5px; background: #fafbfc; }
+#jstudio .v4-app .v-guided-operations .v-checks label { line-height: 2; align-items: flex-start; }
+#jstudio .v4-app .v-guided-operations .v-checks input { flex: 0 0 auto; margin-top: 5px; }
+#jstudio .v4-app .v-guided-operations .v-form-panel { max-width: 900px; width: 100%; justify-self: start; }
+#jstudio .v4-app .v-guided-operations .v-form-panel .v-form-footer { gap: 10px; }
+#jstudio .v4-app .v-guided-operations details.s-panel > summary { cursor: pointer; min-height: 32px; color: #42535e; font-size: 12px; }
+@media (max-width: 700px) {
+    #jstudio .v4-app .v-guided-operations .v-operation-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #jstudio .v4-app .v-guided-operations .v-operation-choices .s-btn { padding: 10px 8px; }
+    #jstudio .v4-app .v-guided-operations .v-checks { padding: 10px; }
+}
+/* Final polish for owner-only personnel and business forms. */
+#jstudio .v4-app .v-staff-workspace .v-permission-grid .v-field { border-radius: 5px; background: #fafbfc; padding: 14px; }
+#jstudio .v4-app .v-staff-workspace .v-permission-heading { gap: 10px; }
+#jstudio .v4-app .v-business-workspace .v-form-panel { width: 100%; max-width: 850px; justify-self: start; }
+@media (max-width: 700px) {
+    #jstudio .v4-app .v-staff-workspace .v-permission-grid { grid-template-columns: minmax(0, 1fr); }
+    #jstudio .v4-app .v-staff-workspace .v-form-footer .s-btn { width: 100%; }
+}

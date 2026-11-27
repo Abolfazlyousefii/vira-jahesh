@@ -7,9 +7,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="color-scheme" content="light dark">
     <title>{{ $title }}</title>
-    <link rel="icon" href="{{ asset('vira.svg') }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('vira.svg').'?v=2' }}" type="image/svg+xml">
+    <link rel="icon" href="{{ asset('favicon.ico').'?v=2' }}" sizes="16x16 32x32 48x48" type="image/x-icon">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    @stack('head')
 </head>
 <body>
     <div id="jstudio" x-data="workspace" data-mode="light">

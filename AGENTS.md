@@ -1,9 +1,10 @@
 # Vira — یکپارچه با جهش
 
 ## Product and scope
+- Current local website-management decision (2026-11-27): run the original Laravel Shop application privately as a PHP 8.3 sidecar; do not rewrite its settings. `/site-admin/settings` enters its real backend when `VIRA_ORIGINAL_SHOP_ENABLED=true`. See `docs/original-shop-runtime.fa.md`. ERP remains Laravel 13. Data synchronization is not implemented; never point either app at the other's DB.
 - Read `VIRA-PROJECT-CONTEXT.fa.md` for the full Persian product context; editable source documents are indexed in `docs/product/README.md`.
 - Keep implemented behavior distinct from planned requirements. After changing product scope or completing a milestone, update the relevant source documents and regenerate the consolidated context file.
-- One Laravel modular monolith: retail ERP, optional CRM, POS, public Storefront and the separate WebsiteAdmin workspace. Shared Fortify authentication; `/workspace` selects `/site-admin` or `/panel` by permission.
+- One Laravel modular monolith: retail ERP, optional CRM, POS, public Storefront and WebsiteAdmin. WebsiteAdmin uses a separate adapted original-script admin theme at /site-admin; ERP uses V4 at /panel. Fortify is shared; /workspace selects authorized areas. See docs/site-and-software-separation.md.
 - This repository has a retail base plus catalog/staff, stock-document and reporting upgrades: product images/variants, owner-managed staff access, stock ledger, single-SKU purchase receipts/suppliers, atomic warehouse transfers, manual paid sales/POS and partial returns with manually confirmed refunds, filtered gross/refund/net reports with event CSV and permission-filtered low-stock alerts, CRM, widgets and a public catalog. Online checkout, supplier payments, profit/cost accounting and full accounting are not implemented. See docs/retail-reports.md and previous milestone reports.
 - One business per installation for now. Tenant isolation and subscription billing are not implemented.
 - Persian RTL UI, local Vazir font, Blade + Livewire + Alpine. The approved V4 panel uses a fixed navy/teal identity, one light theme, and a right-hand sidebar. Do not restore palette swatches or dark-mode toggles.
@@ -21,14 +22,14 @@
 - Nwidart manages installation-level module loading. `ModuleAccess` checks configured availability and dependencies. Entitlements per customer organization are future scope.
 - Disabling a module must not delete its data. Never introduce public management routes.
 
-## Workspace separation
-- Fortify login and the web session are shared. `/workspace` shows only destinations the user can access; `/site-admin` is WebsiteAdmin and `/panel` is ERP/CRM.
+## Separate website and software management areas
+- Fortify login and the web session are shared. `/workspace` shows a picker when both destinations are authorized, otherwise redirects to the single authorized dashboard. /site-admin and /panel do not share a shell; see docs/site-and-software-separation.md.
 - `operator` grants ERP entry, `website_operator` grants website entry, and `staff` grants neither; employees may hold both operator roles. `owner` can access both.
-- The existing homepage editor lives at `/site-admin/homepage`; `/panel/storefront` is a compatibility redirect only. Do not put website-management navigation or UI back inside the ERP shell.
-- The website script has not yet been imported. Review its structure and dependencies before creating migrations or porting UI; keep catalog, customer, stock and sales data in their existing modules.
+- The existing homepage editor lives at `/site-admin/homepage`; `/panel/storefront` is a compatibility redirect only. Website management stays in its separate shell; only permission-filtered cross-links belong in the ERP header. Never grant ERP access to website-only staff.
+- The public store is at / using the privately staged DefaultTheme; /shop-preview remains a compatibility preview. The admin head/CSS are privately adapted; full legacy backend has not been imported. See docs/imports/laravel-shop-1.19.8/REVIEW-2026-11-26.fa.md. Review each capability before porting migrations/UI; keep catalog, customer, stock and sales data in their existing modules.
 
 ## Security and correctness
-- ERP routes require authentication, `panel.access`, Core/module availability and the relevant permission. Website-admin routes require authentication, `website.access`, WebsiteAdmin availability and the relevant management permission. The shared `/workspace` selector must expose only authorized destinations.
+- ERP routes require authentication, `panel.access`, Core/module availability and the relevant permission. Website-admin routes require authentication, `website.access`, WebsiteAdmin availability and the relevant management permission. The shared /workspace entry and navigation must expose only authorized destinations.
 - Livewire mutation actions must also authorize; hiding a button does not enforce permission.
 - No default passwords, public staff registration, production secrets or customer data in commits.
 - Monetary amounts must use explicit units and exact arithmetic. No float storage for money.
@@ -44,7 +45,7 @@
 - Browser-check responsive layouts and interactions; honor reduced-motion preferences.
 
 ## Running
-- `composer dev` starts the local server on 127.0.0.1:8017, a queue worker, and Vite. Login is `/login`, workspace selection is `/workspace`, ERP is `/panel`, and website admin is `/site-admin`.
+- `composer dev` starts the local server on 127.0.0.1:8017, a queue worker, and Vite. Login is `/login`, shared management entry is `/workspace`, ERP is `/panel`, and website admin is `/site-admin`.
 - For XAMPP/Laragon Apache, document root must be this repository's `public/` folder. See `docs/local-development.md`.
 
 
@@ -81,11 +82,11 @@ Catalog product/group media on public local disk must use same-origin /storage/ 
 - Subsequent phases: hierarchical categories with safe legacy backfill; price history and previewed bulk adjustments; spreadsheet import/export with row validation; cross-module read-only stock and transaction tabs. Catalog must never mutate Inventory balances.
 
 
-## Public Vira software landing page (2026-11-11)
+## Public storefront and preserved Vira landing (2026-11-27)
 
-- The root route `/` is the public product/marketing landing page for business owners considering Vira from Jahesh; it is not the customer-facing product storefront.
-- Keep the current `storefront.home` route name for compatibility. Customer-facing published products remain under `/shop` and `/shop/{id}`.
-- The public landing must link «ورود به پنل مدیریت» to the real Fortify login route. Do not create a public management route or a fake login flow.
+- The root route / is now the customer-facing storefront. The product/marketing landing page and owner copy are preserved at /vira (vira.landing), per the latest user decision.
+- Keep storefront.home for the public store root. Published products remain under /shop and /shop/{id}; use the original theme when installed, with a real catalog fallback.
+- The preserved /vira landing must link «ورود به پنل مدیریت» to the real Fortify login route. Do not create a public management route or a fake login flow.
 - Preserve the existing owner-managed Hero, Features and CTA section settings. Update only the previous built-in default copy; never overwrite custom owner copy.
 - The landing uses the locally bundled Vazir font and its own scoped stylesheet. Keep responsive behavior, keyboard focus and reduced-motion support.
 - Do not show fabricated sales/customer/product metrics in the dashboard preview. Online checkout is not implemented and must not be advertised as active.

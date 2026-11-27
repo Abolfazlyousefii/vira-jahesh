@@ -9,8 +9,8 @@
         #f4f7fb;
 }
 #jstudio .workspace-select-card {
-    width: min(100%, 760px);
-    padding: clamp(24px, 5vw, 48px);
+    width: min(100%, 620px);
+    padding: clamp(22px, 4vw, 32px);
     border: 1px solid #e5eaf1;
     border-radius: 24px;
     background: #fff;
@@ -47,7 +47,7 @@
     font-size: 11px;
 }
 #jstudio .workspace-select-intro {
-    margin: 44px 0 28px;
+    margin: 28px 0 22px;
 }
 #jstudio .workspace-select-eyebrow,
 #jstudio .website-admin-eyebrow {
@@ -59,7 +59,7 @@
 #jstudio .workspace-select-intro h1 {
     margin: 8px 0;
     color: #172b3a;
-    font-size: clamp(25px, 4vw, 34px);
+    font-size: clamp(22px, 4vw, 27px);
 }
 #jstudio .workspace-select-intro p {
     color: #748291;
@@ -422,3 +422,5 @@
         transition: none;
     }
 }
+
+#jstudio .admin-login-card { width:min(100%,420px); }

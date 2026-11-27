@@ -1,0 +1,37 @@
+/* Fixed section accents: the management frame remains one calm light identity. */
+#jstudio .v4-app { --frame-bg: #edf2f5; --frame-line: #d9e2e8; --navigation-ink: #147d80; --navigation-soft: #e3efef; }
+#jstudio .v4-app :is([data-navigation-group="commerce"]),
+#jstudio .v4-app[data-navigation-accent="commerce"] { --navigation-ink: #3568b0; --navigation-soft: #e5edf9; }
+#jstudio .v4-app :is([data-navigation-group="catalog"]),
+#jstudio .v4-app[data-navigation-accent="catalog"] { --navigation-ink: #7960ad; --navigation-soft: #ede8f5; }
+#jstudio .v4-app :is([data-navigation-group="inventory"]),
+#jstudio .v4-app[data-navigation-accent="inventory"] { --navigation-ink: #956619; --navigation-soft: #f4ebd9; }
+#jstudio .v4-app :is([data-navigation-group="pos"]),
+#jstudio .v4-app[data-navigation-accent="pos"] { --navigation-ink: #147d80; --navigation-soft: #e0efef; }
+#jstudio .v4-app :is([data-navigation-group="people"]),
+#jstudio .v4-app[data-navigation-accent="people"] { --navigation-ink: #6267a5; --navigation-soft: #e8eaf5; }
+#jstudio .v4-app :is([data-navigation-group="settings"]),
+#jstudio .v4-app[data-navigation-accent="settings"] { --navigation-ink: #63717c; --navigation-soft: #e1e7ec; }
+#jstudio .v4-app .sidebar { background: var(--frame-bg); border-left-color: var(--frame-line); }
+#jstudio .v4-app .topbar { background: var(--frame-bg); border-bottom-color: var(--frame-line); }
+#jstudio .v4-app .search-box { background: #fff; border: 1px solid #d9e2e8; }
+#jstudio .v4-app .topbar .icon-button { color: #425b6a; background: #f8fafb; border: 1px solid #d9e2e8; }
+#jstudio .v4-app .topbar button.user-chip { background: #fff; border-color: #d3e0e5; color: #147d80; }
+#jstudio .v4-app .nav-group-trigger { min-height: 48px; gap: 10px; padding: 5px 10px; }
+#jstudio .v4-app .nav-section-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; background: var(--navigation-soft); color: var(--navigation-ink); border-radius: 6px; }
+#jstudio .v4-app .nav-group-trigger .nav-section-icon svg,
+#jstudio .v4-app .nav-group-trigger:hover .nav-section-icon svg,
+#jstudio .v4-app .nav-group-trigger.active .nav-section-icon svg { width: 18px; height: 18px; color: var(--navigation-ink); }
+#jstudio .v4-app .nav-group-trigger:hover { background: #ffffff80; }
+#jstudio .v4-app .nav-group-trigger.active { color: #152d3b; background: var(--navigation-soft); box-shadow: inset -3px 0 0 var(--navigation-ink); }
+#jstudio .v4-app .nav-group-trigger .nav-group-chevron { color: #7c8d99; width: 14px; }
+#jstudio .v4-app .nav-sublist { border-right-color: #d4dfe5; margin-right: 26px; }
+#jstudio .v4-app .nav-sub-link { color: #526370; }
+#jstudio .v4-app .nav-sub-link.active { color: var(--navigation-ink); background: var(--navigation-soft); }
+#jstudio .v4-app .nav-sub-link:hover { background: #ffffffa6; color: #152d3b; }
+#jstudio .v4-app .nav-list > a.nav-link.active { color: #152d3b; background: #dce8ec; box-shadow: inset -3px 0 0 #147d80; }
+#jstudio .v4-app .v4-panel-breadcrumb { border-right: 3px solid var(--navigation-ink); padding-right: 9px; color: #63717c; }
+#jstudio .v4-app .sidebar .nav-label { color: #63717c; }
+@media (forced-colors: active) {
+    #jstudio .v4-app .nav-link.active, #jstudio .v4-app .nav-sub-link.active { outline: 1px solid Highlight; }
+}

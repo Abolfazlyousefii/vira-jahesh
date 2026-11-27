@@ -2,37 +2,51 @@
 @inject('moduleAccess', 'App\Support\ModuleAccess')
 @php
     $user = auth()->user();
-    $canWebsite = $moduleAccess->available('WebsiteAdmin') && ($user->can('website.access') || $user->can('storefront.manage'));
-    $canSwitchWorkspace = $canWebsite && $moduleAccess->available('Core') && $user->can('panel.access');
-    // The same access-filtered navigation powers both the sidebar and command search.
-    $primary = [
-        ['module' => 'Customers', 'permission' => 'customers.view', 'route' => 'panel.customers', 'title' => 'مشتریان', 'icon' => 'users'],
-        ['module' => 'Crm', 'permission' => 'crm.view', 'route' => 'panel.crm', 'title' => 'ارتباطات و پیگیری', 'icon' => 'contact-round'],
-        ['module' => 'Catalog', 'permission' => 'catalog.view', 'route' => 'panel.catalog', 'title' => 'کالاهای نرم‌افزار', 'icon' => 'package'],
-        ['module' => 'Inventory', 'permission' => 'inventory.view', 'route' => 'panel.inventory', 'title' => 'انبار و موجودی', 'icon' => 'boxes'],
-        ['module' => 'Sales', 'permission' => 'sales.view', 'route' => 'panel.sales', 'title' => 'فروش و فاکتورها', 'icon' => 'receipt-text'],
+    $destinations = app(\App\Support\WorkspaceDestinationResolver::class)->for($user);
+    $canWebsite = $destinations['website'];
+    $canErp = $destinations['erp'];
+    $homeRoute = $canErp ? 'panel.dashboard' : 'website.dashboard';
+    // Each child is filtered independently; navigation and search share these destinations.
+    $enabled = fn (array $item): bool => $canErp && $moduleAccess->available($item['module']) && $user->can($item['permission']);
+    $link = fn ($module, $permission, $route, $title, $icon) => compact('module', 'permission', 'route', 'title', 'icon');
+    $groups = [
+        ['key' => 'commerce', 'title' => 'بازرگانی', 'icon' => 'users', 'items' => [
+            $link('Customers', 'customers.view', 'panel.customers', 'مشتریان', 'users'),
+            $link('Crm', 'crm.view', 'panel.crm', 'ارتباطات و پیگیری', 'contact-round'),
+            $link('Sales', 'sales.view', 'panel.sales', 'فروش و فاکتورها', 'receipt-text'),
+            $link('Sales', 'sales.view', 'panel.reports', 'گزارش‌های فروش', 'chart-no-axes-combined'),
+        ]],
+        ['key' => 'catalog', 'title' => 'کالاهای نرم‌افزار', 'icon' => 'package', 'items' => [
+            $link('Catalog', 'catalog.view', 'panel.catalog', 'نمایش کالاها', 'package'),
+            $link('Catalog', 'catalog.manage', 'panel.catalog.create', 'تعریف کالای جدید', 'package-plus'),
+        ]],
+        ['key' => 'inventory', 'title' => 'انبار و لجستیک', 'icon' => 'boxes', 'items' => [
+            $link('Inventory', 'inventory.view', 'panel.inventory', 'موجودی انبار', 'boxes'),
+            $link('Inventory', 'inventory.view', 'panel.inventory.documents', 'اسناد کالا و انتقال', 'receipt-text'),
+        ]],
+        ['key' => 'pos', 'title' => 'فروش حضوری', 'icon' => 'scan-line', 'items' => [
+            $link('Pos', 'pos.view', 'panel.pos', 'صندوق فروش حضوری', 'scan-line'),
+        ]],
+        ['key' => 'people', 'title' => 'عملیات و پرسنل', 'icon' => 'user-round-cog', 'items' => $user->hasRole('owner') ? [
+            $link('Core', 'users.manage', 'panel.staff', 'کارکنان و دسترسی‌ها', 'user-round-cog'),
+        ] : []],
+        ['key' => 'settings', 'title' => 'تنظیمات مجموعه', 'icon' => 'settings', 'items' => [
+            $link('Core', 'settings.manage', 'panel.settings', 'اطلاعات مجموعه', 'settings'),
+            $link('Core', 'modules.manage', 'panel.modules', 'ماژول‌های مجموعه', 'blocks'),
+        ]],
     ];
-    $secondary = [
-        ['module' => 'Pos', 'permission' => 'pos.view', 'route' => 'panel.pos', 'title' => 'صندوق فروشگاهی', 'icon' => 'scan-line'],
-        ['module' => 'Sales', 'permission' => 'sales.view', 'route' => 'panel.reports', 'title' => 'گزارش‌های فروش', 'icon' => 'chart-no-axes-combined'],
-        ['module' => 'Core', 'permission' => 'settings.manage', 'route' => 'panel.settings', 'title' => 'تنظیمات مجموعه', 'icon' => 'settings'],
-        ['module' => 'Core', 'permission' => 'modules.manage', 'route' => 'panel.modules', 'title' => 'ماژول‌های مجموعه', 'icon' => 'blocks'],
-    ];
-    if ($user->hasRole('owner') && $user->can('users.manage')) {
-        $secondary[] = ['module' => 'Core', 'permission' => 'users.manage', 'route' => 'panel.staff', 'title' => 'کارکنان و دسترسی‌ها', 'icon' => 'user-round-cog'];
+    foreach ($groups as &$group) {
+        $group['items'] = array_values(array_filter($group['items'], $enabled));
+        $group['active'] = collect($group['items'])->contains(fn ($item) => request()->routeIs($item['route'].'*'));
     }
-    if ($moduleAccess->available('Storefront')) {
-        $secondary[] = ['module' => 'Storefront', 'permission' => null, 'route' => 'storefront.home', 'title' => 'مشاهده سایت', 'icon' => 'external-link'];
+    unset($group);
+    $groups = array_values(array_filter($groups, fn ($group) => count($group['items'])));
+    $searchItems = [['title' => 'میز کار', 'route' => $homeRoute, 'icon' => 'layout-dashboard']];
+    foreach ($groups as $group) {
+        $searchItems = array_merge($searchItems, $group['items']);
     }
-    $enabled = fn (array $item): bool => $moduleAccess->available($item['module']) && ($item['permission'] === null || $user->can($item['permission']));
-    $primary = array_values(array_filter($primary, $enabled));
-    $secondary = array_values(array_filter($secondary, $enabled));
-    $searchItems = array_merge([['title' => 'میز کار', 'route' => 'panel.dashboard', 'icon' => 'layout-dashboard']], $primary, $secondary);
-    if ($moduleAccess->available('Catalog') && $user->can('catalog.view')) {
-        $searchItems[] = ['title' => 'نمایش کالاها', 'route' => 'panel.catalog', 'icon' => 'package'];
-        if ($user->can('catalog.manage')) {
-            $searchItems[] = ['title' => 'تعریف کالای جدید', 'route' => 'panel.catalog.create', 'icon' => 'package-plus'];
-        }
+    if ($canWebsite) {
+        $searchItems[] = ['title' => 'مدیریت سایت', 'route' => 'website.dashboard', 'icon' => 'globe'];
     }
     $quickActions = array_values(array_filter([
         ['module' => 'Sales', 'permission' => 'sales.manage', 'route' => 'panel.sales', 'title' => 'شروع فروش', 'icon' => 'receipt-text'],
@@ -40,9 +54,7 @@
         ['module' => 'Catalog', 'permission' => 'catalog.manage', 'route' => 'panel.catalog.create', 'title' => 'تعریف کالای جدید', 'icon' => 'package-plus'],
         ['module' => 'Crm', 'permission' => 'crm.manage', 'route' => 'panel.crm', 'title' => 'ثبت پیگیری', 'icon' => 'calendar-plus'],
     ], $enabled));
-    $isSecondaryActive = collect($secondary)->contains(fn ($item) => request()->routeIs($item['route']));
-    $isCatalogActive = request()->routeIs('panel.catalog*');
-    $businessName = \Modules\Core\Models\BusinessSetting::find(1)?->name ?: 'مجموعه من';
+    $navigationAccent = collect($groups)->firstWhere('active', true)['key'] ?? 'home';
     // One semantic accent per workspace area; the application shell remains navy/teal.
     $area = match (true) {
         request()->routeIs('panel.customers*') => 'customers',
@@ -54,15 +66,11 @@
     };
 @endphp
 <x-layouts.base :title="$title">
-    <div class="v4-app app-shell" :class="{'sidebar-open': menu}" x-init="more = @js($isSecondaryActive)" @keydown.escape.window="menu = false; quickOpen = false; searchOpen = false" @resize.window="if (innerWidth > 920) menu = false">
-        <button x-show="menu" x-cloak type="button" class="sidebar-overlay" @click="menu=false; $refs.mobileToggle.focus()" aria-label="بستن منوی اصلی"></button>
+    <div class="v4-app app-shell" data-vira-shell="management" data-navigation-accent="{{ $navigationAccent }}" :class="{'sidebar-open': menu}" x-data="{ smallScreen: window.innerWidth <= 920 }" @keydown.escape.window="if (menu) { menu = false; $nextTick(() => $refs.mobileToggle.focus()); } quickOpen = false; searchOpen = false" @resize.window="smallScreen = innerWidth <= 920; if (!smallScreen) menu = false">
+        <button x-show="menu" x-cloak type="button" class="sidebar-overlay" @click="menu=false; $nextTick(() => $refs.mobileToggle.focus())" aria-label="بستن منوی اصلی"></button>
         <main class="workspace" data-vira-section="{{ $area }}">
-            <header class="topbar">
+            <header class="topbar" :inert="smallScreen && menu">
                 <button type="button" class="mobile-menu" x-ref="mobileToggle" @click="menu=true; $nextTick(() => $refs.mobileClose.focus())" aria-label="باز کردن منوی اصلی" :aria-expanded="menu"><i data-lucide="menu"></i></button>
-                <div class="top-context">
-                    <div class="context-mark"><i data-lucide="layout-grid"></i></div>
-                    <div class="context-copy"><strong>{{ $businessName }}</strong><small>فضای کاری مجموعه</small></div>
-                </div>
                 <div class="global-search" @click.outside="searchOpen=false" @keydown.window.ctrl.k.prevent="$refs.searchInput.focus(); searchOpen=true" @keydown.window.meta.k.prevent="$refs.searchInput.focus(); searchOpen=true">
                     <label class="search-box" for="vira-nav-search">
                         <i data-lucide="search"></i>
@@ -88,73 +96,51 @@
                             </div>
                         </div>
                     @endif
-                    @if($canWebsite)
-                        <a class="icon-button" href="{{ route('website.dashboard') }}" title="مدیریت سایت" aria-label="مدیریت سایت"><i data-lucide="globe"></i></a>
+                    @if($canWebsite && $canErp)
+                        <a class="icon-button" href="{{ route('workspace.select') }}" aria-label="تغییر محیط" title="تغییر محیط"><i data-lucide="arrow-left-right"></i></a>
                     @endif
-                    @if($canSwitchWorkspace)
-                        <a class="icon-button" href="{{ route('workspace.select') }}" title="تغییر محیط" aria-label="تغییر محیط"><i data-lucide="arrow-left-right"></i></a>
-                    @endif
-                    <a class="icon-button" href="{{ route('panel.dashboard') }}" title="میز کار" aria-label="میز کار"><i data-lucide="layout-dashboard"></i></a>
-                    <span class="user-chip" title="{{ $user->name }}">{{ mb_substr($user->name, 0, 1) }}</span>
+                    <div class="v-account-menu" x-data="{ accountOpen: false }" @click.outside="accountOpen=false" @keydown.escape.stop="accountOpen=false; $refs.accountToggle.focus()">
+                        <button type="button" class="user-chip" x-ref="accountToggle" @click="accountOpen=!accountOpen" :aria-expanded="accountOpen" aria-controls="vira-account-menu" aria-label="پروفایل من">{{ mb_substr($user->name, 0, 1) }}</button>
+                        <div class="v-account-popover" id="vira-account-menu" x-show="accountOpen" x-cloak>
+                            <strong>{{ $user->name }}</strong><small>{{ $user->hasRole('owner') ? 'مدیر مجموعه' : 'همکار مجموعه' }}</small>
+                            <a href="{{ route('account.profile') }}"><i data-lucide="user-round"></i>پروفایل و تغییر نام</a>
+                            <a href="{{ route('account.profile') }}#account-password"><i data-lucide="shield-check"></i>تغییر رمز ورود</a>
+                            <form method="post" action="{{ route('logout') }}">@csrf<button type="submit"><i data-lucide="log-out"></i>خروج از حساب</button></form>
+                        </div>
+                    </div>
                 </div>
             </header>
             <div class="dashboard-main v4-panel-main" :inert="menu">
-                @unless(request()->routeIs('panel.dashboard'))
+                @unless(request()->routeIs($homeRoute))
                     <div class="v4-panel-breadcrumb">ویرا / {{ $title }}</div>
                 @endunless
                 <div class="v4-panel-body">{{ $slot }}</div>
             </div>
         </main>
-        <aside class="sidebar" aria-label="منوی اصلی" :role="menu ? 'dialog' : 'complementary'" :aria-modal="menu ? 'true' : null">
+        <aside class="sidebar" :inert="smallScreen && !menu" aria-label="منوی اصلی" :role="menu ? 'dialog' : 'complementary'" :aria-modal="menu ? 'true' : null">
             <div class="brand-row">
-                <a class="brand-mark" href="{{ route('panel.dashboard') }}" aria-label="خانه ویرا">و</a>
-                <a href="{{ route('panel.dashboard') }}" class="brand-copy"><div class="brand-name">ویرا</div><div class="brand-sub">BUSINESS WORKSPACE</div></a>
-                <button type="button" class="mobile-menu" x-ref="mobileClose" @click="menu=false; $refs.mobileToggle.focus()" aria-label="بستن منو"><i data-lucide="x"></i></button>
-            </div>
-            <div class="workspace-switch" aria-label="مجموعه جاری">
-                <div class="workspace-avatar"><i data-lucide="store"></i></div>
-                <div><strong>{{ $businessName }}</strong><small>مدیریت مجموعه</small></div>
+                <a class="brand-mark" href="{{ route($homeRoute) }}" aria-label="خانه ویرا"><img src="/images/vira-symbol.svg" alt="" width="40" height="40"></a>
+                <a href="{{ route($homeRoute) }}" class="brand-copy"><div class="brand-name" lang="en" dir="ltr">VIRA</div><div class="brand-sub">مدیریت یکپارچه کسب‌وکار</div></a>
+                <button type="button" class="mobile-menu" x-ref="mobileClose" @click="menu=false; $nextTick(() => $refs.mobileToggle.focus())" aria-label="بستن منو"><i data-lucide="x"></i></button>
             </div>
             <nav class="nav-scroll" aria-label="بخش‌های ویرا">
                 <div class="nav-label">فضای کاری</div>
                 <div class="nav-list">
-                    <a class="nav-link {{ request()->routeIs('panel.dashboard') ? 'active' : '' }}" href="{{ route('panel.dashboard') }}" @if(request()->routeIs('panel.dashboard')) aria-current="page" @endif><i data-lucide="layout-dashboard"></i><span>میز کار</span></a>
-                    @foreach($primary as $item)
-                        @if($item['module'] === 'Catalog')
-                            <div class="nav-group" x-data="{ open: @js($isCatalogActive) }">
-                                <button type="button" data-vira-area="Catalog" class="nav-link nav-group-trigger {{ $isCatalogActive ? 'active' : '' }}" @click="open = !open" :aria-expanded="open">
-                                    <i data-lucide="{{ $item['icon'] }}"></i><span>{{ $item['title'] }}</span><i class="nav-group-chevron" data-lucide="chevron-down"></i>
-                                </button>
-                                <div class="nav-sublist" x-show="open" x-cloak>
-                                    <a href="{{ route('panel.catalog') }}" class="nav-sub-link {{ request()->routeIs('panel.catalog') ? 'active' : '' }}" @if(request()->routeIs('panel.catalog')) aria-current="page" @endif>نمایش کالاها</a>
-                                    @can('catalog.manage')
-                                        <a href="{{ route('panel.catalog.create') }}" class="nav-sub-link {{ request()->routeIs('panel.catalog.create') ? 'active' : '' }}" @if(request()->routeIs('panel.catalog.create')) aria-current="page" @endif>تعریف کالای جدید</a>
-                                    @endcan
-                                </div>
+                    <a class="nav-link {{ request()->routeIs('panel.dashboard') ? 'active' : '' }}" href="{{ route($homeRoute) }}" @if(request()->routeIs('panel.dashboard')) aria-current="page" @endif><i data-lucide="layout-dashboard"></i><span>میز کار</span></a>
+                    @foreach($groups as $index => $group)
+                        <div class="nav-group" data-navigation-group="{{ $group['key'] }}" x-data="{ open: @js($group['active']) }">
+                            <button type="button" class="nav-link nav-group-trigger {{ $group['active'] ? 'active' : '' }}" @click="open = !open" :aria-expanded="open" aria-controls="vira-nav-group-{{ $index }}">
+                                <span class="nav-section-icon" aria-hidden="true"><i data-lucide="{{ $group['icon'] }}"></i></span><span>{{ $group['title'] }}</span><i class="nav-group-chevron" data-lucide="chevron-down"></i>
+                            </button>
+                            <div id="vira-nav-group-{{ $index }}" class="nav-sublist" x-show="open" x-cloak>
+                                @foreach($group['items'] as $item)
+                                    <a href="{{ route($item['route']) }}" data-vira-area="{{ $item['module'] }}" class="nav-sub-link {{ request()->routeIs($item['route']) ? 'active' : '' }}" @if(request()->routeIs($item['route'])) aria-current="page" @endif>{{ $item['title'] }}</a>
+                                @endforeach
                             </div>
-                        @else
-                            <a href="{{ route($item['route']) }}" data-vira-area="{{ $item['module'] }}" class="nav-link {{ request()->routeIs($item['route'].'*') ? 'active' : '' }}" @if(request()->routeIs($item['route'].'*')) aria-current="page" @endif><i data-lucide="{{ $item['icon'] }}"></i><span>{{ $item['title'] }}</span></a>
-                        @endif
+                        </div>
                     @endforeach
                 </div>
-                @if(count($secondary))
-                    <div class="nav-divider"></div>
-                    <button type="button" class="more-modules" @click="more=!more" :aria-expanded="more"><span>مشاهده همه ماژول‌ها</span><i data-lucide="chevron-down"></i></button>
-                    <div class="nav-list" x-show="more" x-cloak>
-                        @foreach($secondary as $item)
-                            <a href="{{ route($item['route']) }}" data-vira-area="{{ $item['module'] }}" class="nav-link {{ request()->routeIs($item['route']) ? 'active' : '' }}" @if(request()->routeIs($item['route'])) aria-current="page" @endif><i data-lucide="{{ $item['icon'] }}"></i><span>{{ $item['title'] }}</span></a>
-                        @endforeach
-                    </div>
-                @endif
             </nav>
-            <div class="sidebar-bottom">
-                <div class="sidebar-help"><i data-lucide="shield-check"></i><span>فضای کاری امن مجموعه</span></div>
-                <div class="profile-row">
-                    <div class="profile-avatar">{{ mb_substr($user->name, 0, 1) }}</div>
-                    <div class="profile-meta"><strong>{{ $user->name }}</strong><small>{{ $user->hasRole('owner') ? 'مدیر مجموعه' : 'همکار مجموعه' }}</small></div>
-                    <form method="post" action="{{ route('logout') }}" class="v4-profile-actions">@csrf<button type="submit" aria-label="خروج از حساب" title="خروج از حساب"><i data-lucide="log-out"></i></button></form>
-                </div>
-            </div>
         </aside>
     </div>
 </x-layouts.base>

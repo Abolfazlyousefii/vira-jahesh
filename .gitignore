@@ -25,3 +25,4 @@ Thumbs.db
 
 # Locally published licensed Laravel Shop assets; never upload to public Git
 /public/legacy-shop-theme/
+/public/legacy-shop-admin/

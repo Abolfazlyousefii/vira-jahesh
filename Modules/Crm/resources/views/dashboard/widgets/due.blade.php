@@ -1,6 +1,6 @@
 <section class="panel task-panel" aria-label="نیازمند رسیدگی">
     <div class="panel-head">
-        <div><div class="panel-title"><i data-lucide="clock"></i> نیازمند رسیدگی</div><span class="panel-subtitle">پیگیری‌هایی که موعدشان رسیده است</span></div>
+        <div><h2 class="panel-title"><i data-lucide="clock"></i> نیازمند رسیدگی</h2><span class="panel-subtitle">پیگیری‌هایی که موعدشان رسیده است</span></div>
         <a class="text-link" href="{{ route('panel.crm') }}">مشاهده همه <i data-lucide="arrow-left"></i></a>
     </div>
     <div class="task-summary">

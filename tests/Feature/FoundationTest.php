@@ -30,16 +30,13 @@ class FoundationTest extends TestCase
         $this->get('/panel/modules')->assertOk()->assertSee('کالاهای نرم‌افزار');
     }
 
-    public function test_owner_sees_both_workspaces_on_the_workspace_selector(): void
+    public function test_owner_enters_the_unified_dashboard(): void
     {
         $this->seed();
         $owner = User::factory()->create();
         $owner->assignRole('owner');
 
-        $this->actingAs($owner)->get('/workspace')
-            ->assertOk()
-            ->assertSee('مدیریت سایت')
-            ->assertSee('مدیریت داخلی');
+        $this->actingAs($owner)->get('/workspace')->assertOk()->assertSee('مدیریت سایت')->assertSee('نرم‌افزار داخلی');
     }
 
     public function test_website_only_staff_is_redirected_to_site_admin_and_cannot_open_erp(): void
@@ -50,7 +47,7 @@ class FoundationTest extends TestCase
         $manager->givePermissionTo(['website.manage', 'storefront.manage']);
 
         $this->actingAs($manager)->get('/workspace')->assertRedirect('/site-admin');
-        $this->get('/site-admin')->assertOk()->assertSee('مدیریت سایت');
+        $this->get('/site-admin')->assertRedirect('/site-admin/settings');
         $this->get('/panel')->assertForbidden();
     }
 
@@ -112,9 +109,9 @@ class FoundationTest extends TestCase
 
         $this->get('/panel')->assertRedirect('/login');
         $this->post('/login', ['email' => $user->email, 'password' => 'Secure-test-password-123'])
-            ->assertRedirect('/workspace');
+            ->assertRedirect('/admin');
         $this->assertAuthenticatedAs($user);
-        $this->get('/workspace')->assertOk()->assertSee('مدیریت سایت')->assertSee('مدیریت داخلی');
+        $this->get('/workspace')->assertOk()->assertSee('مدیریت سایت')->assertSee('نرم‌افزار داخلی');
         $this->post('/logout')->assertRedirect('/');
         $this->assertGuest();
         $this->get('/register')->assertNotFound();

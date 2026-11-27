@@ -10,14 +10,13 @@
     $icons = ['sales.today' => 'wallet', 'customers.count' => 'users', 'crm.open' => 'clock', 'catalog.count' => 'package', 'inventory.units' => 'boxes', 'pos.count' => 'scan-line', 'storefront.published' => 'store'];
     $colors = ['teal', 'blue', 'purple'];
 @endphp
-<div class="v4-dashboard dashboard-layout">
+<div class="v4-dashboard dashboard-layout v5-workdesk">
     <div class="page-heading">
         <div class="heading-copy">
-            <div class="breadcrumbs"><span>ویرا</span><span>›</span><span>میز کار</span><span>›</span><span class="current">نمای کلی</span></div>
-            <div class="page-title-row"><h1 class="page-title">نمای کلی کسب‌وکار</h1><span class="page-subtitle">خلاصه اتفاقات مهم مجموعه در یک نگاه</span></div>
+
+            <div class="page-title-row"><h1 class="page-title">میز کار</h1><span class="page-subtitle">خلاصه وضعیت مجموعه و کارهای پیش رو</span></div>
         </div>
         <div class="heading-actions">
-            <span class="live-indicator"><i></i> داده‌های واقعی</span>
             <span class="date-button"><i data-lucide="calendar-days"></i>{{ \Morilog\Jalali\Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d') }}</span>
             <button type="button" class="text-link" wire:click="$toggle('editing')" :aria-pressed="$wire.editing ? 'true' : 'false'">{{ $editing ? 'پایان ویرایش' : 'تنظیم ویجت‌ها' }}</button>
         </div>

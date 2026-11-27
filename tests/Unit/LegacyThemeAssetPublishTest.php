@@ -2,6 +2,8 @@
 
 namespace Tests\Unit;
 
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\View\Compilers\BladeCompiler;
 use PHPUnit\Framework\TestCase as UnitTestCase;
 use Symfony\Component\Process\Process;
 
@@ -67,6 +69,25 @@ class LegacyThemeAssetPublishTest extends UnitTestCase
         $this->assertDirectoryDoesNotExist($this->workDir.'/public-theme');
     }
 
+    public function test_published_json_ld_context_is_literal_and_compiles_on_current_blade(): void
+    {
+        $json = '<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite"}</script>';
+        $stage = $this->makeStage($json);
+        $process = $this->runPublisher($stage, '--apply');
+
+        $this->assertTrue($process->isSuccessful(), $process->getErrorOutput());
+        $source = file_get_contents($this->workDir.'/compat/index.blade.php');
+        $compiler = new BladeCompiler(new Filesystem, $this->workDir);
+        $compiled = $this->workDir.'/compiled.php';
+        file_put_contents($compiled, $compiler->compileString($source));
+        $render = new Process([PHP_BINARY, $compiled]);
+        $render->run();
+
+        $this->assertTrue($render->isSuccessful(), $render->getErrorOutput());
+        $this->assertSame($json, $render->getOutput());
+        $this->assertSame($json, file_get_contents($stage.'/themes/DefaultTheme/src/resources/views/index.blade.php'));
+    }
+
     public function test_rejects_existing_public_output_without_overwriting(): void
     {
         $stage = $this->makeStage();
@@ -79,14 +100,14 @@ class LegacyThemeAssetPublishTest extends UnitTestCase
         $this->assertSame('safe', file_get_contents($this->workDir.'/public-theme/keep.txt'));
     }
 
-    private function makeStage(): string
+    private function makeStage(?string $index = null): string
     {
         $stage = $this->workDir.'/stage';
         $files = [
             'themes/DefaultTheme/src/resources/assets/css/main.css' => 'body { color: #000; }',
             'themes/DefaultTheme/src/resources/assets/app.php' => '<?php exit;',
             'themes/DefaultTheme/src/resources/views/layouts/master.blade.php' => '@if (config(\'app.debug\')) ORIGINAL @endif',
-            'themes/DefaultTheme/src/resources/views/index.blade.php' => '@extends(\'front::layouts.master\')',
+            'themes/DefaultTheme/src/resources/views/index.blade.php' => $index ?? '@extends(\'front::layouts.master\')',
         ];
         $manifest = ['files' => []];
 

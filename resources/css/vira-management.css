@@ -1,0 +1,33 @@
+/* Shared components retain the light navy/teal management identity. */
+#jstudio .v-management-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 18px;
+}
+#jstudio .v-management-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+    padding: 24px;
+}
+#jstudio .v-management-card h2 { margin: 0; font-size: 16px; }
+#jstudio .v-management-card p { margin: 0; color: #667685; font-size: 12px; line-height: 2; }
+#jstudio .v-management-card > .s-btn { margin-top: auto; }
+#jstudio .v-management-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: #147f80;
+    background: #eaf6f4;
+}
+#jstudio .v-management-shortcuts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; }
+#jstudio .v-management-shortcuts > span { color: #667685; font-size: 12px; }
+#jstudio .v4-app .dashboard-layout.v4-dashboard {
+    grid-template-rows: none;
+    grid-auto-rows: max-content;
+    align-content: start;
+}

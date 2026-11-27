@@ -1,6 +1,12 @@
-<x-layouts.base :title="$product ? $product->name : 'فهرست کالاها'">
+<x-layouts.base :title="$product ? $product->name : \Modules\Storefront\Models\SiteProfile::values()['title']">
+    @push('head')
+        @php($siteProfile = \Modules\Storefront\Models\SiteProfile::values())
+        <meta name="description" content="{{ $siteProfile['description'] }}">
+        <meta name="keywords" content="{{ $siteProfile['keywords'] }}">
+        @if($siteIcon = \Modules\Storefront\Models\SiteProfile::mediaUrl('icon'))<link rel="icon" href="{{ $siteIcon }}">@endif
+    @endpush
     <div class="vira-store">
-        <header class="vira-store-nav"><a class="s-brand" href="{{ route('storefront.home') }}"><span class="s-logo">و</span><strong>{{ \Modules\Core\Models\BusinessSetting::find(1)?->name ?: 'ویرا' }}</strong></a><nav aria-label="دسترسی‌های سایت"><a href="{{ route('storefront.home') }}">خانه</a><a href="{{ route('storefront.shop') }}">کالاها</a></nav></header>
+        <header class="vira-store-nav"><a class="s-brand" href="{{ route('storefront.home') }}"><span class="s-logo">و</span><strong>{{ \Modules\Storefront\Models\SiteProfile::values()['title'] }}</strong></a><nav aria-label="دسترسی‌های سایت"><a href="{{ route('storefront.home') }}">خانه</a><a href="{{ route('storefront.shop') }}">کالاها</a></nav></header>
         <main class="s-home">
             @if($product)
                 <div class="v-shop-intro"><a class="s-btn" href="{{ route('storefront.shop') }}">بازگشت به کالاها</a></div>
@@ -14,6 +20,7 @@
                 <div class="v-pagination">{{ $products->links() }}</div>
             @endif
         </main>
+        @include('storefront::partials.store-footer')
         <footer class="vira-store-footer"><span>ویرا · یکپارچه با جهش</span><span>ویترین کالا؛ خرید اینترنتی هنوز فعال نیست.</span></footer>
     </div>
 </x-layouts.base>

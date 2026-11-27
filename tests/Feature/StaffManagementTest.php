@@ -149,7 +149,7 @@ class StaffManagementTest extends TestCase
         $this->assertFalse($manager->can('panel.access'));
 
         $this->actingAs($manager)->get('/workspace')->assertRedirect('/site-admin');
-        $this->get('/site-admin')->assertOk();
+        $this->get('/site-admin')->assertRedirect('/site-admin/settings');
         $this->get('/panel')->assertForbidden();
     }
 
@@ -174,11 +174,8 @@ class StaffManagementTest extends TestCase
         $this->assertTrue($manager->can('website.access'));
         $this->assertTrue($manager->can('pos.manage'));
 
-        $this->actingAs($manager)->get('/workspace')
-            ->assertOk()
-            ->assertSee('مدیریت سایت')
-            ->assertSee('مدیریت داخلی');
-        $this->get('/site-admin')->assertOk();
+        $this->actingAs($manager)->get('/workspace')->assertOk()->assertSee('مدیریت سایت')->assertSee('نرم‌افزار داخلی');
+        $this->get('/site-admin')->assertRedirect('/site-admin/settings');
         $this->get('/panel/pos')->assertOk();
     }
 

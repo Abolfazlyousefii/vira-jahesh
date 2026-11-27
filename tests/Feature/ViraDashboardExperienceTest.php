@@ -23,7 +23,12 @@ class ViraDashboardExperienceTest extends TestCase
         $this->actingAs($owner)->get('/panel')
             ->assertOk()
             ->assertSee('v4-app')
-            ->assertSee('مشاهده همه ماژول‌ها')
+            ->assertSee('بازرگانی')
+            ->assertSee('انبار و لجستیک')
+            ->assertSee('عملیات و پرسنل')
+            ->assertSee('فروش حضوری')
+            ->assertSee('اسناد کالا و انتقال')
+            ->assertDontSee('مشاهده همه ماژول‌ها')
             ->assertSee('جست‌وجوی بخش‌ها')
             ->assertDontSee('تم بنفش')
             ->assertDontSee('حالت تیره');
@@ -42,6 +47,21 @@ class ViraDashboardExperienceTest extends TestCase
             ->assertDontSee('href="'.route('panel.sales').'"', false)
             ->assertDontSee('href="'.route('panel.staff').'"', false)
             ->assertDontSee('روند فروش');
+    }
+
+    public function test_disabled_inventory_hides_both_inventory_destinations_and_its_group(): void
+    {
+        $this->seed();
+        $owner = User::factory()->create();
+        $owner->assignRole('owner');
+        config(['vira.modules.Inventory.enabled' => false]);
+
+        $this->actingAs($owner)->get('/panel')
+            ->assertOk()
+            ->assertDontSee('href="'.route('panel.inventory').'"', false)
+            ->assertDontSee('href="'.route('panel.inventory.documents').'"', false)
+            ->assertDontSee('انبار و لجستیک')
+            ->assertSee('بازرگانی');
     }
 
     public function test_sales_overview_uses_real_invoices_and_not_demonstration_values(): void

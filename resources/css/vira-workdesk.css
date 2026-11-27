@@ -1,0 +1,97 @@
+/* Workdesk phase 2: restrained surfaces and content-sized sections. */
+#jstudio .v4-app .v5-workdesk { gap: 22px; padding-bottom: 12px; }
+#jstudio .v4-app .v5-workdesk .page-heading { min-height: 60px; align-items: center; }
+#jstudio .v4-app .v5-workdesk .page-title-row { display: grid; gap: 7px; }
+#jstudio .v4-app .v5-workdesk .page-title-row::before { display: none; }
+#jstudio .v4-app .v5-workdesk .page-title { font-size: 23px; font-weight: 700; color: #152d3b; }
+#jstudio .v4-app .v5-workdesk .page-subtitle { color: #63717c; font-size: 12px; line-height: 1.8; }
+#jstudio .v4-app .v5-workdesk .heading-actions { gap: 16px; }
+#jstudio .v4-app .v5-workdesk .date-button { background: transparent; border: 0; padding: 0; color: #63717c; font-size: 11px; }
+#jstudio .v4-app .v5-workdesk .kpi-grid { gap: 16px; }
+#jstudio .v4-app .v5-workdesk .kpi-card { padding: 20px; min-height: 124px; align-items: flex-start; background: #fff; border: 1px solid #e1e6e9; border-radius: 8px; box-shadow: none; transition: border-color .15s; }
+#jstudio .v4-app .v5-workdesk .kpi-card::before { display: none; }
+#jstudio .v4-app .v5-workdesk .kpi-card:hover { transform: none; box-shadow: none; border-color: #147d80; }
+#jstudio .v4-app .v5-workdesk .kpi-icon { width: 34px; height: 34px; border-radius: 5px; color: #147d80; background: #edf5f5; }
+#jstudio .v4-app .v5-workdesk .kpi-icon .icon { width: 18px; height: 18px; }
+#jstudio .v4-app .v5-workdesk .kpi-label { color: #63717c; font-size: 12px; font-weight: 400; }
+#jstudio .v4-app .v5-workdesk .kpi-value { display: block; color: #152d3b; font-size: 27px; margin: 10px 0 5px; font-weight: 700; }
+#jstudio .v4-app .v5-workdesk .kpi-value small { font-size: 11px; color: #63717c; }
+#jstudio .v4-app .v5-workdesk .kpi-foot { color: #63717c; font-size: 10px; line-height: 1.8; }
+#jstudio .v4-app .v5-workdesk .dashboard-panels { display: grid; grid-template-rows: auto auto; gap: 20px; min-height: 0; }
+#jstudio .v4-app .v5-workdesk .panel-row.top { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr); gap: 20px; min-height: 0; }
+#jstudio .v4-app .v5-workdesk .panel-row.top:has(> :only-child) { grid-template-columns: 1fr; }
+#jstudio .v4-app .v5-workdesk .panel-row.bottom { display: block; min-height: 0; }
+#jstudio .v4-app .v5-workdesk .panel { border: 1px solid #e1e6e9; border-radius: 8px; box-shadow: none; min-width: 0; }
+#jstudio .v4-app .v5-workdesk .panel-head { padding: 18px 20px; gap: 16px; align-items: flex-start; border-bottom: 1px solid #edf0f2; }
+#jstudio .v4-app .v5-workdesk .panel-title { margin: 0; font-size: 14px; color: #152d3b; font-weight: 700; }
+#jstudio .v4-app .v5-workdesk .panel-title .icon { display: none; }
+#jstudio .v4-app .v5-workdesk .panel-subtitle { display: block; color: #63717c; font-size: 10px; line-height: 1.9; margin-top: 5px; }
+#jstudio .v4-app .v5-workdesk .text-link { color: #147d80; font-size: 11px; font-weight: 400; white-space: nowrap; }
+#jstudio .v4-app .v5-workdesk .chart-panel { min-height: 310px; }
+#jstudio .v4-app .v5-workdesk .chart-head-left { flex-direction: column; align-items: flex-end; gap: 10px; }
+#jstudio .v4-app .v5-workdesk .chart-total { color: #152d3b; font-size: 20px; }
+#jstudio .v4-app .v5-workdesk .segmented { border: 1px solid #e1e6e9; border-radius: 5px; background: #f5f6f7; padding: 3px; }
+#jstudio .v4-app .v5-workdesk .segmented button { min-height: 29px; padding: 4px 12px; border-radius: 3px; color: #63717c; }
+#jstudio .v4-app .v5-workdesk .segmented button.active { background: #fff; color: #152d3b; box-shadow: none; }
+#jstudio .v4-app .v5-workdesk .chart-area { padding: 18px 20px; min-height: 220px; }
+#jstudio .v4-app .v5-workdesk .chart-svg { height: 160px; }
+#jstudio .v4-app .v5-workdesk .chart-svg .chart-line { stroke: #147d80; stroke-width: 2; }
+#jstudio .v4-app .v5-workdesk .chart-area-fill { opacity: .35; }
+#jstudio .v4-app .v5-workdesk .chart-legend, #jstudio .v4-app .v5-workdesk .chart-footer { color: #63717c; }
+#jstudio .v4-app .v5-workdesk .v4-chart-no-data { min-height: 150px; color: #63717c; text-align: center; line-height: 2; }
+#jstudio .v4-app .v5-workdesk .task-summary { margin: 0; padding: 14px 20px; background: #fff; border: 0; border-bottom: 1px solid #edf0f2; border-radius: 0; }
+#jstudio .v4-app .v5-workdesk .task-summary-icon { display: none; }
+#jstudio .v4-app .v5-workdesk .task-summary strong { font-size: 18px; color: #152d3b; }
+#jstudio .v4-app .v5-workdesk .task-summary small { color: #63717c; font-size: 10px; }
+#jstudio .v4-app .v5-workdesk .task-list { padding: 0 20px; overflow: visible; }
+#jstudio .v4-app .v5-workdesk .task-item { padding: 13px 0; border-color: #edf0f2; }
+#jstudio .v4-app .v5-workdesk .task-type { display: none; }
+#jstudio .v4-app .v5-workdesk .task-info strong { color: #152d3b; font-size: 11px; }
+#jstudio .v4-app .v5-workdesk .task-info small, #jstudio .v4-app .v5-workdesk .task-time { color: #63717c; font-size: 10px; }
+#jstudio .v4-app .v5-workdesk .task-footer { display: none; }
+#jstudio .v4-app .v5-workdesk .invoice-table-wrap { padding: 0; overflow-x: auto; }
+#jstudio .v4-app .v5-workdesk .invoice-panel table { width: 100%; border-collapse: collapse; }
+#jstudio .v4-app .v5-workdesk .invoice-panel th { background: #fafbfc; font-size: 11px; color: #63717c; font-weight: 400; }
+#jstudio .v4-app .v5-workdesk .invoice-panel th, #jstudio .v4-app .v5-workdesk .invoice-panel td { padding: 16px 20px; border-bottom: 1px solid #edf0f2; text-align: right; white-space: nowrap; }
+#jstudio .v4-app .v5-workdesk .invoice-panel td { font-size: 12px; color: #42535e; }
+#jstudio .v4-app .v5-workdesk .invoice-panel tr:last-child td { border-bottom: 0; }
+#jstudio .v4-app .v5-workdesk .customer-avatar { display: none; }
+#jstudio .v4-app .v5-workdesk .invoice-channel { color: #63717c; font-size: 11px; }
+#jstudio .v4-app .v5-workdesk .v4-extras { margin-top: 0; }
+#jstudio .v4-app .v5-workdesk .v4-extras summary { background: transparent; border: 0; padding: 6px 0; color: #63717c; }
+#jstudio .v4-app .v5-workdesk .v4-edit-panel, #jstudio .v4-app .v5-workdesk .v4-extra-item { border-radius: 8px; box-shadow: none; }
+@media (max-width: 1100px) {
+    #jstudio .v4-app .v5-workdesk .panel-row.top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+    #jstudio .v4-app .v5-workdesk .page-heading { align-items: flex-start; gap: 16px; flex-direction: column; }
+    #jstudio .v4-app .v5-workdesk .heading-actions { width: 100%; justify-content: space-between; }
+    #jstudio .v4-app .v5-workdesk .kpi-grid { grid-template-columns: 1fr; gap: 10px; }
+    #jstudio .v4-app .v5-workdesk .kpi-card { min-height: 108px; padding: 16px; }
+    #jstudio .v4-app .v5-workdesk .panel-head { padding: 16px; gap: 10px; }
+    #jstudio .v4-app .v5-workdesk .chart-area { padding: 16px; }
+    #jstudio .v4-app .v5-workdesk .chart-total { font-size: 17px; }
+    #jstudio .v4-app .v5-workdesk .chart-panel .panel-head { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #jstudio .v4-app .v5-workdesk .kpi-card { transition: none; }
+}
+#jstudio .v4-app .v5-workdesk .panel-title svg { display: none; }
+#jstudio .v4-app .v5-workdesk .kpi-card .kpi-value { color: #152d3b; }
+#jstudio .v4-app .v5-workdesk .task-summary { padding: 10px 20px; }
+#jstudio .v4-app .v5-workdesk .task-summary > div:last-child { display: flex; align-items: baseline; gap: 8px; }
+#jstudio .v4-app .v5-workdesk .task-summary strong { font-size: 16px; }
+#jstudio .v4-app .v5-workdesk .task-summary small { margin-top: 0; }
+#jstudio .v4-app .v5-workdesk .task-item { padding: 11px 0; }
+#jstudio .v4-app .v5-workdesk .v4-extra-grid .chart-panel { min-height: 280px; }
+#jstudio .v4-app .v5-workdesk .dashboard-panels,
+#jstudio .v4-app .v5-workdesk .panel-row { min-width: 0; width: 100%; }
+#jstudio .v4-app .v5-workdesk .chart-svg { width: 100%; min-width: 0; }
+#jstudio .v4-app .v5-workdesk .chart-footer { flex-wrap: wrap; gap: 5px; }
+#jstudio .v4-app .v5-workdesk .task-info { min-width: 0; }
+#jstudio .v4-app .v5-workdesk .task-info strong { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+    #jstudio .v4-app .v5-workdesk .kpi-value { display: block; }
+    #jstudio .v4-app .v5-workdesk .chart-head-left { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }
+    #jstudio .v4-app .v5-workdesk .panel-row.top { grid-template-columns: minmax(0, 1fr); }
+}

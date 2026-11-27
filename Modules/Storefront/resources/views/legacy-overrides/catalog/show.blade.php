@@ -1,10 +1,14 @@
 @extends('front::layouts.master')
 
+@push('meta')
+    <meta name="robots" content="{{ \Modules\Storefront\Models\SiteProfile::values()['allow_indexing_product_page'] === 'on' ? 'index, follow' : 'noindex, nofollow' }}">
+@endpush
+
 @section('content')
 <main class="main-content dt-sl mt-4 mb-3">
     <div class="container main-container">
         <div class="dt-sn p-3 mb-3">
-            <a href="{{ route('storefront.preview.products') }}">همه محصولات</a>
+            <a href="{{ route('storefront.shop') }}">همه محصولات</a>
             <span aria-hidden="true"> / </span>
             <span>{{ $product->name }}</span>
         </div>
@@ -21,7 +25,7 @@
                     @if($siblings->isNotEmpty())
                         <div class="mt-3" aria-label="تنوع‌های کالا">
                             @foreach($siblings as $sibling)
-                                <a class="btn btn-light mb-2" href="{{ route('storefront.preview.product', $sibling->id) }}">
+                                <a class="btn btn-light mb-2" href="{{ route('storefront.product', $sibling->id) }}">
                                     {{ implode(' / ', array_filter([$sibling->color, $sibling->size])) }}
                                 </a>
                             @endforeach

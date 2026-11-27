@@ -1,10 +1,18 @@
-<x-layouts.base title="ورود به ویرا">
-<div class="s-auth"><section class="s-authart"><div class="s-brand" style="padding:0;margin-bottom:45px"><div class="s-logo">و</div><div><div class="s-brandname">ویرا</div><small>یکپارچه با جهش</small></div></div><h1>یک فضای کار.<br>همهٔ مسیر کسب‌وکار.</h1><p style="color:#bfc3da;margin-top:18px">از اولین ارتباط با مشتری تا فروش، انبار و فروشگاه اینترنتی؛ کنار هم، در ویرا.</p><div class="s-welmark" aria-hidden="true" style="margin:50px 0;justify-content:center;height:130px"><span style="height:45px;width:40px"></span><span style="height:75px;width:40px"></span><span style="height:100px;width:40px"></span><span style="height:130px;width:40px"></span></div></section>
-<section class="s-authform"><div class="s-authinner"><span class="s-pill">میز کار مجموعه</span><h1 style="margin:16px 0 6px">خوش آمدید به ویرا</h1><p class="s-muted">برای ادامه وارد حساب کاربری خود شوید.</p>
+<x-layouts.base title="ورود مدیریت ویرا">
+    <main class="workspace-select vira-login">
+        <section class="workspace-select-card admin-login-card" aria-labelledby="login-heading">
+            <a class="vira-login-brand" href="{{ url('/') }}" aria-label="ویرا، بازگشت به فروشگاه">
+                <img src="{{ asset('images/vira-symbol.svg') }}" width="42" height="42" alt="">
+                <span lang="en" dir="ltr">VIRA</span>
+            </a>
+            <div class="workspace-select-intro"><h1 id="login-heading">ورود به ویرا</h1><p>برای دسترسی به محیط مدیریت وارد شوید.</p></div>
 <form method="post" action="{{ route('login') }}">@csrf
 <div class="s-field"><label for="email">ایمیل یا شمارهٔ کاربری</label><input class="s-input" id="email" type="text" name="email" value="{{ old('email') }}" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus dir="ltr">@error('email')<p class="s-error" role="alert">{{ $message }}</p>@enderror</div>
 <div class="s-field"><label for="password">رمز عبور</label><input class="s-input" id="password" type="password" name="password" autocomplete="current-password" required dir="ltr">@error('password')<p class="s-error" role="alert">{{ $message }}</p>@enderror</div>
-<label class="s-flex s-muted"><input type="checkbox" name="remember" style="accent-color:var(--s-primary)">مرا به خاطر بسپار</label>
-<button type="submit" class="s-btn s-mainbtn" style="width:100%;margin-top:24px;padding:11px">ورود به میز کار <i data-lucide="arrow-left"></i></button>
-</form><p class="s-muted s-small" style="margin-top:25px">برای دریافت دسترسی، با مدیر مجموعه تماس بگیرید.</p><a class="s-link" href="{{ url('/') }}" style="display:inline-block;margin-top:16px">بازگشت به سایت</a></div></section></div>
+<label class="s-flex s-muted vira-login-remember"><input type="checkbox" name="remember">مرا به خاطر بسپار</label>
+<button type="submit" class="s-btn s-mainbtn vira-login-submit">ورود</button>
+</form>
+            <a class="s-link vira-login-back" href="{{ url('/') }}">بازگشت به فروشگاه <span aria-hidden="true">↗</span></a>
+        </section>
+    </main>
 </x-layouts.base>

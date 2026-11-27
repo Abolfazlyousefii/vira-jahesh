@@ -25,8 +25,8 @@ class UpdateUserPassword implements UpdatesUserPasswords
             'current_password' => ['required', 'string', 'current_password:web'],
             'password' => $this->passwordRules(),
         ], [
-            'current_password.current_password' => __('The provided password does not match your current password.'),
-        ])->validateWithBag('updatePassword');
+            'current_password.current_password' => 'رمز فعلی درست نیست.',
+        ], ['current_password' => 'رمز فعلی', 'password' => 'رمز جدید', 'password_confirmation' => 'تکرار رمز جدید'])->validateWithBag('updatePassword');
 
         $user->forceFill([
             'password' => Hash::make($input['password']),

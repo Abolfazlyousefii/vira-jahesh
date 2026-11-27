@@ -10,6 +10,6 @@ class WorkspaceLoginResponse implements LoginResponseContract
     {
         return $request->wantsJson()
             ? response()->json(['two_factor' => false])
-            : redirect()->route('workspace.select');
+            : redirect()->route('admin');
     }
 }

@@ -15,12 +15,9 @@ class WorkspaceSelectorController extends Controller
         abort_if($available === [], 403);
 
         if (count($available) === 1) {
-            return redirect()->route($available[0] === 'website' ? 'website.dashboard' : 'panel.dashboard');
+            return redirect()->route($destinations['erp'] ? 'panel.dashboard' : 'website.dashboard');
         }
 
-        return view('workspace.select', [
-            'canWebsite' => $destinations['website'],
-            'canErp' => $destinations['erp'],
-        ]);
+        return view('workspace.select', ['canWebsite' => true, 'canErp' => true]);
     }
 }

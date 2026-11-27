@@ -1,4 +1,4 @@
-<div class="v-workspace">
+<div class="v-workspace v-unified-workspace v-business-workspace">
     <div class="s-heading"><div><span class="v-eyebrow">فضای کار شما</span><h1>تنظیمات مجموعه</h1><p class="s-muted">اطلاعات اصلی کسب‌وکارتان را یک‌بار وارد کنید.</p></div></div>
     <x-workspace.feedback :notice="$notice" />
     <form wire:submit="save" class="s-panel v-form-panel">
@@ -10,6 +10,6 @@
             <x-workspace.field label="واحد مبلغ"><input value="تومان — عدد صحیح" disabled><small class="s-muted">تمام قیمت‌ها و فاکتورها در این نسخه به تومان ثبت می‌شوند.</small></x-workspace.field>
         </div>
         <x-workspace.field label="نشانی" name="form.address"><textarea wire:model="form.address" rows="3" maxlength="1000" autocomplete="street-address"></textarea></x-workspace.field>
-        <div class="v-form-footer"><button class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="save">ذخیرهٔ اطلاعات</button><span class="s-muted">موارد ستاره‌دار ضروری‌اند.</span></div>
+        <div class="v-form-footer"><button class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="save"><span wire:loading.remove wire:target="save">ذخیرهٔ اطلاعات</span><span wire:loading wire:target="save">در حال ذخیره…</span></button><span class="s-muted">موارد ستاره‌دار ضروری‌اند.</span></div>
     </form>
 </div>

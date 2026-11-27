@@ -1,7 +1,7 @@
 <section class="panel chart-panel" aria-label="روند فروش" x-data="viraSalesChart(@js($data))">
     <div class="panel-head">
         <div>
-            <div class="panel-title"><i data-lucide="chart-no-axes-combined"></i> روند فروش</div>
+            <h2 class="panel-title"><i data-lucide="chart-no-axes-combined"></i> روند فروش</h2>
             <span class="panel-subtitle">جمع فروش ناخالص ثبت‌شده؛ پیش از کسر مرجوعی</span>
         </div>
         <div class="chart-head-left">

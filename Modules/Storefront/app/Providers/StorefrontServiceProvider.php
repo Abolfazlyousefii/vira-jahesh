@@ -17,7 +17,7 @@ class StorefrontServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $theme = app(LegacyShopTheme::class);
-        if (config('vira.shop_preview.enabled', false) && $theme->ready()) {
+        if ($theme->ready()) {
             require_once __DIR__.'/../Support/legacy-shop-helpers.php';
             $theme->register();
             $this->loadTranslationsFrom($theme->stagedRoot().'/themes/DefaultTheme/src/resources/lang', 'front');

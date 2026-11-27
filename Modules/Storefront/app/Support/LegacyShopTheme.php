@@ -8,7 +8,7 @@ final class LegacyShopTheme
 {
     public function stagedRoot(): string
     {
-        return storage_path('app/private/legacy-shop-1.19.8');
+        return config('vira.shop_preview.stage_path', storage_path('app/private/legacy-shop-1.19.8'));
     }
 
     public function ready(): bool

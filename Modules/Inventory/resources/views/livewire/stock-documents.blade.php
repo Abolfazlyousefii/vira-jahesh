@@ -1,12 +1,12 @@
-<div class="v-workspace">
-    <div class="s-heading"><div><span class="v-eyebrow">از تأمین کالا تا رسیدن به شعبه</span><h1>خرید و انتقال کالا</h1><p class="s-muted">هر رسید برای یک کالا ثبت می‌شود؛ موجودی و سابقه با هم تغییر می‌کنند.</p></div><a class="s-btn" href="{{ route('panel.inventory') }}">موجودی انبارها</a></div>
+<div class="v-workspace v-unified-workspace v-guided-operations">
+    <div class="s-heading"><div><span class="v-eyebrow">از تأمین کالا تا رسیدن به شعبه</span><h1 tabindex="-1" x-ref="operationsHeading">خرید و انتقال کالا</h1><p class="s-muted">هر رسید برای یک کالا ثبت می‌شود؛ موجودی و سابقه با هم تغییر می‌کنند.</p></div><a class="s-btn" href="{{ route('panel.inventory') }}">موجودی انبارها</a></div>
     <x-workspace.feedback :notice="$notice" />
     @if($canWrite)
-        <div class="s-controls"><button class="s-btn s-mainbtn" wire:click="newDocument('purchase')">+ رسید خرید</button><button class="s-btn" wire:click="newDocument('transfer')">انتقال بین انبارها</button></div>
+        <div class="s-controls v-operation-choices" role="group" aria-label="نوع سند کالا"><button class="s-btn {{ $showForm && $kind === 'purchase' ? 's-mainbtn' : '' }}" wire:click="newDocument('purchase')" aria-pressed="{{ $showForm && $kind === 'purchase' ? 'true' : 'false' }}">رسید خرید</button><button class="s-btn {{ $showForm && $kind === 'transfer' ? 's-mainbtn' : '' }}" wire:click="newDocument('transfer')" aria-pressed="{{ $showForm && $kind === 'transfer' ? 'true' : 'false' }}">انتقال بین انبارها</button></div>
         @if($showForm)
-            <form wire:submit="saveDocument" class="s-panel v-form-panel">
-                <div class="s-panelhead"><h2>{{ $kind === 'purchase' ? 'رسید خرید کالا' : 'انتقال فوری بین دو انبار' }}</h2><button type="button" class="s-btn" wire:click="$set('showForm', false)">بستن فرم</button></div>
-                <p class="v-help">{{ $kind === 'purchase' ? 'برای کالای تحویل‌گرفته‌شده رسید بزنید. بهای خرید، قیمت فروش را تغییر نمی‌دهد؛ این رسید ثبت پرداخت به تأمین‌کننده نیست.' : 'فقط پس از تحویل کالا در مقصد ثبت کنید. خروج مبدأ و ورود مقصد هم‌زمان ثبت می‌شوند؛ انتقال در راه در این نسخه وجود ندارد.' }}</p>
+            <form wire:submit="saveDocument" class="s-panel v-form-panel" aria-label="ثبت سند کالا">
+                <div class="s-panelhead"><h2 tabindex="-1" x-init="$nextTick(() => $el.focus())">{{ $kind === 'purchase' ? 'رسید خرید کالا' : 'انتقال فوری بین دو انبار' }}</h2><button type="button" class="s-btn" wire:click="$set('showForm', false)" @click="$refs.operationsHeading.focus()">بستن فرم</button></div>
+                <p class="v-help v-operation-help">{{ $kind === 'purchase' ? 'برای کالای تحویل‌گرفته‌شده رسید بزنید. بهای خرید، قیمت فروش را تغییر نمی‌دهد؛ این رسید ثبت پرداخت به تأمین‌کننده نیست.' : 'فقط پس از تحویل کالا در مقصد ثبت کنید. خروج مبدأ و ورود مقصد هم‌زمان ثبت می‌شوند؛ انتقال در راه در این نسخه وجود ندارد.' }}</p>
                 <x-workspace.field label="جست‌وجوی کالا"><input wire:model.live.debounce.300ms="productSearch" maxlength="160" placeholder="نام یا کد کالا…"></x-workspace.field>
                 <div class="v-form-grid">
                     <x-workspace.field label="کالای رسید *" name="productId"><select wire:model="productId" required><option value="">انتخاب کالا — تا ۱۰۰ نتیجه</option>@foreach($products as $product)<option value="{{ $product->id }}">{{ $product->name }} · {{ $product->sku }}</option>@endforeach</select></x-workspace.field>
@@ -22,7 +22,7 @@
                 <x-workspace.field :label="$kind === 'purchase' ? 'شرح / شمارهٔ سند تأمین‌کننده *' : 'شرح انتقال *'" name="reason"><input wire:model="reason" maxlength="255" required placeholder="مثلاً فاکتور ۱۲۳ یا انتقال به شعبه"></x-workspace.field>
                 @if($kind === 'purchase')<div class="v-cart-total"><span>جمع بهای خرید</span><strong>{{ $purchaseTotal === null ? '—' : number_format($purchaseTotal) }} <small>تومان</small></strong></div>@endif
                 <div class="v-checks"><label><input type="checkbox" wire:model="deliveryConfirmed" required> تعداد و تحویل فیزیکی کالا را بررسی و تأیید می‌کنم.</label></div>
-                <button class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="saveDocument">تحویل انجام شد؛ ثبت قطعی</button>
+                <button class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="saveDocument"><span wire:loading.remove wire:target="saveDocument">تحویل انجام شد؛ ثبت قطعی</span><span wire:loading wire:target="saveDocument">در حال ثبت سند…</span></button>
             </form>
         @endif
         <details class="s-panel"><summary>افزودن تأمین‌کننده</summary><form wire:submit="saveSupplier" class="v-form-grid">
@@ -32,7 +32,7 @@
         </form></details>
     @endif
     <section class="s-panel"><div class="v-toolbar"><h2>سابقهٔ خرید و انتقال</h2><label class="v-search"><span class="v-sr-only">جست‌وجوی اسناد</span><input wire:model.live.debounce.300ms="search" placeholder="کالا یا تأمین‌کننده…" maxlength="160" type="search"></label></div>
-        @if($documents->count())<div class="v-table-wrap"><table class="v-table v-responsive-table"><thead><tr><th>سند / کالا</th><th>مسیر / تأمین‌کننده</th><th>تعداد / بهای خرید</th><th>شرح / ثبت‌کننده</th></tr></thead><tbody>@foreach($documents as $document)<tr wire:key="document-{{ $document->id }}">
+        @if($documents->count())<div class="v-table-wrap"><table class="v-table v-responsive-table"><thead><tr><th scope="col">سند / کالا</th><th scope="col">مسیر / تأمین‌کننده</th><th scope="col">تعداد / بهای خرید</th><th scope="col">شرح / ثبت‌کننده</th></tr></thead><tbody>@foreach($documents as $document)<tr wire:key="document-{{ $document->id }}">
             <td data-label="سند / کالا"><strong>#{{ $document->id }} · {{ $document->kind === 'purchase' ? 'خرید' : 'انتقال' }}</strong><span class="v-subtext">{{ $document->product_name }} · <bdi>{{ $document->sku }}</bdi></span></td>
             <td data-label="مسیر / تأمین‌کننده">{{ $document->kind === 'purchase' ? $document->supplier_name : $document->warehouse->name }}<span class="v-subtext">{{ $document->kind === 'purchase' ? 'دریافت: '.$document->warehouse->name : 'مقصد: '.$document->targetWarehouse->name }}</span></td>
             <td data-label="تعداد / بهای خرید">{{ number_format($document->quantity) }} عدد @if($document->kind === 'purchase')<span class="v-subtext">فی {{ number_format($document->unit_cost_toman) }} · جمع {{ number_format($document->total_toman) }} تومان</span>@endif</td>

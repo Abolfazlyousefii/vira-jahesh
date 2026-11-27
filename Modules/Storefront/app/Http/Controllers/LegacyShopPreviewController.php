@@ -10,10 +10,17 @@ use Modules\Storefront\Support\LegacyShopTheme;
 
 final class LegacyShopPreviewController extends Controller
 {
-    public function index(LegacyShopTheme $theme, ProductDirectory $directory)
+    public function home(LegacyShopTheme $theme, ProductDirectory $directory)
     {
-        $theme->ensureAvailable();
+        if (! $theme->ready()) {
+            return view('storefront::shop', ['product' => null, 'search' => '', 'products' => $directory->search('', true)->paginate(12)]);
+        }
 
+        return $this->renderHome($directory);
+    }
+
+    private function renderHome(ProductDirectory $directory)
+    {
         return view('front::index', [
             ...$this->layoutData(),
             'widgets' => collect([
@@ -26,12 +33,22 @@ final class LegacyShopPreviewController extends Controller
         ]);
     }
 
-    public function products(Request $request, LegacyShopTheme $theme, ProductDirectory $directory)
+    public function index(LegacyShopTheme $theme, ProductDirectory $directory)
     {
         $theme->ensureAvailable();
+
+        return $this->renderHome($directory);
+    }
+
+    public function products(Request $request, LegacyShopTheme $theme, ProductDirectory $directory)
+    {
+        if (request()->routeIs('storefront.preview.*')) {
+            $theme->ensureAvailable();
+        }
         $search = $request->validate(['q' => 'nullable|string|max:160'])['q'] ?? '';
 
-        return view('front::catalog.index', [
+        return view($theme->ready() ? 'front::catalog.index' : 'storefront::shop', [
+            'product' => null,
             ...$this->layoutData(),
             'products' => $directory->search($search, true)->paginate(12)->withQueryString(),
             'search' => $search,
@@ -40,21 +57,23 @@ final class LegacyShopPreviewController extends Controller
 
     public function product(int $id, LegacyShopTheme $theme, ProductDirectory $directory)
     {
-        $theme->ensureAvailable();
+        if (request()->routeIs('storefront.preview.*')) {
+            $theme->ensureAvailable();
+        }
         $product = $directory->search('', true)->findOrFail($id);
 
-        return view('front::catalog.show', [
-            ...$this->layoutData(),
+        return view($theme->ready() ? 'front::catalog.show' : 'storefront::shop', [
+            ...$this->layoutData($product->name),
             'product' => $product,
             'siblings' => $directory->publicSiblings($product),
         ]);
     }
 
-    private function layoutData(): array
+    private function layoutData(?string $pageTitle = null): array
     {
         return [
             'current_local' => ['direction' => 'rtl'],
-            'title' => 'فروشگاه ویرا',
+            'title' => $pageTitle ?? 'فروشگاه',
             'menus' => collect(),
             'cart' => null,
             'footer_links' => [],

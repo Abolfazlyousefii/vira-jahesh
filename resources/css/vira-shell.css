@@ -1,0 +1,69 @@
+/* Phase 1: a calm management shell shared with the approved entry pages. */
+#jstudio .v4-app {
+    --canvas: #f5f6f7;
+    --sidebar-width: 244px;
+    --header-height: 64px;
+    font-family: Vazir, Tahoma, sans-serif;
+}
+#jstudio .v4-app .sidebar { background: #fff; color: #152d3b; border-left: 1px solid #e4e8eb; padding: 24px 14px 14px; box-shadow: none; }
+#jstudio .v4-app .brand-row { padding: 0 10px 26px; gap: 10px; }
+#jstudio .v4-app .brand-mark { background: transparent; border-radius: 0; }
+#jstudio .v4-app .brand-mark img { display: block; }
+#jstudio .v4-app .brand-name { color: #152d3b; font-family: Arial, sans-serif; font-size: 22px; letter-spacing: 3px; text-align: right; }
+#jstudio .v4-app .brand-sub { color: #63717c; font-size: 9px; letter-spacing: 0; }
+#jstudio .v4-app .nav-label { color: #63717c; font-size: 10px; padding-bottom: 12px; }
+#jstudio .v4-app .nav-list { gap: 5px; }
+#jstudio .v4-app .nav-link { min-height: 43px; border-radius: 5px; color: #42535e; }
+#jstudio .v4-app .nav-link span { font-size: 12px; font-weight: 400; }
+#jstudio .v4-app .nav-link .icon { color: #63717c; width: 18px; height: 18px; }
+#jstudio .v4-app .nav-link:hover { color: #152d3b; background: #f5f6f7; }
+#jstudio .v4-app .nav-link:hover .icon { color: #152d3b; }
+#jstudio .v4-app .nav-link.active { color: #152d3b; background: #edf5f5; box-shadow: none; }
+#jstudio .v4-app .nav-link.active .icon { color: #147d80; }
+#jstudio .v4-app .nav-group-chevron { margin-right: auto; width: 14px; transition: transform .15s; }
+#jstudio .v4-app .nav-group-trigger[aria-expanded="true"] .nav-group-chevron { transform: rotate(180deg); }
+#jstudio .v4-app .nav-sublist { display: grid; gap: 2px; margin: 5px 19px 9px 0; padding: 0 13px 0 0; border-right: 1px solid #dde5e7; }
+#jstudio .v4-app .nav-sub-link { display: flex; align-items: center; min-height: 36px; padding: 7px 10px; color: #63717c; font-size: 11px; border-radius: 4px; background: transparent; }
+#jstudio .v4-app .nav-sub-link:hover { color: #152d3b; background: #f5f6f7; }
+#jstudio .v4-app .nav-sub-link.active { color: #147d80; background: #edf5f5; font-weight: 700; }
+#jstudio .v4-app .sidebar-bottom { padding-top: 14px; }
+#jstudio .v4-app .website-shortcut { border-top: 1px solid #e4e8eb; border-radius: 0; margin-bottom: 10px; padding-top: 8px; padding-bottom: 8px; }
+#jstudio .v4-app .website-shortcut .icon:last-child { margin-right: auto; width: 14px; }
+#jstudio .v4-app .profile-row { border-color: #e4e8eb; padding-top: 14px; }
+#jstudio .v4-app .profile-meta strong { color: #152d3b; font-size: 11px; }
+#jstudio .v4-app .profile-meta small { color: #63717c; font-size: 10px; }
+#jstudio .v4-app .profile-avatar, #jstudio .v4-app .user-chip { background: #edf5f5; color: #147d80; border-radius: 5px; }
+#jstudio .v4-app .v4-profile-actions button { color: #63717c; }
+#jstudio .v4-app .topbar { border-bottom: 1px solid #e4e8eb; box-shadow: none; }
+#jstudio .v4-app .context-mark { color: #147d80; background: #edf5f5; border-radius: 5px; }
+#jstudio .v4-app .search-box { border-radius: 5px; box-shadow: none; background: #f5f6f7; }
+#jstudio .v4-app .create-button { border-radius: 5px; background: #152d3b; box-shadow: none; }
+#jstudio .v4-app .create-button:hover { background: #234653; }
+#jstudio .v4-app .icon-button { border-radius: 5px; }
+#jstudio .v4-app .sidebar :focus-visible, #jstudio .v4-app .topbar :focus-visible { outline: 2px solid #147d80; outline-offset: 3px; }
+@media (max-width: 920px) {
+    #jstudio .v4-app .sidebar { width: min(280px, 86vw); }
+    #jstudio .v4-app .brand-row { padding-bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #jstudio .v4-app .sidebar, #jstudio .v4-app .nav-group-chevron { transition: none; }
+}
+#jstudio .v4-app .dashboard-main { background: var(--canvas); }
+#jstudio .v4-app .brand-mark, #jstudio .v4-app .context-mark, #jstudio .v4-app .user-chip { box-shadow: none; }
+#jstudio .v4-app .create-button:hover { box-shadow: none; }
+#jstudio .v4-app .topbar { grid-template-columns: minmax(180px, 1fr) auto; }
+#jstudio .v4-app .global-search { width: 100%; max-width: 550px; justify-self: center; }
+#jstudio .v4-app .v-account-menu { position: relative; }
+#jstudio .v4-app button.user-chip { cursor: pointer; border: 1px solid #dce6e7; }
+#jstudio .v4-app .v-account-popover { position: absolute; left: 0; top: calc(100% + 12px); width: 250px; padding: 16px; border: 1px solid #e1e6e9; border-radius: 8px; background: #fff; box-shadow: 0 10px 28px #152d3b12; z-index: 90; text-align: right; }
+#jstudio .v4-app .v-account-popover > strong, #jstudio .v4-app .v-account-popover > small { display: block; overflow-wrap: anywhere; }
+#jstudio .v4-app .v-account-popover > small { color: #63717c; margin: 5px 0 12px; font-size: 11px; }
+#jstudio .v4-app .v-account-popover a, #jstudio .v4-app .v-account-popover button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 42px; padding: 8px; border: 0; border-radius: 4px; background: transparent; color: #42535e; font: inherit; font-size: 12px; text-align: right; }
+#jstudio .v4-app .v-account-popover :is(a,button):hover { background: #f5f8f8; }
+#jstudio .v4-app .v-account-popover svg { width: 17px; height: 17px; }
+#jstudio .v4-app .v-account-workspace { max-width: 760px; margin-inline: auto; width: 100%; }
+#jstudio .v4-app .v-account-workspace .v-field-error { color: #a1193c; }
+@media(max-width:920px) {
+    #jstudio .v4-app .topbar { grid-template-columns: auto minmax(0, 1fr); }
+    #jstudio .v4-app .top-actions { justify-self: end; }
+}

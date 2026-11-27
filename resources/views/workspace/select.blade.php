@@ -1,14 +1,13 @@
 <x-layouts.base title="انتخاب محیط کاری ویرا">
-    <main class="workspace-select">
-        <div class="workspace-select-card">
-            <a class="workspace-select-brand" href="{{ url('/') }}">
-                <span class="workspace-select-mark">و</span>
-                <span><strong>ویرا</strong><small>یکپارچه با جهش</small></span>
+    <main class="workspace-select vira-login vira-workspace-choice">
+        <section class="workspace-select-card" aria-labelledby="workspace-heading">
+            <a class="vira-login-brand" href="{{ url('/') }}" aria-label="ویرا، بازگشت به فروشگاه">
+                <img src="{{ asset('images/vira-symbol.svg') }}" width="42" height="42" alt="">
+                <span lang="en" dir="ltr">VIRA</span>
             </a>
             <div class="workspace-select-intro">
-                <span class="workspace-select-eyebrow">YOUR WORKSPACE</span>
-                <h1>به ویرا خوش آمدید</h1>
-                <p>برای ادامه، محیط کاری موردنظرتان را انتخاب کنید.</p>
+                <h1 id="workspace-heading">انتخاب محیط کاری</h1>
+                <p>محیط موردنظرتان را انتخاب کنید.</p>
             </div>
             <div class="workspace-select-options">
                 @if($canWebsite)
@@ -16,7 +15,7 @@
                         <span class="workspace-select-option-icon"><i data-lucide="globe"></i></span>
                         <span class="workspace-select-option-copy">
                             <strong>مدیریت سایت</strong>
-                            <small>صفحات، محتوا، ظاهر و تنظیمات وب‌سایت</small>
+                            <small>تنظیمات فروشگاه اینترنتی</small>
                         </span>
                         <i class="workspace-select-arrow" data-lucide="arrow-left"></i>
                     </a>
@@ -25,14 +24,14 @@
                     <a class="workspace-select-option workspace-select-option--erp" href="{{ route('panel.dashboard') }}">
                         <span class="workspace-select-option-icon"><i data-lucide="layout-dashboard"></i></span>
                         <span class="workspace-select-option-copy">
-                            <strong>مدیریت داخلی</strong>
-                            <small>ERP، CRM، کالا، انبار، فروش و کارکنان</small>
+                            <strong>نرم‌افزار داخلی</strong>
+                            <small>کالا، انبار، فروش و مشتریان</small>
                         </span>
                         <i class="workspace-select-arrow" data-lucide="arrow-left"></i>
                     </a>
                 @endif
             </div>
             <form class="workspace-select-logout" method="post" action="{{ route('logout') }}">@csrf<button type="submit">خروج از حساب</button></form>
-        </div>
+        </section>
     </main>
 </x-layouts.base>

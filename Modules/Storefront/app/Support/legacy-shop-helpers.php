@@ -1,5 +1,7 @@
 <?php
 
+use Modules\Storefront\Models\SiteProfile;
+
 // Limited compatibility helpers for the privately staged original DefaultTheme.
 // Do not load the original Laravel Shop helpers; they reference unrelated models.
 if (! function_exists('theme_asset')) {
@@ -17,6 +19,22 @@ if (! function_exists('theme_asset')) {
 if (! function_exists('option')) {
     function option(string $key, mixed $default = null): mixed
     {
+        $profile = SiteProfile::values();
+        $profileKey = match ($key) {
+            'site_title', 'info_site_title' => 'title',
+            'info_short_description' => 'description',
+            'info_tel' => 'phone', 'info_email' => 'email', 'info_address' => 'address', 'info_footer_text' => 'footer',
+            'info_fax' => 'fax', 'info_postal_code' => 'postal_code', 'info_tags' => 'keywords',
+            'allow_indexing_main_page', 'allow_indexing_product_page' => $key,
+            default => null,
+        };
+        if (in_array($key, ['info_logo', 'info_icon'], true)) {
+            return SiteProfile::mediaUrl($key === 'info_logo' ? 'logo' : 'icon') ?? $default;
+        }
+        if ($profileKey !== null) {
+            return $profile[$profileKey];
+        }
+
         return match ($key) {
             'site_title', 'info_site_title' => config('vira.brand', 'ویرا'),
             'info_footer_text' => 'ویرا — یکپارچه با جهش',
@@ -30,7 +48,7 @@ if (! function_exists('option')) {
 if (! function_exists('get_widget')) {
     function get_widget(object $widget): array
     {
-        $url = route('storefront.preview.products');
+        $url = route('storefront.shop');
         $slide = static fn (string $file, string $title) => (object) [
             'image' => 'legacy-shop-theme/img/default/'.$file,
             'link' => $url,

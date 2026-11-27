@@ -1,27 +1,19 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Modules\Catalog\Actions\ProductDirectory;
 use Modules\Storefront\Http\Controllers\LegacyShopPreviewController;
+use Modules\Storefront\Http\Middleware\StorefrontIndexing;
 use Modules\Storefront\Support\StorefrontSections;
 
 Route::middleware(['web', 'module.active:Storefront'])
-    ->get('/', fn (StorefrontSections $sections) => view('storefront::home', [
+    ->get('/vira', fn (StorefrontSections $sections) => view('storefront::home', [
         'sections' => $sections->all(),
-    ]))->name('storefront.home');
+    ]))->name('vira.landing');
 
-Route::middleware(['web', 'module.active:Storefront'])->group(function (): void {
-    Route::get('/shop', function (Request $request, ProductDirectory $directory) {
-        $search = $request->validate(['q' => 'nullable|string|max:160'])['q'] ?? '';
-
-        return view('storefront::shop', ['product' => null, 'search' => $search, 'products' => $directory->search($search, true)->paginate(12)->withQueryString()]);
-    })->name('storefront.shop');
-    Route::get('/shop/{id}', function (int $id, ProductDirectory $directory) {
-        $product = $directory->search('', true)->findOrFail($id);
-
-        return view('storefront::shop', ['product' => $product, 'siblings' => $directory->publicSiblings($product)]);
-    })->whereNumber('id')->name('storefront.product');
+Route::middleware(['web', 'module.active:Storefront', StorefrontIndexing::class])->group(function (): void {
+    Route::get('/', [LegacyShopPreviewController::class, 'home'])->name('storefront.home');
+    Route::get('/shop', [LegacyShopPreviewController::class, 'products'])->name('storefront.shop');
+    Route::get('/shop/{id}', [LegacyShopPreviewController::class, 'product'])->whereNumber('id')->name('storefront.product');
 });
 
 Route::middleware(['web', 'auth', 'module.active:WebsiteAdmin', 'module.active:Storefront', 'website.access'])

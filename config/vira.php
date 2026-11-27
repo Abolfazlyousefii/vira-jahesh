@@ -4,6 +4,7 @@ return [
     'brand' => 'ویرا',
     'tagline' => 'یکپارچه با جهش',
     'sales_phone' => env('VIRA_SALES_PHONE'),
+    'original_shop' => ['enabled' => env('VIRA_ORIGINAL_SHOP_ENABLED', false)],
     'shop_preview' => [
         'enabled' => env('VIRA_SHOP_PREVIEW_ENABLED', false),
     ],

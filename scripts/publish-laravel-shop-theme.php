@@ -140,6 +140,11 @@ try {
     $master = $views['layouts/master.blade.php'];
     $index = $views['index.blade.php'];
 
+    // JSON-LD's literal key collides with Blade's newer @context directive.
+    // Escape only the key in private compatibility copies, never staged originals.
+    $master = str_replace('"@context"', '"@@context"', $master);
+    $index = str_replace('"@context"', '"@@context"', $index);
+
     // The old Mix manifest must never be used; local assets are served directly.
     if (substr_count($master, "@if (config('app.debug'))") < 1) {
         throw new RuntimeException('Unexpected original theme layout. Review before adapting.');
@@ -147,8 +152,8 @@ try {
     $master = str_replace("@if (config('app.debug'))", '@if (true)', $master);
 
     foreach ([
-        "route('front.index')" => "route('storefront.preview.home')",
-        "route('front.products.search')" => "route('storefront.preview.products')",
+        "route('front.index')" => "route('storefront.home')",
+        "route('front.products.search')" => "route('storefront.shop')",
     ] as $old => $new) {
         $master = str_replace($old, $new, $master);
         $index = str_replace($old, $new, $index);

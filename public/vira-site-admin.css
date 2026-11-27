@@ -1,0 +1,66 @@
+.legacy-site-admin { background:#f5f5fb; color:#303348; font-family:Vazir,Tahoma,sans-serif; margin:0; }
+.legacy-site-admin * { box-sizing:border-box; }
+.legacy-site-admin [x-cloak] { display:none!important; }
+.legacy-site-admin .site-toolbar { position:relative; width:auto; left:auto; right:auto; top:auto; display:flex; align-items:center; gap:16px; margin:18px 280px 0 24px; padding:18px 22px; border-radius:10px; background:#fff; box-shadow:0 4px 22px #1e17480d; }
+.legacy-site-admin .site-toolbar nav { margin-right:auto; display:flex; align-items:center; flex-wrap:wrap; gap:16px; }
+.legacy-site-admin .site-toolbar a { color:#6554c0; font-size:13px; }
+.legacy-site-admin .site-toolbar form { margin:0; }
+.legacy-site-admin .site-toolbar button { font:inherit; border:0; background:transparent; cursor:pointer; color:#6554c0; }
+.legacy-site-admin.vertical-layout.vertical-menu-modern .site-sidebar { width:250px; position:fixed; top:0; right:0; height:100dvh; overflow-y:auto; background:#fff; box-shadow:-2px 0 20px #1e17480a; padding:26px 18px; z-index:110; }
+.legacy-site-admin .site-brand { display:block; color:#7367f0; font-size:27px; font-weight:700; padding:0 12px 28px; }
+.legacy-site-admin .site-brand small { display:block; color:#7b7990; font-size:12px; margin-top:5px; }
+.legacy-site-admin .site-sidebar nav { display:grid; gap:10px; }
+.legacy-site-admin .site-sidebar nav a { padding:13px 16px; border-radius:8px; color:#5e5873; text-decoration:none; }
+.legacy-site-admin .site-sidebar nav a[aria-current],.legacy-site-admin .site-sidebar nav a:hover { background:linear-gradient(118deg,#7367f0,#9e95f5); color:#fff; }
+.legacy-site-admin .site-sidebar-user { padding:22px 12px; margin-top:24px; border-top:1px solid #eee; font-size:13px; }
+.legacy-site-admin .site-content { margin:0 280px 0 24px!important; padding:28px 0!important; min-width:0; }
+.legacy-site-admin .content-header { padding:0 0 24px; }
+.legacy-site-admin .site-content .content-wrapper { padding:0!important; margin:0!important; }
+.legacy-site-admin .site-content .content-header { margin:0!important; min-height:0!important; }
+.legacy-site-admin .site-settings-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+.legacy-site-admin .site-settings-tabs a { display:block; padding:10px 14px; border:1px solid #dce2e6; border-radius:5px; color:#344653; background:#fff; text-decoration:none; font-size:13px; }
+.legacy-site-admin .site-settings-tabs a[aria-current] { background:#152d3b; border-color:#152d3b; color:#fff; }
+.legacy-site-admin .site-brand-preview { display:block; max-width:180px; max-height:80px; object-fit:contain; margin:12px 0; }
+.legacy-site-admin .site-settings-tabs a:focus-visible { outline:2px solid #147d80; outline-offset:3px; }
+.legacy-site-admin .content-header>span { font-size:12px; color:#8a879a; }
+.legacy-site-admin h1 { font-size:23px; margin:8px 0 0; }
+.legacy-site-admin h2 { font-size:18px; margin:0 0 15px; }
+.legacy-site-admin p { font-size:13px; line-height:2; }
+.legacy-site-admin .row { display:flex; flex-wrap:wrap; margin:0 -10px; }
+.legacy-site-admin .col-md-6 { width:50%; padding:0 10px; }
+.legacy-site-admin .col-md-12 { width:100%; padding:0 10px; }
+.legacy-site-admin .card,.legacy-site-admin .s-panel { background:#fff; border:1px solid #eeeaf5; border-radius:10px; margin-bottom:22px; box-shadow:0 4px 18px #1e174805; }
+.legacy-site-admin .card-body,.legacy-site-admin .s-panel { padding:25px; }
+.legacy-site-admin .btn,.legacy-site-admin .s-btn { display:inline-flex; align-items:center; gap:8px; border-radius:7px; padding:11px 18px; text-decoration:none; font:inherit; font-size:13px; cursor:pointer; border:1px solid #7367f0; color:#7367f0; background:#fff; }
+.legacy-site-admin .btn-primary,.legacy-site-admin .s-mainbtn { color:#fff; background:#7367f0; }
+.legacy-site-admin .form-group { margin-bottom:22px; }
+.legacy-site-admin label,.legacy-site-admin .vira-editor-field { display:block; font-size:13px; margin-bottom:8px; }
+.legacy-site-admin .form-control,.legacy-site-admin .s-input { display:block; width:100%; padding:11px 13px; border:1px solid #d8d5e1; border-radius:6px; background:#fff; font:inherit; color:#303348; margin-top:8px; }
+.legacy-site-admin .site-field-error,.legacy-site-admin .s-error { color:#b02d48; font-size:12px; }
+.legacy-site-admin .alert-success { padding:14px; background:#e2f7ec; color:#166546; border-radius:8px; }
+.legacy-site-admin .badge { display:inline-block; border-radius:6px; padding:7px 12px; color:#7367f0; background:#eeebff; }
+.legacy-site-admin .s-heading { display:flex; justify-content:space-between; gap:15px; align-items:center; margin-bottom:22px; }
+.legacy-site-admin .s-heading h1 { font-size:20px; }
+.legacy-site-admin .s-muted { color:#7b7990; }
+.legacy-site-admin .vira-editor-layout { display:grid; grid-template-columns:minmax(240px,1fr) minmax(0,2fr); gap:20px; }
+.legacy-site-admin .vira-editor-section { padding:15px 0; border-bottom:1px solid #eee; }
+.legacy-site-admin .vira-editor-select { border:0; background:transparent; color:#5e5873; cursor:pointer; text-align:right; width:100%; font:inherit; }
+.legacy-site-admin .vira-editor-select small { display:block; color:#8a879a; margin-top:7px; }
+.legacy-site-admin .vira-editor-section-actions { display:flex; gap:8px; margin-top:12px; }
+.legacy-site-admin .vira-editor-section-actions button { border:1px solid #ded9ef; border-radius:5px; background:#faf9ff; padding:5px 9px; cursor:pointer; font:inherit; }
+.legacy-site-admin .is-selected strong { color:#7367f0; }
+.legacy-site-admin a:focus-visible,.legacy-site-admin button:focus-visible,.legacy-site-admin input:focus-visible,.legacy-site-admin textarea:focus-visible,.legacy-site-admin select:focus-visible { outline:3px solid #7367f0; outline-offset:3px; }
+.legacy-site-admin .site-menu-toggle,.legacy-site-admin .site-menu-overlay { display:none; }
+@media(max-width:900px){
+ .legacy-site-admin .site-toolbar { margin:12px; padding:15px; flex-wrap:wrap; }
+ .legacy-site-admin .site-toolbar nav { width:100%; gap:13px; }
+ .legacy-site-admin .site-content { margin:0 12px!important; padding-top:16px!important; }
+ .legacy-site-admin.vertical-layout.vertical-menu-modern .site-sidebar { transform:translateX(100%); }
+ .legacy-site-admin.vertical-layout.vertical-menu-modern .site-sidebar.site-sidebar-open { transform:translateX(0); }
+ .legacy-site-admin .site-menu-toggle { display:block; }
+ .legacy-site-admin .site-menu-overlay { display:block; position:fixed; inset:0; background:#15102966; z-index:100; border:0; }
+ .legacy-site-admin .col-md-6 { width:100%; }
+ .legacy-site-admin .vira-editor-layout { grid-template-columns:1fr; }
+ .legacy-site-admin .s-heading { align-items:flex-start; flex-direction:column; }
+}
+@media(prefers-reduced-motion:reduce){.legacy-site-admin *{transition:none!important;animation:none!important;scroll-behavior:auto!important;}}

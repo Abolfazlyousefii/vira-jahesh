@@ -1,0 +1,96 @@
+#jstudio .vira-login {
+    min-height: 100svh;
+    padding: 32px 20px;
+    background: #f5f6f7;
+    color: #152d3b;
+    color-scheme: light;
+}
+#jstudio .vira-login .admin-login-card {
+    width: min(100%, 392px);
+    padding: 32px;
+    border: 1px solid #e1e5e8;
+    border-radius: 8px;
+    box-shadow: none;
+    background: #fff;
+}
+#jstudio .vira-login-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    margin: 0 auto;
+    text-decoration: none;
+    color: #152d3b;
+}
+#jstudio .vira-login-brand span {
+    font: 600 20px/1.2 Arial, sans-serif;
+    letter-spacing: 4px;
+    padding-left: 4px;
+}
+#jstudio .vira-login .workspace-select-intro { margin: 28px 0 24px; text-align: center; }
+#jstudio .vira-login .workspace-select-intro h1 { font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+#jstudio .vira-login .workspace-select-intro p { font-size: 12px; color: #63717c; margin: 0; line-height: 1.9; }
+#jstudio .vira-login .s-field { margin-bottom: 18px; }
+#jstudio .vira-login .s-field label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 500; color: #344653; }
+#jstudio .vira-login .s-input {
+    width: 100%; height: 44px; min-height: 44px; padding: 9px 12px; margin: 0;
+    border: 1px solid #cdd5da; border-radius: 5px; background: #fff;
+    color: #152d3b; box-shadow: none; font-size: 14px;
+}
+#jstudio .vira-login .s-input:focus { border-color: #147d80; outline: 2px solid #147d8033; outline-offset: 2px; box-shadow: none; }
+#jstudio .vira-login-remember { display: flex; gap: 8px; align-items: center; width: fit-content; min-height: 28px; font-size: 12px; color: #52626d; cursor: pointer; }
+#jstudio .vira-login-remember input { accent-color: #147d80; width: 15px; height: 15px; margin: 0; }
+#jstudio .vira-login .vira-login-submit {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 44px; margin-top: 20px; padding: 10px 16px;
+    border: 1px solid #152d3b; border-radius: 5px; background: #152d3b;
+    color: #fff; box-shadow: none; font-size: 13px; font-weight: 500; transform: none;
+}
+#jstudio .vira-login .vira-login-submit:hover { background: #244655; border-color: #244655; transform: none; }
+#jstudio .vira-login .vira-login-back { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 22px; color: #52626d; font-size: 12px; min-height: 28px; }
+#jstudio .vira-login a:focus-visible, #jstudio .vira-login button:focus-visible, #jstudio .vira-login input[type=checkbox]:focus-visible { outline: 2px solid #147d80; outline-offset: 4px; }
+#jstudio .vira-login .s-error { color: #a32936; font-size: 12px; line-height: 1.8; }
+#jstudio .vira-workspace-choice .workspace-select-card {
+    width: min(100%, 440px);
+    padding: 32px;
+    border: 1px solid #e1e5e8;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: none;
+}
+#jstudio .vira-workspace-choice .workspace-select-options { grid-template-columns: 1fr; gap: 12px; }
+#jstudio .vira-workspace-choice .workspace-select-option {
+    min-height: 82px;
+    padding: 16px;
+    border: 1px solid #dce2e6;
+    border-radius: 5px;
+    box-shadow: none;
+    transform: none;
+    transition: border-color .15s, background-color .15s;
+}
+#jstudio .vira-workspace-choice .workspace-select-option:hover {
+    border-color: #147d80;
+    background: #f7fafb;
+    box-shadow: none;
+    transform: none;
+}
+#jstudio .vira-workspace-choice .workspace-select-option-icon {
+    width: 36px; height: 36px; flex-basis: 36px;
+    border-radius: 5px; background: #eff4f5; color: #147d80;
+}
+#jstudio .vira-workspace-choice .workspace-select-option-icon svg { width: 20px; height: 20px; }
+#jstudio .vira-workspace-choice .workspace-select-option-copy strong { font-size: 14px; color: #152d3b; }
+#jstudio .vira-workspace-choice .workspace-select-option-copy small { font-size: 11px; color: #63717c; }
+#jstudio .vira-workspace-choice .workspace-select-arrow { width: 18px; height: 18px; color: #63717c; }
+#jstudio .vira-workspace-choice .workspace-select-logout { margin: 20px 0 0; }
+#jstudio .vira-workspace-choice .workspace-select-logout button { min-height: 32px; color: #52626d; font-size: 12px; text-decoration: none; cursor: pointer; }
+#jstudio .vira-workspace-choice .workspace-select-logout button:hover { color: #152d3b; text-decoration: underline; }
+@media (max-width: 440px) {
+    #jstudio .vira-login { padding: 20px 16px; }
+    #jstudio .vira-login .admin-login-card { padding: 28px 24px; }
+    #jstudio .vira-workspace-choice .workspace-select-card { padding: 28px 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #jstudio .vira-login * { transition: none; animation: none; }
+}

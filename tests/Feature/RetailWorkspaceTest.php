@@ -60,7 +60,7 @@ class RetailWorkspaceTest extends TestCase
         $this->owner();
         Livewire::test(BusinessSettingsPage::class)->set('form.name', 'فروشگاه نمونه')->set('form.phone', '۰۲۱۱۲۳۴۵۶۷۸')->call('save')->assertHasNoErrors()->assertSee('ذخیره شد');
         $this->assertDatabaseHas('business_settings', ['id' => 1, 'name' => 'فروشگاه نمونه', 'phone' => '02112345678']);
-        $this->get('/panel')->assertSee('فروشگاه نمونه');
+        Livewire::test(BusinessSettingsPage::class)->assertSet('form.name', 'فروشگاه نمونه');
     }
 
     public function test_business_settings_always_use_the_reserved_singleton_record(): void

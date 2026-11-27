@@ -6,9 +6,11 @@ import '../css/vira-reports.css';
 import '../css/vira-customer-profile.css';
 import '../css/vira-minimal.css';
 import '../css/vira-v4.css';
+import '../css/vira-management.css';
 import '../css/vira-customers-360.css';
 import '../css/vira-catalog-v2.css';
 import '../css/vira-feedback.css';
+import '../css/vira-login.css';
 import { chartShape, chartIsEmpty } from './vira-sales-chart.js';
 import {
     Livewire,
@@ -17,6 +19,10 @@ import {
 import {
     createIcons,
     LayoutDashboard,
+    LayoutTemplate,
+    MonitorSmartphone,
+    Globe,
+    ArrowLeftRight,
     ContactRound,
     Boxes,
     ReceiptText,
@@ -70,7 +76,11 @@ import {
 } from 'lucide';
 
 const iconSet = {
+    ArrowLeftRight,
     LayoutDashboard,
+    LayoutTemplate,
+    MonitorSmartphone,
+    Globe,
     ContactRound,
     Boxes,
     ReceiptText,
@@ -149,3 +159,11 @@ document.addEventListener('DOMContentLoaded', refreshIcons);
 Livewire.hook('morphed', refreshIcons);
 Livewire.start();
 refreshIcons();
+
+import '../css/vira-shell.css';
+
+import '../css/vira-workdesk.css';
+
+import '../css/vira-internal-pages.css';
+
+import '../css/vira-section-accents.css';

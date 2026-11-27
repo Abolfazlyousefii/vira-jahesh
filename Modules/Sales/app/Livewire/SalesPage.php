@@ -35,6 +35,10 @@ class SalesPage extends WorkspacePage
     #[Locked]
     public array $quotedPrices = [];
 
+    public string $invoiceSearch = '';
+
+    public string $invoiceChannel = '';
+
     public bool $showForm = false;
 
     public string $warehouseId = '';
@@ -109,6 +113,16 @@ class SalesPage extends WorkspacePage
         $this->showForm = true;
     }
 
+    public function cancelSale(): void
+    {
+        $this->guard($this->writePermission);
+        $this->reset('items', 'quotedPrices', 'customerId', 'customerSearch', 'paymentMethod', 'search', 'showForm', 'completed');
+        $this->resetValidation();
+        $this->requestToken = (string) Str::uuid();
+        $this->notice = 'پیش‌نویس بسته شد؛ فروشی ثبت نشد.';
+        $this->dispatch('sale-draft-closed');
+    }
+
     public function addItem(int $id): void
     {
         $this->guard($this->writePermission);
@@ -177,6 +191,43 @@ class SalesPage extends WorkspacePage
         $this->returnItemId = null;
     }
 
+    public function updatedInvoiceSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedInvoiceChannel(): void
+    {
+        $this->resetPage();
+    }
+
+    public function resetInvoiceFilters(): void
+    {
+        $this->guard();
+        $this->reset('invoiceSearch', 'invoiceChannel');
+        $this->resetPage();
+    }
+
+    protected function invoiceQuery()
+    {
+        $query = $this->saleQuery();
+        $term = trim(mb_substr($this->invoiceSearch, 0, 160));
+        if ($term !== '') {
+            $number = WorkspaceAccess::digits(ltrim($term, '#'));
+            $query->where(function ($query) use ($term, $number) {
+                $query->where('customer_name', 'like', '%'.$term.'%');
+                if (ctype_digit($number) && strlen($number) <= 18) {
+                    $query->orWhere('id', (int) $number);
+                }
+            });
+        }
+        if ($this->invoiceChannel !== '') {
+            $query->where('channel', in_array($this->invoiceChannel, ['direct', 'pos'], true) ? $this->invoiceChannel : '__invalid__');
+        }
+
+        return $query;
+    }
+
     protected function saleQuery()
     {
         return Sale::query()->when($this->channel === 'pos' && ! auth()->user()->can('sales.view'), fn ($q) => $q->where('user_id', auth()->id()));
@@ -204,7 +255,7 @@ class SalesPage extends WorkspacePage
             'customers' => $canWrite ? app(CustomerDirectory::class)->options($this->customerSearch, (int) $this->customerId ?: null) : collect(),
             'warehouses' => $canWrite ? app(StockLedger::class)->warehouses() : collect(),
             'cartProducts' => $cartProducts, 'total' => $total,
-            'sales' => $this->saleQuery()->latest('id')->paginate(12),
+            'sales' => $this->invoiceQuery()->latest('id')->paginate(12),
             'selectedSale' => $this->selectedSaleId ? $this->saleQuery()->with('items.returns.user')->findOrFail($this->selectedSaleId) : null,
         ])->layoutData(['title' => $this->channel === 'pos' ? 'صندوق فروش' : 'فروش و فاکتورها']);
     }

@@ -18,7 +18,7 @@ class StorefrontSectionsTest extends TestCase
 
     public function test_storefront_home_uses_saved_sections(): void
     {
-        $this->get('/')->assertOk()->assertSee('تمام کسب‌وکارتان');
+        $this->get('/vira')->assertOk()->assertSee('تمام کسب‌وکارتان');
 
         StorefrontSection::create([
             'section_key' => 'hero', 'type' => 'hero', 'position' => 0,
@@ -31,7 +31,7 @@ class StorefrontSectionsTest extends TestCase
             ],
         ]);
 
-        $this->get('/')->assertOk()->assertSee('عنوان آزمایشی سایت');
+        $this->get('/vira')->assertOk()->assertSee('عنوان آزمایشی سایت');
     }
 
     public function test_only_authorized_owner_can_manage_the_site(): void
@@ -62,7 +62,7 @@ class StorefrontSectionsTest extends TestCase
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('storefront_sections', ['section_key' => 'hero']);
-        $this->get('/')->assertSee('فروشگاه اختصاصی جدید');
+        $this->get('/vira')->assertSee('فروشگاه اختصاصی جدید');
     }
 
     public function test_invalid_external_hero_link_is_rejected(): void
@@ -90,7 +90,7 @@ class StorefrontSectionsTest extends TestCase
             ->call('moveSection', 'cta', 'up')
             ->assertHasNoErrors();
 
-        $this->get('/')->assertDontSee('همه‌چیز برای مدیریت ساده‌تر');
+        $this->get('/vira')->assertDontSee('همه‌چیز برای مدیریت ساده‌تر');
         $this->assertDatabaseHas('storefront_sections', [
             'section_key' => 'features', 'is_visible' => false,
         ]);
@@ -104,7 +104,7 @@ class StorefrontSectionsTest extends TestCase
         config(['vira.modules.Storefront.enabled' => false]);
 
         $this->actingAs($owner)->get('/panel/storefront')->assertNotFound();
-        $this->get('/')->assertNotFound();
+        $this->get('/vira')->assertNotFound();
     }
 
     public function test_unauthorized_operator_cannot_invoke_editor_mutations(): void
@@ -131,7 +131,7 @@ class StorefrontSectionsTest extends TestCase
 
         $hero = StorefrontSection::where('section_key', 'hero')->firstOrFail();
         $this->assertCount(1, $hero->getMedia('hero'));
-        $this->get('/')->assertSee('storage/', false);
+        $this->get('/vira')->assertSee('storage/', false);
     }
 
     public function test_legacy_default_landing_copy_is_upgraded_without_overwriting_owner_copy(): void
@@ -149,7 +149,7 @@ class StorefrontSectionsTest extends TestCase
             ],
         ]);
 
-        $this->get('/')
+        $this->get('/vira')
             ->assertOk()
             ->assertSee('تمام کسب‌وکارتان')
             ->assertDontSee('از اولین ارتباط');
@@ -163,7 +163,7 @@ class StorefrontSectionsTest extends TestCase
             ], JSON_UNESCAPED_UNICODE),
         ]);
 
-        $this->get('/')->assertSee('عنوان اختصاصی مالک');
+        $this->get('/vira')->assertSee('عنوان اختصاصی مالک');
     }
 
     public function test_public_homepage_respects_saved_section_order(): void
@@ -183,7 +183,7 @@ class StorefrontSectionsTest extends TestCase
             array_column(app(StorefrontSections::class)->all(), 'key')
         );
 
-        $html = $this->get('/')->assertOk()->getContent();
+        $html = $this->get('/vira')->assertOk()->getContent();
         $ctaPosition = strpos($html, 'همراه شما در مسیر رشد');
         $featuresPosition = strpos($html, 'همه‌چیز برای مدیریت ساده‌تر');
 

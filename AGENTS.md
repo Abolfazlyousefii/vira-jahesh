@@ -91,3 +91,12 @@ Catalog product/group media on public local disk must use same-origin /storage/ 
 - The landing uses the locally bundled Vazir font and its own scoped stylesheet. Keep responsive behavior, keyboard focus and reduced-motion support.
 - Do not show fabricated sales/customer/product metrics in the dashboard preview. Online checkout is not implemented and must not be advertised as active.
 - Optional Jahesh sales contact is configured with `VIRA_SALES_PHONE` / `config('vira.sales_phone')`. Do not expose a business customer's phone or Laravel's placeholder mail address as Jahesh contact information.
+
+
+## UI/UX Pro Max design workflow (owner request, 2026-11-27)
+
+- Use the installed `ui-ux-pro-max` skill for UI/UX design and implementation work. Read its SKILL.md and query the relevant local guidance before making design decisions; use the detected Laravel/Blade/Livewire stack and RTL guidance.
+- Source: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill . Installation is environment-local; do not vendor the skill or its data into application assets.
+- Skill output is advisory. User decisions, repository access boundaries and approved Vira design take precedence: local Vazir, Persian RTL, one light theme, navy primary actions, fixed blue-gray frame and existing section accents. Never add dark-mode/palette selectors or replace the brand automatically.
+- For each requested screen, complete the coherent design and working interactions together, then verify desktop/mobile, keyboard focus, empty/loading/error states and permission/module visibility. Avoid fragmenting a single approved screen into cosmetic micro-phases.
+- Demo-only work must stay explicitly labeled and isolated from production customer data; do not turn an approved mockup into live functionality without implementing the real authorization and data contracts.

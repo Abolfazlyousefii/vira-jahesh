@@ -45,30 +45,31 @@
             <span class="c360-loading" wire:loading wire:target="search,filter">در حال جست‌وجو…</span>
         </div>
         @if($customers->count())
-            <div class="c360-table-scroll">
-                <table class="c360-table">
-                    <thead><tr><th>مشتری</th><th>شماره اصلی</th>@if($canSales)<th>آخرین خرید</th>@endif<th>شهر</th><th>پرونده</th></tr></thead>
-                    <tbody>
-                        @foreach($customers as $customer)
-                            <tr wire:key="customer-{{ $customer->id }}">
-                                <td>
-                                    <a href="{{ route('panel.customers.show', $customer->id) }}" class="c360-person">
-                                        <span class="c360-person-avatar">{{ mb_substr($customer->name, 0, 1) }}</span>
-                                        <span><strong>{{ $customer->name }}</strong><small>{{ $customer->customer_type === 'business' ? 'مجموعه / کسب‌وکار' : 'شخص حقیقی' }}</small></span>
-                                    </a>
-                                </td>
-                                <td><bdi class="c360-mobile">{{ $customer->mobile }}</bdi>@if($customer->phone_numbers_count)<small class="c360-number-more">+{{ $customer->phone_numbers_count }} شماره دیگر</small>@endif</td>
-                                @if($canSales)<td>@if($customer->last_sale_at)<bdi>{{ \Morilog\Jalali\Jalalian::fromCarbon(\Illuminate\Support\Carbon::parse($customer->last_sale_at)->timezone('Asia/Tehran'))->format('Y/m/d') }}</bdi>@else<span class="c360-muted">هنوز خریدی ندارد</span>@endif</td>@endif
-                                <td>{{ $customer->city ?: '—' }}</td>
-                                <td class="c360-row-actions"><a href="{{ route('panel.customers.show', $customer->id) }}" class="c360-link">مشاهده پرونده <i data-lucide="arrow-left"></i></a>@can('customers.manage')<button class="c360-edit-icon" type="button" wire:click="edit({{ $customer->id }})" aria-label="ویرایش {{ $customer->name }}"><i data-lucide="pencil"></i></button>@endcan</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+            <div class="customer-card-grid">
+                @foreach($customers as $customer)
+                    <article class="customer-directory-card" wire:key="customer-{{ $customer->id }}">
+                        <button type="button" class="customer-card-open" id="customer-card-{{ $customer->id }}" wire:click="openProfile({{ $customer->id }})" aria-label="نمایش پروفایل {{ $customer->name }}">
+                            <span class="customer-card-heading"><span class="c360-person-avatar">{{ mb_substr($customer->name, 0, 1) }}</span><span><strong>{{ $customer->name }}</strong><small>پرونده #{{ $customer->id }} · {{ $customer->customer_type === 'business' ? 'حقوقی' : 'حقیقی' }}</small></span></span>
+                            <span class="customer-card-contact"><bdi>{{ $customer->mobile }}</bdi><span>{{ $customer->city ?: 'شهر ثبت نشده' }}</span></span>
+                            <span class="customer-card-meta">{{ $customer->phone_numbers_count ? $customer->phone_numbers_count.' شماره تکمیلی' : 'اطلاعات تماس و مشخصات' }}</span>
+                            @if($canSales)<span class="customer-card-last">آخرین خرید: {{ $customer->last_sale_at ? \Morilog\Jalali\Jalalian::fromCarbon(\Illuminate\Support\Carbon::parse($customer->last_sale_at)->timezone('Asia/Tehran'))->format('Y/m/d') : 'هنوز خریدی ثبت نشده' }}</span>@endif
+                            <span class="customer-card-link">مشاهده پرونده <i data-lucide="arrow-left"></i></span>
+                        </button>
+                        @can('customers.manage')<button class="customer-card-edit" type="button" wire:click="edit({{ $customer->id }})" aria-label="ویرایش {{ $customer->name }}"><i data-lucide="pencil"></i></button>@endcan
+                    </article>
+                @endforeach
             </div>
             <div class="c360-footer">{{ $customers->links() }}</div>
         @else
             <div class="c360-empty"><i data-lucide="search-x"></i><h2>{{ $search !== '' ? 'نتیجه‌ای پیدا نشد' : 'هنوز مشتری ثبت نشده' }}</h2><p>نام یا شماره دیگری جست‌وجو کنید یا اولین مشتری را اضافه کنید.</p>@if($search !== '')<button class="c360-button c360-button-outline" wire:click="$set('search', '')">پاک کردن جست‌وجو</button>@endif</div>
         @endif
     </section>
+    @if($profileCustomerId)
+        <div wire:key="customer-modal-{{ $profileCustomerId }}" class="customer-modal-host" x-data x-init="$nextTick(() => $refs.customerDialog.showModal())">
+            <dialog class="customer-profile-dialog" x-ref="customerDialog" aria-label="پرونده مشتری" @close="$wire.closeProfile(); document.getElementById('customer-card-{{ $profileCustomerId }}')?.focus()" @click="if ($event.target === $el) { const r = $el.getBoundingClientRect(); if ($event.clientX < r.left || $event.clientX > r.right || $event.clientY < r.top || $event.clientY > r.bottom) { $el.close(); } }">
+                <button type="button" class="customer-modal-close" aria-label="بستن پروفایل" @click="$refs.customerDialog.close()"><i data-lucide="x"></i></button>
+                @livewire(\Modules\Customers\Livewire\CustomerProfileModal::class, ['customerId' => $profileCustomerId], key('profile-content-'.$profileCustomerId))
+            </dialog>
+        </div>
+    @endif
 </div>

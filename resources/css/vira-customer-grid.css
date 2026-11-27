@@ -1,0 +1,65 @@
+/* Customer directory + native dialog: scoped to preserve existing full profiles. */
+#jstudio .customer-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:20px}
+#jstudio .customer-directory-card{position:relative;border:1px solid #e1e6e9;border-radius:8px;background:#fff;min-width:0;transition:border-color .15s}
+#jstudio .customer-directory-card:hover{border-color:#91add1}
+#jstudio .customer-card-open{width:100%;display:grid;gap:17px;text-align:right;background:transparent;border:0;padding:20px;color:#152d3b;cursor:pointer;font:inherit}
+#jstudio .customer-card-heading{display:flex;align-items:center;gap:12px;padding-left:23px;min-width:0}
+#jstudio .customer-card-heading strong{display:block;font-size:14px;overflow-wrap:anywhere}
+#jstudio .customer-card-heading small{display:block;margin-top:6px;font-size:11px;color:#63717c}
+#jstudio .customer-card-contact{display:flex;justify-content:space-between;gap:10px;color:#63717c;font-size:12px;flex-wrap:wrap}
+#jstudio .customer-card-meta,#jstudio .customer-card-last{color:#63717c;font-size:11px}
+#jstudio .customer-card-link{display:flex;justify-content:space-between;align-items:center;padding-top:13px;border-top:1px solid #edf0f2;color:#3568b0;font-size:12px}
+#jstudio .customer-card-link svg{width:16px;height:16px}
+#jstudio .customer-card-edit{position:absolute;top:18px;left:12px;background:transparent;border:0;color:#63717c;min-width:32px;min-height:36px;cursor:pointer}
+#jstudio .customer-card-edit svg{width:16px;height:16px}
+#jstudio .customer-profile-dialog{margin:auto;inset:0;width:min(1110px,calc(100% - 40px));max-height:calc(100dvh - 40px);padding:0;border:1px solid #e1e6e9;border-radius:10px;background:#f8fafb;color:#152d3b;box-shadow:0 25px 80px #152d3b33;overflow:auto;font:13px Vazir,Tahoma,sans-serif}
+#jstudio .customer-profile-dialog::backdrop{background:#152d3b66;backdrop-filter:blur(2px)}
+body:has(.customer-profile-dialog[open]){overflow:hidden}
+#jstudio .customer-modal-close{position:absolute;left:18px;top:24px;border:1px solid #d9e2e8;border-radius:5px;background:white;min-width:40px;min-height:40px;color:#63717c;display:grid;place-items:center;cursor:pointer;z-index:2}
+#jstudio .customer-modal-close svg{width:19px;height:19px}
+#jstudio .customer-modal-header{display:flex;align-items:center;gap:14px;padding:24px 26px 22px 75px;background:white;border-bottom:1px solid #e1e6e9}
+#jstudio .customer-modal-header h2{font-size:21px;margin:0;overflow-wrap:anywhere}
+#jstudio .customer-modal-header p{font-size:11px;color:#63717c;margin:7px 0 0}
+#jstudio .customer-modal-layout{display:grid;grid-template-columns:235px minmax(0,1fr)}
+#jstudio .customer-modal-summary{padding:24px 20px;background:white;border-left:1px solid #e1e6e9;min-width:0}
+#jstudio .customer-modal-summary>small{color:#63717c;font-size:11px}
+#jstudio .customer-net{display:block;margin-top:12px;font-size:25px;overflow-wrap:anywhere}
+#jstudio .customer-net small{font-size:11px;font-weight:400}
+#jstudio .customer-caption{font-size:11px;line-height:2;color:#63717c;margin:12px 0}
+#jstudio .customer-modal-summary dl{display:grid;gap:18px;margin:24px 0}
+#jstudio .customer-modal-summary dl div{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+#jstudio .customer-modal-summary dt{color:#63717c}
+#jstudio .customer-modal-summary dd{margin:0}
+#jstudio .customer-modal-workspace{padding:22px;min-width:0}
+#jstudio .customer-modal-workspace h3{font-size:14px;margin:0 0 18px}
+#jstudio .customer-modal-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid #d9e2e8;margin-bottom:22px}
+#jstudio .customer-modal-tabs button{font:inherit;font-size:12px;padding:12px 10px;border:0;border-bottom:2px solid transparent;background:transparent;color:#63717c;white-space:nowrap;min-height:44px;cursor:pointer}
+#jstudio .customer-modal-tabs button[aria-pressed=true]{border-color:#3568b0;color:#3568b0;font-weight:700}
+#jstudio .customer-info-box{background:white;border:1px solid #e1e6e9;padding:18px;border-radius:6px;margin-bottom:16px;min-width:0}
+#jstudio .customer-info-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin:0}
+#jstudio .customer-info-fields dt{font-size:11px;color:#63717c;margin-bottom:8px}
+#jstudio .customer-info-fields dd{font-size:12px;line-height:1.9;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+#jstudio .customer-field-wide{grid-column:1/-1}
+#jstudio .customer-contact-line{display:flex;justify-content:space-between;font-size:12px;border-bottom:1px solid #edf0f2;padding:10px 0}
+#jstudio .customer-empty{padding:28px 15px;text-align:center;color:#63717c;line-height:2}
+#jstudio .customer-calendar-layout{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:16px;align-items:start}
+#jstudio .customer-calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+#jstudio .customer-calendar-heading h3{margin:0;font-size:13px}
+#jstudio .customer-calendar-heading button{min-width:38px;padding:8px}
+#jstudio .customer-calendar-week,#jstudio .customer-calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#jstudio .customer-calendar-week span{text-align:center;color:#63717c;font-size:10px;padding:8px 0}
+#jstudio .customer-calendar-days button{min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid transparent;border-radius:5px;background:transparent;color:#42535e;font:inherit;font-size:12px;cursor:pointer}
+#jstudio .customer-calendar-days button:hover{background:#f1f5fa}
+#jstudio .customer-calendar-days button[aria-pressed=true]{background:#e5edf9;border-color:#3568b0;color:#3568b0}
+#jstudio .customer-calendar-dot{width:4px;height:4px;border-radius:50%;background:#7960ad}
+#jstudio .customer-followup{padding:12px 0;border-bottom:1px solid #e1e6e9;overflow-wrap:anywhere}
+#jstudio .customer-followup h4{font-size:12px;line-height:1.9;margin:0 0 7px}
+#jstudio .customer-followup small{font-size:10px;color:#7960ad}
+#jstudio .customer-followup p{font-size:11px;line-height:1.9;white-space:pre-wrap}
+#jstudio .customer-receipt-heading{display:flex;justify-content:space-between;gap:10px}
+#jstudio .customer-profile-dialog :is(button,a,input,select,textarea):focus-visible{outline:2px solid #3568b0;outline-offset:2px}
+@media(min-width:1600px){#jstudio .customer-card-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1200px){#jstudio .customer-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#jstudio .customer-calendar-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){#jstudio .customer-card-grid{grid-template-columns:minmax(0,1fr);padding:12px;gap:12px}#jstudio .customer-profile-dialog{margin:auto;inset:0;width:calc(100% - 16px);max-height:calc(100dvh - 16px);border-radius:7px}#jstudio .customer-modal-header{padding:18px 16px 18px 62px}#jstudio .customer-modal-header h2{font-size:18px}#jstudio .customer-modal-close{top:18px;left:12px}#jstudio .customer-modal-layout{display:block}#jstudio .customer-modal-summary{padding:17px;border-left:0;border-bottom:1px solid #e1e6e9}#jstudio .customer-modal-summary dl{margin:14px 0;gap:12px}#jstudio .customer-net{font-size:23px}#jstudio .customer-modal-workspace{padding:14px}#jstudio .customer-info-fields{grid-template-columns:minmax(0,1fr)}#jstudio .customer-calendar-layout{grid-template-columns:minmax(0,1fr)}#jstudio .customer-modal-tabs button{font-size:11px;padding:11px 8px}}
+@media(prefers-reduced-motion:reduce){#jstudio .customer-directory-card{transition:none}}
+

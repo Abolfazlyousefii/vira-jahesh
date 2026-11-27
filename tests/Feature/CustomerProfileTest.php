@@ -44,7 +44,7 @@ class CustomerProfileTest extends TestCase
     public function test_customer_list_links_to_a_scoped_profile_with_exact_lifetime_totals(): void
     {
         $f = $this->fixture();
-        $this->get('/panel/customers')->assertSee(route('panel.customers.show', $f['customer']->id));
+        $this->get('/panel/customers')->assertSee('customer-card-'.$f['customer']->id);
         $this->get('/panel/customers/'.$f['customer']->id)->assertOk()->assertSee('مشتری پرونده')->assertSee('یادداشت هویت')
             ->assertSee('210,003')->assertSee('70,001')->assertSee('140,002')->assertSee('پیگیری اختصاصی الف')->assertDontSee('پیگیری اختصاصی ب')->assertDontSee('مشتری دیگر');
     }

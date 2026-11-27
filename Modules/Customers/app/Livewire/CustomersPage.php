@@ -20,7 +20,22 @@ class CustomersPage extends WorkspacePage
     #[Locked]
     public ?int $editingId = null;
 
+    #[Locked]
+    public ?int $profileCustomerId = null;
+
     public bool $showForm = false;
+
+    public function openProfile(int $id): void
+    {
+        $this->guard();
+        $this->profileCustomerId = app(CustomerDirectory::class)->find($id)->id;
+    }
+
+    public function closeProfile(): void
+    {
+        $this->guard();
+        $this->profileCustomerId = null;
+    }
 
     public string $filter = 'all';
 

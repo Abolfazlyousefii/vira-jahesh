@@ -1,4 +1,5 @@
 import './bootstrap';
+import { localizePersianDigits, observePersianDigits } from './persian-digits.js';
 import '../css/vira-phase1.css';
 import '../css/vira-workspace.css';
 import '../css/vira-catalog-upgrade.css';
@@ -155,11 +156,27 @@ Alpine.data('workspace', () => ({
     searchTerm: '',
 }));
 
-document.addEventListener('livewire:navigated', refreshIcons);
-document.addEventListener('DOMContentLoaded', refreshIcons);
-Livewire.hook('morphed', refreshIcons);
+const localizeAppNumbers = () => {
+    const root = document.getElementById('jstudio');
+
+    if (!root) {
+        return;
+    }
+
+    observePersianDigits(root);
+    localizePersianDigits(root);
+};
+
+const refreshAppUi = () => {
+    refreshIcons();
+    localizeAppNumbers();
+};
+
+document.addEventListener('livewire:navigated', refreshAppUi);
+document.addEventListener('DOMContentLoaded', refreshAppUi);
+Livewire.hook('morphed', refreshAppUi);
 Livewire.start();
-refreshIcons();
+refreshAppUi();
 
 import '../css/vira-shell.css';
 

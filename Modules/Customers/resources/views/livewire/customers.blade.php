@@ -134,9 +134,11 @@
                         <label class="customer-filter-field">
                             سابقه خرید
                             <select wire:model.live="purchaseFilter">
-                                <option value="all">همه مشتریان</option>
-                                <option value="with_sales">دارای سابقه خرید</option>
-                                <option value="without_sales" @disabled($purchaseFrom !== '' || $purchaseTo !== '')>بدون سابقه خرید</option>
+                                @if($purchaseFrom === '' && $purchaseTo === '')
+                                    <option value="all">همه مشتریان</option>
+                                    <option value="without_sales">بدون سابقه خرید</option>
+                                @endif
+                                <option value="with_sales">دارای سابقه خرید در بازه انتخابی</option>
                             </select>
                         </label>
 

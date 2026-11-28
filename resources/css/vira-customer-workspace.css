@@ -62,8 +62,9 @@
     border-radius: 13px; box-shadow: 0 3px 14px rgba(34, 46, 78, .025);
 }
 #jstudio .v4-app .customer-workspace .vcw-identity-card {
-    display: flex; align-items: center; justify-content: space-between; gap: 18px;
-    padding: 18px 20px; margin-bottom: 13px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center; gap: 18px;
+    padding: 16px 18px; margin-bottom: 12px;
 }
 #jstudio .v4-app .customer-workspace .vcw-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
 #jstudio .v4-app .customer-workspace .vcw-avatar {
@@ -78,15 +79,22 @@
 }
 #jstudio .v4-app .customer-workspace .vcw-meta span { display: inline-flex; align-items: center; gap: 5px; }
 #jstudio .v4-app .customer-workspace .vcw-meta svg { width: 13px; height: 13px; color: #9ba3b4; }
-#jstudio .v4-app .customer-workspace .vcw-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+#jstudio .v4-app .customer-workspace .vcw-header-actions {
+    display: flex; align-items: center; justify-content: flex-start;
+    flex-wrap: nowrap; gap: 7px; min-width: 0; min-height: 38px;
+}
 #jstudio .v4-app .customer-workspace .vcw-button {
-    min-height: 37px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 38px; display: inline-flex; flex: 0 0 auto;
+    align-items: center; justify-content: center; gap: 7px;
     padding: 7px 12px; border: 1px solid transparent; border-radius: 9px;
     font-size: 10px; font-weight: 700; line-height: 1.5; white-space: nowrap;
     transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+    transform: none;
 }
 #jstudio .v4-app .customer-workspace .vcw-button svg { width: 15px; height: 15px; }
-#jstudio .v4-app .customer-workspace .vcw-button:hover { transform: none; }
+#jstudio .v4-app .customer-workspace .vcw-button:hover,
+#jstudio .v4-app .customer-workspace .vcw-button:focus-visible,
+#jstudio .v4-app .customer-workspace .vcw-button:active { transform: none !important; }
 #jstudio .v4-app .customer-workspace .vcw-button-primary {
     color: #fff; background: var(--cw-indigo); border-color: var(--cw-indigo);
     box-shadow: 0 2px 8px rgba(89, 104, 201, .12);
@@ -127,16 +135,6 @@
 #jstudio .v4-app .customer-workspace .vcw-icon-amber { color: var(--cw-amber); background: var(--cw-amber-soft); }
 #jstudio .v4-app .customer-workspace .vcw-icon-coral { color: var(--cw-coral); background: var(--cw-coral-soft); }
 #jstudio .v4-app .customer-workspace .vcw-icon-green { color: var(--cw-green); background: var(--cw-green-soft); }
-#jstudio .v4-app .customer-workspace .vcw-finance-strip {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
-    padding: 11px 15px; margin-bottom: 13px; background: #fff;
-    border: 1px solid var(--cw-line); border-radius: 12px;
-}
-#jstudio .v4-app .customer-workspace .vcw-finance-strip div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-#jstudio .v4-app .customer-workspace .vcw-finance-strip div + div { border-right: 1px solid var(--cw-line); padding-right: 14px; }
-#jstudio .v4-app .customer-workspace .vcw-finance-strip span { color: var(--cw-muted); font-size: 10px; }
-#jstudio .v4-app .customer-workspace .vcw-finance-strip strong { color: var(--cw-ink-soft); font-size: 11px; white-space: nowrap; }
-#jstudio .v4-app .customer-workspace .vcw-finance-strip small { color: var(--cw-muted); font-size: 9px; font-weight: 500; }
 #jstudio .v4-app .customer-workspace .vcw-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 13px; align-items: start; }
 #jstudio .v4-app .customer-workspace .vcw-main-column,
 #jstudio .v4-app .customer-workspace .vcw-sidebar { min-width: 0; }
@@ -230,7 +228,6 @@
 #jstudio .v4-app .customer-workspace .vcw-filter-list button.is-active {
     background: var(--cw-indigo-soft); color: var(--cw-indigo-dark); font-weight: 800;
 }
-#jstudio .v4-app .customer-workspace .vcw-helper-text { color: #9aa1b0; font-size: 9px; }
 #jstudio .v4-app .customer-workspace .vcw-followup-list { display: grid; gap: 8px; }
 #jstudio .v4-app .customer-workspace .vcw-followup-row {
     display: flex; align-items: center; gap: 9px; border: 1px solid var(--cw-line);
@@ -398,8 +395,12 @@
 @media (max-width: 850px) {
     #jstudio .v4-app .customer-workspace .vcw-layout { grid-template-columns: 1fr; }
     #jstudio .v4-app .customer-workspace .vcw-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #jstudio .v4-app .customer-workspace .vcw-identity-card { align-items: flex-start; flex-direction: column; }
-    #jstudio .v4-app .customer-workspace .vcw-header-actions { width: 100%; }
+    #jstudio .v4-app .customer-workspace .vcw-identity-card {
+        grid-template-columns: minmax(0, 1fr); align-items: start;
+    }
+    #jstudio .v4-app .customer-workspace .vcw-header-actions {
+        width: 100%; flex-wrap: wrap; justify-content: flex-start;
+    }
 }
 @media (max-width: 600px) {
     #jstudio .v4-app .customer-workspace .vcw-identity-card { padding: 15px; }
@@ -412,9 +413,6 @@
     #jstudio .v4-app .customer-workspace .vcw-metric-icon svg { width: 16px; height: 16px; }
     #jstudio .v4-app .customer-workspace .vcw-metric strong { font-size: 14px; }
     #jstudio .v4-app .customer-workspace .vcw-metric strong.vcw-metric-date { font-size: 12px; }
-    #jstudio .v4-app .customer-workspace .vcw-finance-strip { grid-template-columns: 1fr; gap: 0; }
-    #jstudio .v4-app .customer-workspace .vcw-finance-strip div { padding: 7px 0; }
-    #jstudio .v4-app .customer-workspace .vcw-finance-strip div + div { border-right: 0; border-top: 1px solid var(--cw-line); padding-right: 0; }
     #jstudio .v4-app .customer-workspace .vcw-tab-content { padding: 14px; }
     #jstudio .v4-app .customer-workspace .vcw-sidebar { grid-template-columns: 1fr; }
     #jstudio .v4-app .customer-workspace .vcw-followup-row { align-items: flex-start; flex-wrap: wrap; }

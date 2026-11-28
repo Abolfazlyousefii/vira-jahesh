@@ -62,7 +62,7 @@ class SmsAuthenticationTest extends TestCase
         $this->assertTrue(Hash::check($code, $challenge->code_hash));
         $this->assertNotSame($code, $challenge->code_hash);
 
-        Http::assertSent(function (HttpRequest $request): bool {
+        Http::assertSent(function (HttpRequest $request) use ($code): bool {
             return $request->url() === 'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber'
                 && $request['username'] === 'test-user'
                 && $request['bodyId'] === '98765'

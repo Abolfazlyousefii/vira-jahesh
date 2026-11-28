@@ -97,6 +97,29 @@ class SmsAuthenticationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_gateway_failure_keeps_the_same_generic_response_for_a_known_number(): void
+    {
+        $this->smsSettings();
+        User::factory()->create([
+            'email' => '09121234567@vira.local',
+            'phone' => '09121234567',
+        ]);
+
+        Http::fake([
+            'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber' => Http::response(['Value' => -110], 200),
+        ]);
+
+        $this->from('/login')->post('/login/otp/request', ['phone' => '09121234567'])
+            ->assertRedirect('/login')
+            ->assertSessionHas('otp_sent')
+            ->assertSessionHas('otp_status', 'اگر حساب فعالی با این شماره وجود داشته باشد، کد ورود ارسال می‌شود.')
+            ->assertSessionHasNoErrors('phone');
+
+        $this->assertDatabaseHas('login_otps', [
+            'phone' => '09121234567',
+        ]);
+    }
+
     public function test_sms_login_is_unavailable_until_a_gateway_is_enabled(): void
     {
         $this->smsSettings(false);

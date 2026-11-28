@@ -43,6 +43,7 @@
                         @if(session()->has('auth.otp.challenge_id'))
                             <p class="vira-login-otp-status" role="status">{{ session('otp_status', 'کد ورود برای شماره ثبت‌شده ارسال شده است.') }}</p>
                             <p class="vira-login-otp-phone">شماره همراه: <bdi>{{ session('auth.otp.phone') }}</bdi></p>
+                            <p class="vira-login-otp-phone">در صورت نرسیدن پیامک، پس از ۶۰ ثانیه درخواست ارسال مجدد کنید.</p>
                             <form method="post" action="{{ route('login.otp.verify') }}">
                                 @csrf
                                 <div class="s-field">

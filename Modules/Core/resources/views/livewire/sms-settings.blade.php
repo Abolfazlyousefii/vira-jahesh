@@ -60,7 +60,7 @@
 
     <form wire:submit="sendTest" class="s-panel v-form-panel">
         <h2>آزمایش ارسال پترن</h2>
-        <p class="s-muted">با این گزینه یک کد نمونه ۱۲۳۴۵۶ به شماره آزمایشی شما ارسال می‌شود. این عملیات ممکن است هزینه پیامک داشته باشد.</p>
+        <p class="s-muted">ابتدا تنظیمات را ذخیره کنید؛ سپس یک کد نمونه ۱۲۳۴۵۶ به شماره آزمایشی شما ارسال می‌شود. این عملیات ممکن است هزینه پیامک داشته باشد.</p>
         <div class="v-form-grid">
             <x-workspace.field label="شماره موبایل آزمایشی" name="testPhone">
                 <input wire:model="testPhone" maxlength="20" inputmode="tel" dir="ltr" placeholder="0912xxxxxxx">

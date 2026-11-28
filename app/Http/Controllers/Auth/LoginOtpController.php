@@ -62,10 +62,7 @@ class LoginOtpController extends Controller
             try {
                 $gateways->sendOtp($settings, $phone, $code);
             } catch (Throwable $exception) {
-                $challenge->delete();
                 report($exception);
-
-                return back()->withErrors(['phone' => 'ارسال کد ورود موفق نبود؛ تنظیمات سامانه پیامکی را بررسی کنید.'])->withInput();
             }
         }
 

@@ -153,4 +153,4 @@
     text-decoration: underline;
 }
 
-#jstudio [x-cloak] { display: none !important; }
+[x-cloak] { display: none !important; }

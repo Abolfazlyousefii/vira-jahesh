@@ -238,7 +238,7 @@ class StaffPage extends WorkspacePage
             activity()
                 ->causedBy(auth()->user())
                 ->performedOn($employee)
-                ->withProperties(['attributes' => $employee->only(['name', 'phone', 'position_title', 'organization_unit_id', 'manager_id', 'is_active'])])
+                ->withProperties(['attributes' => $employee->only(['name', 'position_title', 'organization_unit_id', 'manager_id', 'is_active'])])
                 ->log($existing ? 'employee.updated' : 'employee.created');
 
             $this->selectedEmployeeId = $employee->id;

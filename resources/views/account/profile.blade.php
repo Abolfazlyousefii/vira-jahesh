@@ -2,7 +2,7 @@
     <div class="v-workspace v-unified-workspace v-account-workspace">
         <div class="s-heading"><div><h1>پروفایل من</h1><p class="s-muted">اطلاعات شخصی و رمز ورود حساب خودتان را مدیریت کنید.</p></div></div>
         @if(session('account_status'))<div class="v-notice" role="status">{{ session('account_status') }}</div>@endif
-        <section class="s-panel"><h2>اطلاعات حساب</h2><p class="s-muted">شناسه ورود: <bdi>{{ $user->email }}</bdi></p>
+        <section class="s-panel"><h2>اطلاعات حساب</h2><p class="s-muted">شناسه ورود: <bdi>{{ $user->phone ?: $user->email }}</bdi></p>
             <form method="post" action="{{ route('account.name') }}">@csrf @method('PUT')
                 <label class="v-field" for="account-name">نام نمایشی<input id="account-name" name="name" value="{{ old('name', $user->name) }}" maxlength="120" autocomplete="name" required></label>
                 @error('name')<p class="v-field-error" role="alert">{{ $message }}</p>@enderror

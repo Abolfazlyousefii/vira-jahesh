@@ -15,6 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
+use Modules\Core\Support\IranianMobile;
 use Modules\Core\Support\WorkspaceAccess;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -34,7 +35,17 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::loginView(fn () => view('auth.login'));
         Fortify::authenticateUsing(function (Request $request): ?User {
-            $user = User::where('email', $this->loginIdentifier($request))->where('is_active', true)->first();
+            $identifier = $this->loginIdentifier($request);
+            $query = User::query()->where('is_active', true);
+
+            if (IranianMobile::isValid($identifier)) {
+                $user = $query->where(function ($query) use ($identifier): void {
+                    $query->where('phone', $identifier)
+                        ->orWhere('email', $identifier.'@vira.local');
+                })->first();
+            } else {
+                $user = $query->where('email', $identifier)->first();
+            }
 
             return $user && Hash::check((string) $request->input('password'), $user->password) ? $user : null;
         });
@@ -54,6 +65,21 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });
 
+        RateLimiter::for('otp-request', function (Request $request) {
+            $phone = IranianMobile::normalize((string) $request->input('phone'));
+
+            return [
+                Limit::perMinute(1)->by('otp-minute:'.$phone.'|'.$request->ip()),
+                Limit::perDay((int) config('sms.otp.daily_request_limit', 5))->by('otp-day:'.$phone),
+            ];
+        });
+
+        RateLimiter::for('otp-verify', function (Request $request) {
+            $challenge = (string) $request->session()->get('auth.otp.challenge_id', 'none');
+
+            return Limit::perMinute(10)->by($challenge.'|'.$request->ip());
+        });
+
         RateLimiter::for('passkeys', function (Request $request) {
             $credentialId = $request->input('credential.id');
 
@@ -65,8 +91,9 @@ class FortifyServiceProvider extends ServiceProvider
 
     private function loginIdentifier(Request $request): string
     {
-        $identifier = Str::lower(WorkspaceAccess::digits((string) $request->input(Fortify::username())));
+        $identifier = WorkspaceAccess::digits((string) $request->input(Fortify::username()));
+        $phone = IranianMobile::normalize($identifier);
 
-        return preg_match('/^09[0-9]{9}$/', $identifier) ? $identifier.'@vira.local' : $identifier;
+        return IranianMobile::isValid($phone) ? $phone : Str::lower($identifier);
     }
 }

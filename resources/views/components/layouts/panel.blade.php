@@ -32,6 +32,7 @@
         ] : []],
         ['key' => 'settings', 'title' => 'تنظیمات مجموعه', 'icon' => 'settings', 'items' => [
             $link('Core', 'settings.manage', 'panel.settings', 'اطلاعات مجموعه', 'settings'),
+            $link('Core', 'settings.manage', 'panel.settings.sms', 'تنظیمات پیامکی', 'message-square'),
             $link('Core', 'modules.manage', 'panel.modules', 'ماژول‌های مجموعه', 'blocks'),
         ]],
     ];

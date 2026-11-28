@@ -148,8 +148,8 @@
                     @if($selectedEmployee->user)
                         <div class="org-account-card">
                             <div>
-                                <small>حساب ورود به نرم‌افزار</small>
-                                <strong><bdi>{{ $selectedEmployee->user->email }}</bdi></strong>
+                                <small>شماره موبایل ورود به نرم‌افزار</small>
+                                <strong><bdi>{{ $selectedEmployee->user->phone ?: $selectedEmployee->user->email }}</bdi></strong>
                             </div>
                             <span class="org-status {{ $selectedEmployee->user->is_active ? 'is-active' : 'is-inactive' }}">
                                 {{ $selectedEmployee->user->is_active ? 'حساب فعال' : 'حساب غیرفعال' }}
@@ -328,9 +328,9 @@
                         @error('form.name')<small>{{ $message }}</small>@enderror
                     </label>
                     <label class="org-field">
-                        ایمیل ورود *
-                        <input type="email" wire:model="form.email" maxlength="255" dir="ltr" required autocomplete="off">
-                        @error('form.email')<small>{{ $message }}</small>@enderror
+                        شماره موبایل ورود
+                        <input type="tel" wire:model="form.phone" maxlength="20" inputmode="tel" dir="ltr" @required(!$editingId) autocomplete="tel" placeholder="0912xxxxxxx">
+                        @error('form.phone')<small>{{ $message }}</small>@enderror
                     </label>
                     <label class="org-field">
                         {{ $editingId ? 'رمز جدید (اختیاری)' : 'رمز ورود *' }}

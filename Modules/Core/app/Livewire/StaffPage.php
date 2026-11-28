@@ -11,6 +11,7 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Core\Models\Employee;
 use Modules\Core\Models\OrganizationUnit;
+use Modules\Core\Support\IranianMobile;
 use Modules\Core\Support\StaffAccess;
 use Modules\Core\Support\WorkspaceAccess;
 
@@ -43,7 +44,7 @@ class StaffPage extends WorkspacePage
 
     public string $selectedTab = 'profile';
 
-    public array $form = ['name' => '', 'email' => '', 'is_active' => true, 'access' => []];
+    public array $form = ['name' => '', 'phone' => '', 'is_active' => true, 'access' => []];
 
     public array $employeeForm = [
         'name' => '',
@@ -85,6 +86,7 @@ class StaffPage extends WorkspacePage
                 ['user_id' => $ownerUser->id],
                 [
                     'name' => $ownerUser->name,
+                    'phone' => $ownerUser->phone,
                     'position_title' => 'مدیر مجموعه',
                     'is_active' => $ownerUser->is_active,
                 ]
@@ -110,6 +112,7 @@ class StaffPage extends WorkspacePage
                 'organization_unit_id' => $isRootOwner ? null : $defaultUnit->id,
                 'manager_id' => $isRootOwner ? null : $ownerProfile?->id,
                 'name' => $user->name,
+                'phone' => $user->phone,
                 'position_title' => $isRootOwner ? 'مدیر مجموعه' : 'همکار',
                 'is_active' => $user->is_active,
             ]);
@@ -174,14 +177,14 @@ class StaffPage extends WorkspacePage
             : null;
 
         $this->employeeForm['name'] = trim((string) ($this->employeeForm['name'] ?? ''));
-        $this->employeeForm['phone'] = WorkspaceAccess::digits((string) ($this->employeeForm['phone'] ?? ''));
+        $this->employeeForm['phone'] = filled($this->employeeForm['phone'] ?? '') ? IranianMobile::normalize((string) $this->employeeForm['phone']) : null;
         $this->employeeForm['position_title'] = trim((string) ($this->employeeForm['position_title'] ?? ''));
         $this->employeeForm['organization_unit_id'] = $this->employeeForm['organization_unit_id'] ?: null;
         $this->employeeForm['manager_id'] = $this->employeeForm['manager_id'] ?: null;
 
         $data = $this->validate([
             'employeeForm.name' => 'required|string|max:120',
-            'employeeForm.phone' => 'nullable|string|max:30',
+            'employeeForm.phone' => ['nullable', 'regex:/^09[0-9]{9}$/', Rule::unique('employees', 'phone')->ignore($existing?->id), Rule::unique('users', 'phone')->ignore($existing?->user_id)],
             'employeeForm.position_title' => 'nullable|string|max:120',
             'employeeForm.organization_unit_id' => ['nullable', 'integer', Rule::exists('organization_units', 'id')],
             'employeeForm.manager_id' => ['nullable', 'integer', Rule::exists('employees', 'id')],
@@ -223,8 +226,8 @@ class StaffPage extends WorkspacePage
             ]);
             $employee->save();
 
-            if ($employee->user && $employee->user->name !== $employee->name) {
-                $employee->user->forceFill(['name' => $employee->name])->save();
+            if ($employee->user) {
+                $employee->user->forceFill(['name' => $employee->name, 'phone' => $employee->phone])->save();
             }
 
             activity()
@@ -413,7 +416,7 @@ class StaffPage extends WorkspacePage
         $this->editingId = null;
         $this->form = [
             'name' => $employee->name,
-            'email' => '',
+            'phone' => $employee->phone ?? '',
             'is_active' => true,
             'access' => StaffAccess::empty(),
         ];
@@ -455,7 +458,7 @@ class StaffPage extends WorkspacePage
         $user = $this->editableUser($id);
         $this->editingId = $id;
         $this->linkingEmployeeId = null;
-        $this->form = [...$user->only(['name', 'email', 'is_active']), 'access' => StaffAccess::empty()];
+        $this->form = [...$user->only(['name', 'phone', 'is_active']), 'access' => StaffAccess::empty()];
         foreach ($this->form['access'] as $section => $level) {
             $this->form['access'][$section] = match ($section) {
                 'website' => ($user->can('website.manage') || $user->can('storefront.manage')) ? 'manage' : ($user->can('website.access') ? 'view' : 'none'),
@@ -483,12 +486,18 @@ class StaffPage extends WorkspacePage
         $existing = $this->editingId ? $this->editableUser($this->editingId) : null;
         $linkedEmployee = $this->linkingEmployeeId ? Employee::findOrFail($this->linkingEmployeeId) : null;
 
-        $this->form['email'] = Str::lower(trim($this->form['email'] ?? ''));
         $this->form['name'] = trim($this->form['name'] ?? '');
+        $this->form['phone'] = filled($this->form['phone'] ?? '') ? IranianMobile::normalize((string) $this->form['phone']) : null;
+        $employeeProfile = $existing ? Employee::where('user_id', $existing->id)->first() : null;
 
         $rules = [
             'form.name' => 'required|string|max:120',
-            'form.email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
+            'form.phone' => [
+                $existing ? 'nullable' : 'required',
+                'regex:/^09[0-9]{9}$/',
+                Rule::unique('users', 'phone')->ignore($this->editingId),
+                Rule::unique('employees', 'phone')->ignore($linkedEmployee?->id ?? $employeeProfile?->id),
+            ],
             'form.is_active' => 'required|boolean',
             'form.access' => ['required', 'array:'.implode(',', array_keys(StaffAccess::sections()))],
             'password' => [$existing ? 'nullable' : 'required', 'string', 'min:12', 'max:128', 'confirmed'],
@@ -501,7 +510,9 @@ class StaffPage extends WorkspacePage
             'password.required' => 'برای حساب جدید رمز اختصاصی تعیین کنید.',
             'password.min' => 'رمز باید حداقل ۱۲ نویسه باشد.',
             'password.confirmed' => 'تکرار رمز یکسان نیست.',
-            'form.email.email' => 'ایمیل معتبر وارد کنید.',
+            'form.phone.required' => 'شماره موبایل ورود را وارد کنید.',
+            'form.phone.regex' => 'شماره موبایل معتبر وارد کنید.',
+            'form.phone.unique' => 'این شماره موبایل قبلاً برای حساب یا پرسنل دیگری ثبت شده است.',
         ]);
 
         $roles = $this->rolesForAccess($data['form']['access']);
@@ -513,7 +524,13 @@ class StaffPage extends WorkspacePage
                 'permissions' => $existing->getAllPermissions()->pluck('name')->all(),
             ] : [];
 
-            $user->fill(['name' => $data['form']['name'], 'email' => $data['form']['email']]);
+            $user->fill([
+                'name' => $data['form']['name'],
+                'phone' => $data['form']['phone'] ?: null,
+            ]);
+            if ($existing === null) {
+                $user->email = $data['form']['phone'].'@vira.local';
+            }
             $user->is_active = $data['form']['is_active'];
             if ($this->password !== '') {
                 $user->password = $this->password;
@@ -529,12 +546,14 @@ class StaffPage extends WorkspacePage
                 abort_if($linkedEmployee->user_id, 409, 'این پرسنل قبلاً حساب کاربری گرفته است.');
                 $linkedEmployee->user_id = $user->id;
                 $linkedEmployee->name = $user->name;
+                $linkedEmployee->phone = $user->phone;
                 $linkedEmployee->save();
                 $this->selectedEmployeeId = $linkedEmployee->id;
             } else {
                 $profile = Employee::where('user_id', $user->id)->first();
                 if ($profile) {
                     $profile->name = $user->name;
+                    $profile->phone = $user->phone;
                     $profile->save();
                 } elseif ($existing === null) {
                     $this->createEmployeeProfileForUser($user);
@@ -570,6 +589,7 @@ class StaffPage extends WorkspacePage
             'organization_unit_id' => $unit?->id,
             'manager_id' => $isOwner ? null : $ownerProfileId,
             'name' => $user->name,
+            'phone' => $user->phone,
             'position_title' => $isOwner ? 'مدیر مجموعه' : 'همکار',
             'is_active' => $user->is_active,
         ]);

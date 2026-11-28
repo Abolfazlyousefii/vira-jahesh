@@ -94,3 +94,61 @@
 @media (prefers-reduced-motion: reduce) {
     #jstudio .vira-login * { transition: none; animation: none; }
 }
+
+
+#jstudio .vira-login-methods {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0 0 22px;
+    padding: 4px;
+    border: 1px solid #e1e5e8;
+    border-radius: 6px;
+    background: #f7f9fa;
+}
+#jstudio .vira-login-methods button {
+    min-height: 38px;
+    padding: 7px 9px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: #63717c;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+#jstudio .vira-login-methods button.is-active {
+    border-color: #dce2e6;
+    background: #fff;
+    color: #152d3b;
+    box-shadow: 0 1px 3px #152d3b0c;
+}
+#jstudio .vira-login-otp-status {
+    margin: 0 0 10px;
+    color: #246b5d;
+    font-size: 12px;
+    line-height: 1.9;
+}
+#jstudio .vira-login-otp-phone {
+    margin: 0 0 18px;
+    color: #63717c;
+    font-size: 11px;
+}
+#jstudio .vira-login-resend {
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+}
+#jstudio .vira-login-resend button {
+    min-height: 32px;
+    border: 0;
+    background: transparent;
+    color: #526b75;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+#jstudio .vira-login-resend button:hover {
+    color: #147d80;
+    text-decoration: underline;
+}

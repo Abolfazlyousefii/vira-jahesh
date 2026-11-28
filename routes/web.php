@@ -1,11 +1,23 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\OwnProfileController;
 use App\Http\Controllers\WorkspaceSelectorController;
 use Illuminate\Support\Facades\Route;
 use Modules\WebsiteAdmin\Http\Controllers\OriginalShopController;
 
 Route::get('/internal/original-shop-session', [OriginalShopController::class, 'verify']);
+
+Route::middleware('guest')->group(function (): void {
+    Route::post('/login/otp/request', [LoginOtpController::class, 'requestCode'])
+        ->middleware('throttle:otp-request')
+        ->name('login.otp.request');
+    Route::post('/login/otp/verify', [LoginOtpController::class, 'verify'])
+        ->middleware('throttle:otp-verify')
+        ->name('login.otp.verify');
+    Route::post('/login/otp/cancel', [LoginOtpController::class, 'cancel'])
+        ->name('login.otp.cancel');
+});
 
 // Both management environments share Fortify authentication and the web session.
 Route::middleware('auth')->get('/admin', WorkspaceSelectorController::class)->name('admin');

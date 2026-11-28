@@ -14,6 +14,7 @@ import '../css/vira-feedback.css';
 import '../css/vira-login.css';
 import '../css/vira-customer-workspace.css';
 import { chartShape, chartIsEmpty } from './vira-sales-chart.js';
+import { createCustomerInfiniteScroll } from './customer-infinite-scroll.js';
 import {
     Livewire,
     Alpine,
@@ -155,6 +156,19 @@ Alpine.data('workspace', () => ({
     searchOpen: false,
     searchTerm: '',
 }));
+
+Alpine.data('customerInfiniteScroll', (wire) => {
+    const scroll = createCustomerInfiniteScroll(wire);
+
+    return {
+        init() {
+            this.$nextTick(() => scroll.observe(this.$refs.sentinel));
+        },
+        destroy() {
+            scroll.destroy();
+        },
+    };
+});
 
 const localizeAppNumbers = () => {
     const root = document.getElementById('jstudio');

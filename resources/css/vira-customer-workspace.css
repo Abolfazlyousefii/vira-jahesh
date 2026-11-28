@@ -402,7 +402,6 @@
     #jstudio .v4-app .customer-workspace .vcw-header-actions { width: 100%; }
 }
 @media (max-width: 600px) {
-    #jstudio .v4-app .customer-workspace .vcw-page-intro { align-items: flex-start; }
     #jstudio .v4-app .customer-workspace .vcw-identity-card { padding: 15px; }
     #jstudio .v4-app .customer-workspace .vcw-avatar { width: 55px; height: 55px; flex-basis: 55px; border-radius: 14px; }
     #jstudio .v4-app .customer-workspace h1 { font-size: 18px; }

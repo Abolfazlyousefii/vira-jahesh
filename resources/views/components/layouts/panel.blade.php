@@ -111,7 +111,7 @@
                 </div>
             </header>
             <div class="dashboard-main v4-panel-main" :inert="menu">
-                @unless(request()->routeIs($homeRoute))
+                @unless(request()->routeIs($homeRoute) || request()->routeIs('panel.customers.show'))
                     <div class="v4-panel-breadcrumb">ویرا / {{ $title }}</div>
                 @endunless
                 <div class="v4-panel-body">{{ $slot }}</div>

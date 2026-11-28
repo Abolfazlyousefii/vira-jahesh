@@ -200,7 +200,7 @@ class CustomerProfileTest extends TestCase
         $this->get('/panel/customers/'.$f['customer']->id)
             ->assertOk()
             ->assertSee('vcw-header-actions', false)
-            ->assertSee('پرونده #'.$f['customer']->id)
+            ->assertSee('پرونده <bdi>#'.$f['customer']->id.'</bdi>', false)
             ->assertSee('فروش 210,003')
             ->assertSee('مرجوعی 70,001')
             ->assertDontSee('vcw-finance-strip', false)

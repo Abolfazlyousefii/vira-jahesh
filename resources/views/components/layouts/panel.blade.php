@@ -28,7 +28,7 @@
             $link('Pos', 'pos.view', 'panel.pos', 'صندوق فروش حضوری', 'scan-line'),
         ]],
         ['key' => 'people', 'title' => 'عملیات و پرسنل', 'icon' => 'user-round-cog', 'items' => $user->hasRole('owner') ? [
-            $link('Core', 'users.manage', 'panel.staff', 'کارکنان و دسترسی‌ها', 'user-round-cog'),
+            $link('Core', 'users.manage', 'panel.staff', 'چارت سازمانی', 'user-round-cog'),
         ] : []],
         ['key' => 'settings', 'title' => 'تنظیمات مجموعه', 'icon' => 'settings', 'items' => [
             $link('Core', 'settings.manage', 'panel.settings', 'اطلاعات مجموعه', 'settings'),

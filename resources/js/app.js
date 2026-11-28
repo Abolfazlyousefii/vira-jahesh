@@ -213,3 +213,4 @@ import '../css/vira-internal-pages.css';
 import '../css/vira-section-accents.css';
 
 import '../css/vira-customer-grid.css';
+import '../css/vira-organization-chart.css';

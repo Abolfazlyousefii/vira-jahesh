@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\DB;
-use Livewire\\Livewire;
-use Modules\\Core\\Livewire\\SmsSettingsPage;
-use Modules\\Core\\Models\\SmsSetting;
-use Tests\\TestCase;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Modules\Core\Livewire\SmsSettingsPage;
+use Modules\Core\Models\SmsSetting;
+use Tests\TestCase;
 
 class SmsSettingsTest extends TestCase
 {

@@ -1,15 +1,15 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\User;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Http\\Client\\Request as HttpRequest;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Support\\Facades\\Http;
-use Modules\\Core\\Models\\LoginOtp;
-use Modules\\Core\\Models\\SmsSetting;
-use Tests\\TestCase;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Modules\Core\Models\LoginOtp;
+use Modules\Core\Models\SmsSetting;
+use Tests\TestCase;
 
 class SmsAuthenticationTest extends TestCase
 {
@@ -109,7 +109,7 @@ class SmsAuthenticationTest extends TestCase
     {
         $this->smsSettings();
         $challenge = LoginOtp::create([
-            'id' => (string) \\Illuminate\\Support\\Str::uuid(),
+            'id' => (string) \Illuminate\Support\Str::uuid(),
             'phone' => '09121234567',
             'user_id' => null,
             'code_hash' => Hash::make('123456'),

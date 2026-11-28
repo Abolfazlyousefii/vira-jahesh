@@ -110,6 +110,220 @@ body:has(.customer-profile-dialog[open]){overflow:hidden}
     font-size: 10px;
     white-space: nowrap;
 }
+#jstudio .customer-directory-filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 13px;
+    border: 1px solid #e1e9e9;
+    border-radius: 9px;
+    background: #fff;
+    color: #526b75;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+#jstudio .customer-directory-filter-toggle svg {
+    width: 16px;
+    height: 16px;
+}
+#jstudio .customer-directory-filter-toggle:hover,
+#jstudio .customer-directory-filter-toggle.is-open {
+    border-color: #a9d5d0;
+    background: #f1faf8;
+    color: #147d74;
+}
+#jstudio .customer-filter-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 20px;
+    background: #dff2ee;
+    color: #147d74;
+    font-size: 9px;
+    font-weight: 800;
+}
+#jstudio .customer-list-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-inline-start: auto;
+    color: #8a999f;
+    font-size: 10px;
+    white-space: nowrap;
+}
+#jstudio .customer-list-summary strong {
+    color: #526b75;
+    font-size: 11px;
+    font-weight: 800;
+}
+#jstudio .customer-filter-panel {
+    padding: 16px 18px 18px;
+    border-bottom: 1px solid #edf0f2;
+    background: #fbfdfd;
+}
+#jstudio .customer-filter-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+#jstudio .customer-filter-panel-heading h2 {
+    margin: 0;
+    color: #314b56;
+    font-size: 12px;
+    font-weight: 800;
+}
+#jstudio .customer-filter-panel-heading p {
+    margin: 3px 0 0;
+    color: #8a999f;
+    font-size: 10px;
+}
+#jstudio .customer-filter-panel-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+#jstudio .customer-filter-reset,
+#jstudio .customer-filter-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    border: 1px solid #e2eaea;
+    border-radius: 8px;
+    background: #fff;
+    color: #71848b;
+    font-size: 10px;
+    font-weight: 600;
+}
+#jstudio .customer-filter-reset {
+    padding: 0 10px;
+}
+#jstudio .customer-filter-reset:hover,
+#jstudio .customer-filter-close:hover {
+    border-color: #b6d9d4;
+    color: #147d74;
+    background: #f3faf8;
+}
+#jstudio .customer-filter-reset svg,
+#jstudio .customer-filter-close svg {
+    width: 14px;
+    height: 14px;
+}
+#jstudio .customer-filter-close {
+    width: 34px;
+    padding: 0;
+}
+#jstudio .customer-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 11px;
+}
+#jstudio .customer-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    color: #637781;
+    font-size: 10px;
+    font-weight: 700;
+}
+#jstudio .customer-filter-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 39px;
+    padding: 7px 10px;
+    border: 1px solid #e2e9eb;
+    border-radius: 8px;
+    background: #fff;
+    color: #334d58;
+    font-size: 11px;
+    outline: none;
+}
+#jstudio .customer-filter-field select:focus {
+    border-color: #90cdc5;
+    box-shadow: 0 0 0 3px #128f8414;
+}
+#jstudio .customer-load-more {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 18px;
+    border-top: 1px solid #edf0f2;
+    background: #fcfdfd;
+}
+#jstudio .customer-load-more-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+#jstudio .customer-load-more-copy strong {
+    color: #526b75;
+    font-size: 10px;
+    font-weight: 800;
+}
+#jstudio .customer-load-more-copy small {
+    color: #93a1a6;
+    font-size: 9px;
+}
+#jstudio .customer-load-more > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 15px;
+    border: 1px solid #128f84;
+    border-radius: 9px;
+    background: #128f84;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+#jstudio .customer-load-more > button:hover {
+    border-color: #0d7d73;
+    background: #0d7d73;
+}
+#jstudio .customer-load-more > button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+#jstudio .customer-load-more > button span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+#jstudio .customer-load-more > button svg {
+    width: 15px;
+    height: 15px;
+}
+#jstudio .customer-list-end {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 15px;
+    border-top: 1px solid #edf0f2;
+    color: #84959a;
+    font-size: 10px;
+}
+#jstudio .customer-list-end svg {
+    width: 15px;
+    height: 15px;
+    color: #299b88;
+}
 #jstudio .customer-row-list {
     width: 100%;
 }
@@ -393,6 +607,9 @@ body:has(.customer-form-dialog[open]) {
     outline-offset: 2px;
 }
 @media (max-width: 1050px) {
+    #jstudio .customer-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     #jstudio .customer-row-main {
         grid-template-columns: 44px minmax(150px, 1fr) minmax(150px, .9fr);
     }
@@ -407,6 +624,30 @@ body:has(.customer-form-dialog[open]) {
     #jstudio .customer-list-toolbar {
         align-items: stretch;
         padding: 12px;
+    }
+    #jstudio .customer-directory-filter-toggle {
+        flex: 0 0 auto;
+        align-self: flex-start;
+    }
+    #jstudio .customer-list-summary {
+        margin-inline-start: 0;
+    }
+    #jstudio .customer-filter-panel {
+        padding: 14px 12px;
+    }
+    #jstudio .customer-filter-panel-heading {
+        align-items: flex-start;
+    }
+    #jstudio .customer-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #jstudio .customer-load-more {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 13px 12px;
+    }
+    #jstudio .customer-load-more > button {
+        width: 100%;
     }
     #jstudio .customer-directory-search {
         flex-basis: 100%;

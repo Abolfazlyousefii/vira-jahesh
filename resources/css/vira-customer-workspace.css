@@ -391,6 +391,12 @@
 @media (max-width: 1120px) {
     #jstudio .v4-app .customer-workspace .vcw-layout { grid-template-columns: minmax(0, 1fr) 270px; }
     #jstudio .v4-app .customer-workspace .vcw-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #jstudio .v4-app .customer-workspace .vcw-identity-card {
+        grid-template-columns: minmax(0, 1fr); align-items: start;
+    }
+    #jstudio .v4-app .customer-workspace .vcw-header-actions {
+        width: 100%; flex-wrap: wrap; justify-content: flex-start;
+    }
 }
 @media (max-width: 850px) {
     #jstudio .v4-app .customer-workspace .vcw-layout { grid-template-columns: 1fr; }

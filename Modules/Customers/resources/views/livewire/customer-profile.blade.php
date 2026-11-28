@@ -2,7 +2,7 @@
     <div class="c360-heading c360-profile-heading">
         <div>
             <div class="c360-crumb"><a href="{{ route('panel.customers') }}">مشتریان</a> / <span>پرونده مشتری</span></div>
-            <div class="c360-name-line"><span class="c360-profile-avatar">{{ mb_substr($customer->name, 0, 1) }}</span><div><h1>{{ $customer->name }}</h1><p>{{ $customer->city ?: 'شهر ثبت نشده' }} · {{ $customer->customer_type === 'business' ? 'مشتری حقوقی' : 'مشتری حقیقی' }} · پرونده #{{ $customer->id }}</p></div></div>
+            <div class="c360-name-line"><img class="c360-profile-avatar customer-avatar-image" src="{{ app(\Modules\Customers\Support\CustomerAvatar::class)->dataUri($customer) }}" alt="" width="52" height="52" loading="lazy"><div><h1>{{ $customer->name }}</h1><p>{{ $customer->city ?: 'شهر ثبت نشده' }} · {{ $customer->customer_type === 'business' ? 'مشتری حقوقی' : 'مشتری حقیقی' }} · پرونده #{{ $customer->id }}</p></div></div>
         </div>
         <div class="c360-heading-actions">
             <a class="c360-button c360-button-outline" href="{{ route('panel.customers') }}"><i data-lucide="arrow-right"></i> همه مشتریان</a>

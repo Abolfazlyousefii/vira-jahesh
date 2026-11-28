@@ -50,7 +50,7 @@ export function createCustomerInfiniteScroll(wire, observerFactory = defaultObse
                     .catch(() => undefined)
                     .finally(() => {
                         loading = false;
-                        queueMicrotask(observeSentinel);
+                        observeSentinel();
                     });
             }, {
                 rootMargin: '300px 0px 300px 0px',

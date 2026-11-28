@@ -235,6 +235,11 @@ class CustomerGridModalTest extends TestCase
             ->assertSee('آزمون دسته‌ای 021')
             ->assertSee('آزمون دسته‌ای 025')
             ->assertDontSee('نمایش ۲۰ مشتری بعدی');
+
+        $page->set('search', 'آزمون دسته‌ای 025')
+            ->assertSet('perPage', 20)
+            ->assertSee('آزمون دسته‌ای 025')
+            ->assertDontSee('آزمون دسته‌ای 024');
     }
 
     public function test_customer_archive_filters_by_type_city_and_purchase_and_resets_loaded_rows(): void

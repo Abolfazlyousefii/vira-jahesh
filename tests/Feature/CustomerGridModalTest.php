@@ -112,6 +112,7 @@ class CustomerGridModalTest extends TestCase
             ->assertSet('showForm', true)
             ->assertSet('form.name', 'مشتری تازه')
             ->set('form.name', 'مشتری ویرایش‌شده')
+            ->set('form.province', 'فارس')
             ->call('save')
             ->assertHasNoErrors()
             ->assertSet('showForm', false);
@@ -120,6 +121,7 @@ class CustomerGridModalTest extends TestCase
             'id' => $customer->id,
             'name' => 'مشتری ویرایش‌شده',
             'mobile' => '09121112234',
+            'province' => 'فارس',
         ]);
     }
 

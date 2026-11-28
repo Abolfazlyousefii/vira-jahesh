@@ -1,5 +1,5 @@
 <div class="customer-modal-profile">
-    <header class="customer-modal-header"><span class="c360-person-avatar">{{ mb_substr($customer->name, 0, 1) }}</span><div><h2>{{ $customer->name }}</h2><p>پرونده #{{ $customer->id }} · {{ $customer->customer_type === 'business' ? 'حقوقی' : 'حقیقی' }} · {{ $customer->city ?: 'شهر ثبت نشده' }}</p></div></header>
+    <header class="customer-modal-header"><img class="c360-person-avatar customer-avatar-image" src="{{ app(\Modules\Customers\Support\CustomerAvatar::class)->dataUri($customer) }}" alt="" width="40" height="40" loading="lazy"><div><h2>{{ $customer->name }}</h2><p>پرونده #{{ $customer->id }} · {{ $customer->customer_type === 'business' ? 'حقوقی' : 'حقیقی' }} · {{ $customer->city ?: 'شهر ثبت نشده' }}</p></div></header>
     <x-workspace.feedback :notice="$notice" />
     <div class="customer-modal-layout">
         <aside class="customer-modal-summary">

@@ -102,6 +102,7 @@ class CustomerGridModalTest extends TestCase
             ->assertSet('showForm', true);
 
         $page->set('form.name', 'مشتری تازه')
+            ->set('form.province', 'تهران')
             ->call('save')
             ->assertHasNoErrors()
             ->assertSet('showForm', false);

@@ -187,13 +187,6 @@ class CustomerProfilePage extends WorkspacePage
         $this->showFollowUpModal = true;
     }
 
-    public function setYear(int $year): void
-    {
-        $this->guard();
-        WorkspaceAccess::check('Sales', 'sales.view');
-        abort_unless($year >= 1300 && $year <= 1499, 422);
-    }
-
     public function newPhone(): void
     {
         $this->guard('customers.manage');

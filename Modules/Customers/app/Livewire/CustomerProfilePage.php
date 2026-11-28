@@ -14,6 +14,7 @@ use Modules\Crm\Actions\SaveFollowUp;
 use Modules\Crm\Models\FollowUp;
 use Modules\Customers\Actions\CustomerDirectory;
 use Modules\Customers\Models\CustomerPhoneNumber;
+use Modules\Customers\Support\IranProvinces;
 use Modules\Sales\Actions\CustomerSalesHistory;
 use Morilog\Jalali\Jalalian;
 
@@ -53,6 +54,7 @@ class CustomerProfilePage extends WorkspacePage
         'mobile' => '',
         'customer_type' => 'person',
         'email' => '',
+        'province' => '',
         'city' => '',
         'address' => '',
         'note' => '',
@@ -113,6 +115,7 @@ class CustomerProfilePage extends WorkspacePage
             'customerForm.mobile' => ['required', 'regex:/^09[0-9]{9}$/', Rule::unique('customers', 'mobile')->ignore($this->customerId)],
             'customerForm.customer_type' => 'required|in:person,business',
             'customerForm.email' => 'nullable|email|max:190',
+            'customerForm.province' => ['nullable', Rule::in(IranProvinces::all())],
             'customerForm.city' => 'nullable|string|max:100',
             'customerForm.address' => 'nullable|string|max:1000',
             'customerForm.note' => 'nullable|string|max:2000',
@@ -360,6 +363,7 @@ class CustomerProfilePage extends WorkspacePage
 
         return view('customers::livewire.customer-profile', [
             'customer' => $customer,
+            'provinces' => IranProvinces::all(),
             'canSales' => $canSales,
             'canCrm' => $canCrm,
             'canManageCrm' => $canManageCrm,

@@ -267,5 +267,4 @@ class CustomerProfileTest extends TestCase
             'city' => 'اصفهان',
         ]);
     }
-
 }

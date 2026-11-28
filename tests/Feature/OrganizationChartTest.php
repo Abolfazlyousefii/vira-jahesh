@@ -31,7 +31,11 @@ class OrganizationChartTest extends TestCase
         $this->get('/panel/staff')
             ->assertOk()
             ->assertSee('چارت سازمانی')
-            ->assertSee('مدیریت ساختار مجموعه')
+            ->assertSee('افزودن واحد')
+            ->assertSee('افزودن پرسنل')
+            ->assertDontSee('مدیریت ساختار مجموعه')
+            ->assertDontSee('واحدها، جایگاه‌ها و ارتباط مدیران و کارکنان را از یک صفحه مدیریت کنید.')
+            ->assertDontSee('برای مشاهده پرونده و ویرایش هر شخص، روی کارت او کلیک کنید.')
             ->assertDontSee('کل کارکنان')
             ->assertDontSee('حساب‌های فعال')
             ->assertDontSee('جایگاه‌های خالی');

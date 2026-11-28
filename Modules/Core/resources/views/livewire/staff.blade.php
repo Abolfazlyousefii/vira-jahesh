@@ -1,9 +1,7 @@
 <div class="org-chart-page">
     <header class="org-chart-heading">
-        <div>
-            <span class="org-eyebrow">مدیریت ساختار مجموعه</span>
+        <div class="org-heading-main">
             <h1>چارت سازمانی</h1>
-            <p>واحدها، جایگاه‌ها و ارتباط مدیران و کارکنان را از یک صفحه مدیریت کنید.</p>
         </div>
         <div class="org-heading-actions">
             <button type="button" class="org-button org-button-secondary" wire:click="createUnit">
@@ -24,7 +22,6 @@
             <i data-lucide="search"></i>
             <input type="search" wire:model.live.debounce.300ms="search" maxlength="120" placeholder="جست‌وجوی نام، سمت یا شماره تماس..." aria-label="جست‌وجوی چارت سازمانی">
         </label>
-        <span>برای مشاهده پرونده و ویرایش هر شخص، روی کارت او کلیک کنید.</span>
     </div>
 
     <section class="org-chart-panel" aria-label="چارت سازمانی مجموعه">

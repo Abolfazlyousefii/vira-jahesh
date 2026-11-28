@@ -27,62 +27,116 @@
 }
 .org-chart-heading {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    align-items: flex-start;
     gap: 16px;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
 }
-.org-eyebrow {
-    display: block;
-    color: var(--org-violet);
-    font-size: 10px;
-    font-weight: 700;
-    margin-bottom: 6px;
-}
+.org-heading-main { min-width: 0; }
 .org-chart-heading h1 {
     margin: 0;
     color: var(--org-ink);
     font-size: 23px;
     font-weight: 800;
-}
-.org-chart-heading p {
-    margin: 7px 0 0;
-    color: var(--org-muted);
-    font-size: 11px;
+    line-height: 1.5;
 }
 .org-heading-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .org-button {
-    min-height: 37px;
+    min-height: 40px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
+    appearance: none;
     border: 1px solid var(--org-line);
     border-radius: 10px;
-    padding: 8px 13px;
+    padding: 8px 14px;
     background: #fff;
     color: var(--org-ink);
+    font-family: inherit;
     font-size: 11px;
     font-weight: 700;
+    line-height: 1.5;
+    text-decoration: none;
     white-space: nowrap;
-    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    box-shadow: 0 1px 2px #292b4208;
+    transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
 }
-.org-button:hover { transform: translateY(-1px); border-color: #c9c4e3; box-shadow: 0 5px 14px #292b420d; }
+.org-button:hover {
+    transform: translateY(-1px);
+    border-color: #c9c4e3;
+    background: #f8f7fc;
+    color: var(--org-ink);
+    box-shadow: 0 5px 14px #292b420d;
+}
+.org-button:active { transform: translateY(0); box-shadow: 0 1px 2px #292b4208; }
+.org-button:disabled { cursor: not-allowed; opacity: .58; transform: none; box-shadow: none; }
 .org-button svg { width: 16px; height: 16px; }
-.org-button-primary { background: var(--org-ink); border-color: var(--org-ink); color: #fff; }
-.org-button-primary:hover { border-color: var(--org-violet); background: var(--org-violet); color: #fff; }
-.org-button-secondary { background: #fff; }
+.org-button-primary {
+    background: #fff;
+    border-color: #d8d2ef;
+    color: var(--org-violet);
+}
+.org-button-primary:hover {
+    border-color: #bfb6e5;
+    background: #f7f5fd;
+    color: #5d529f;
+}
+.org-button-secondary {
+    background: #fff;
+    border-color: var(--org-line);
+    color: var(--org-ink);
+}
+.org-button-secondary:hover {
+    border-color: #d2d6e0;
+    background: #f8f9fb;
+    color: var(--org-ink);
+}
+/* The panel shell styles every button with #jstudio button { color: inherit }.
+   This scoped, more-specific rule keeps chart action labels readable. */
+#jstudio .org-chart-page button.org-button {
+    color: var(--org-ink);
+    background-color: #fff;
+    font-family: inherit;
+}
+#jstudio .org-chart-page button.org-button.org-button-primary {
+    color: var(--org-violet);
+    background-color: #fff;
+    border-color: #d8d2ef;
+}
+#jstudio .org-chart-page button.org-button.org-button-primary:hover {
+    color: #5d529f;
+    background-color: #f7f5fd;
+    border-color: #bfb6e5;
+}
+#jstudio .org-chart-page button.org-button.org-button-secondary {
+    color: var(--org-ink);
+    background-color: #fff;
+    border-color: var(--org-line);
+}
+#jstudio .org-chart-page button.org-button.org-button-secondary:hover {
+    color: var(--org-ink);
+    background-color: #f8f9fb;
+    border-color: #d2d6e0;
+}
+#jstudio .org-chart-page button.org-button:focus-visible {
+    outline: 2px solid #c6bee8;
+    outline-offset: 2px;
+}
+#jstudio .org-chart-page button.org-button:disabled {
+    color: #999caf;
+    background-color: #f8f8fa;
+}
 .org-full-button { width: 100%; margin-top: 17px; }
 .org-chart-toolbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 12px;
-    margin: 16px 0 12px;
+    margin: 12px 0 16px;
 }
-.org-chart-toolbar > span { color: var(--org-muted); font-size: 10px; }
 .org-search {
-    width: min(340px, 100%);
+    width: min(380px, 100%);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -522,8 +576,8 @@
 @keyframes org-drawer-in { from { opacity: .5; transform: translateX(-18px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes org-modal-in { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 760px) {
-    .org-chart-heading { display: block; }
-    .org-heading-actions { margin-top: 13px; }
+    .org-chart-heading { align-items: flex-start; flex-wrap: wrap; }
+    .org-heading-actions { margin-top: 2px; }
     .org-chart-toolbar { align-items: flex-start; flex-direction: column; }
     .org-search { width: 100%; }
     .org-chart-canvas { padding: 22px 13px 27px; }

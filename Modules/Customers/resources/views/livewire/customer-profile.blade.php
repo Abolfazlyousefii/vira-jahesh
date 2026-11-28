@@ -21,9 +21,7 @@
                     <span class="vcw-badge vcw-badge-green">فعال</span>
                 </div>
                 <div class="vcw-meta">
-                    <span><i data-lucide="map-pin"></i>{{ $customer->city ?: 'شهر ثبت نشده' }}</span>
-                    <span>شماره پرونده: <bdi>#{{ $customer->id }}</bdi></span>
-                    <span>موبایل: <bdi>{{ $customer->mobile }}</bdi></span>
+                    <span>پرونده <bdi>#{{ $customer->id }}</bdi></span>
                 </div>
             </div>
         </div>
@@ -58,7 +56,7 @@
                 <div>
                     <small>مجموع خرید خالص</small>
                     <strong>{{ number_format($summary['net']) }} <em>تومان</em></strong>
-                    <span>پس از کسر مرجوعی‌ها</span>
+                    <span>فروش {{ number_format($summary['gross']) }} · مرجوعی {{ number_format($summary['refunds']) }}</span>
                 </div>
             </article>
             <article class="vcw-metric">
@@ -74,7 +72,6 @@
                 <div>
                     <small>آخرین خرید</small>
                     <strong class="vcw-metric-date">{{ $summary['last_sale_at'] ? \Morilog\Jalali\Jalalian::fromCarbon($summary['last_sale_at']->copy()->timezone('Asia/Tehran'))->format('Y/m/d') : '—' }}</strong>
-                    <span>{{ $summary['last_sale_at'] ? 'آخرین فاکتور ثبت‌شده' : 'هنوز خریدی ثبت نشده است' }}</span>
                 </div>
             </article>
         @else
@@ -99,14 +96,6 @@
             </article>
         @endif
     </section>
-
-    @if($canSales && $summary)
-        <section class="vcw-finance-strip" aria-label="گردش مالی مشتری">
-            <div><span>جمع فروش</span><strong>{{ number_format($summary['gross']) }} <small>تومان</small></strong></div>
-            <div><span>بازپرداخت و مرجوعی</span><strong>{{ number_format($summary['refunds']) }} <small>تومان</small></strong></div>
-            <div><span>خرید خالص</span><strong>{{ number_format($summary['net']) }} <small>تومان</small></strong></div>
-        </section>
-    @endif
 
     @if($selectedSale)
         <section class="vcw-panel vcw-receipt-panel" wire:key="profile-receipt-{{ $selectedSale->id }}" tabindex="-1" x-init="$nextTick(() => $el.focus())">
@@ -192,7 +181,7 @@
                                 @endforeach
                             </div>
                         @else
-                            <div class="vcw-empty-state"><i data-lucide="activity"></i><strong>هنوز فعالیتی ثبت نشده است</strong><span>با ثبت اولین خرید یا پیگیری، تاریخچه این مشتری در این بخش نمایش داده می‌شود.</span></div>
+                            <div class="vcw-empty-state"><i data-lucide="activity"></i><strong>هنوز فعالیتی ثبت نشده است</strong></div>
                         @endif
 
                         @if($canSales && $purchases)
@@ -249,7 +238,6 @@
                                     <button type="button" class="{{ $followUpFilter === $filter ? 'is-active' : '' }}" wire:click="$set('followUpFilter', '{{ $filter }}')" aria-pressed="{{ $followUpFilter === $filter ? 'true' : 'false' }}">{{ $label }}</button>
                                 @endforeach
                             </div>
-                            <span class="vcw-helper-text">برای مشاهده جزئیات، روی هر پیگیری کلیک کنید.</span>
                         </div>
 
                         @if($followUps->count())

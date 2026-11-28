@@ -190,11 +190,12 @@ class StaffPage extends WorkspacePage
 
         $managerId = $data['manager_id'] ? (int) $data['manager_id'] : null;
         $unitId = $data['organization_unit_id'] ? (int) $data['organization_unit_id'] : null;
-        if (! $unitId && ! $existing?->user?->hasRole('owner')) {
+        $isOwner = $existing?->user?->hasRole('owner') ?? false;
+        if ($unitId === null && $isOwner === false) {
             $unitId = $this->defaultUnit()->id;
         }
 
-        if ($unitId && ! $managerId) {
+        if ($unitId && $managerId === null) {
             $unitManagerId = OrganizationUnit::whereKey($unitId)->value('manager_employee_id');
             if ($unitManagerId && $unitManagerId !== $existing?->id) {
                 $managerId = (int) $unitManagerId;
@@ -206,7 +207,7 @@ class StaffPage extends WorkspacePage
         }
         $this->assertNoReportingCycle($existing?->id, $managerId);
 
-        if ($managerId && ! Employee::whereKey($managerId)->where('is_active', true)->exists()) {
+        if ($managerId && Employee::whereKey($managerId)->where('is_active', true)->exists() === false) {
             throw ValidationException::withMessages(['employeeForm.manager_id' => 'مدیر انتخاب‌شده فعال نیست.']);
         }
 
@@ -263,7 +264,7 @@ class StaffPage extends WorkspacePage
     {
         $this->guard();
         $employee = Employee::findOrFail($id);
-        $employee->is_active = ! $employee->is_active;
+        $employee->is_active = $employee->is_active === false;
         $employee->save();
 
         activity()
@@ -334,7 +335,7 @@ class StaffPage extends WorkspacePage
 
         $this->assertNoUnitCycle($existing?->id, $parentId);
 
-        if ($managerId && ! Employee::whereKey($managerId)->where('is_active', true)->exists()) {
+        if ($managerId && Employee::whereKey($managerId)->where('is_active', true)->exists() === false) {
             throw ValidationException::withMessages(['unitForm.manager_employee_id' => 'مدیر واحد باید از میان پرسنل فعال انتخاب شود.']);
         }
 
@@ -517,7 +518,7 @@ class StaffPage extends WorkspacePage
             if ($this->password !== '') {
                 $user->password = $this->password;
             }
-            if (! $user->is_active || $this->password !== '') {
+            if ($user->is_active === false || $this->password !== '') {
                 $user->remember_token = Str::random(60);
             }
             $user->save();
@@ -535,7 +536,7 @@ class StaffPage extends WorkspacePage
                 if ($profile) {
                     $profile->name = $user->name;
                     $profile->save();
-                } elseif (! $existing) {
+                } elseif ($existing === null) {
                     $this->createEmployeeProfileForUser($user);
                 }
             }
@@ -599,7 +600,7 @@ class StaffPage extends WorkspacePage
 
     private function checkBaseRole(): void
     {
-        if (! StaffAccess::operatorRoleReady() || ! StaffAccess::websiteOperatorRoleReady() || ! StaffAccess::staffRoleReady()) {
+        if (StaffAccess::operatorRoleReady() === false || StaffAccess::websiteOperatorRoleReady() === false || StaffAccess::staffRoleReady() === false) {
             throw ValidationException::withMessages(['form.access' => 'نقش پایهٔ کارکنان دسترسی سفارشی دارد؛ پیش از ساخت یا ویرایش همکار، تنظیم نقش را بررسی کنید.']);
         }
     }
@@ -612,7 +613,7 @@ class StaffPage extends WorkspacePage
 
         $path[] = $employee->id;
         $children = $allowedEmployees
-            ->filter(fn (Employee $item) => $item->id !== $employee->id && ($item->manager_id === $employee->id || ($includeUnassigned && ! $item->manager_id)))
+            ->filter(fn (Employee $item) => $item->id !== $employee->id && ($item->manager_id === $employee->id || ($includeUnassigned && $item->manager_id === null)))
             ->sortBy(fn (Employee $item) => sprintf('%08d-%s', $item->sort_order, $item->name))
             ->values()
             ->map(fn (Employee $child) => $this->buildEmployeeNode($child, $allowedEmployees, $path))
@@ -641,14 +642,14 @@ class StaffPage extends WorkspacePage
             if ($managerNode && $employee->id === $manager?->id) {
                 return false;
             }
-            if ($managerNode && ($employee->manager_id === $manager?->id || ! $employee->manager_id)) {
+            if ($managerNode && ($employee->manager_id === $manager?->id || $employee->manager_id === null)) {
                 return false;
             }
 
-            return ! $employee->manager_id || ! in_array($employee->manager_id, $memberIds, true);
+            return $employee->manager_id === null || in_array($employee->manager_id, $memberIds, true) === false;
         })->values();
 
-        if ($memberRoots->isEmpty() && $members->isNotEmpty() && ! $managerNode) {
+        if ($memberRoots->isEmpty() && $members->isNotEmpty() && $managerNode === null) {
             $memberRoots = $members->take(1);
         }
 
@@ -667,7 +668,7 @@ class StaffPage extends WorkspacePage
             'unit' => $unit,
             'manager' => $managerNode,
             'members' => $memberNodes,
-            'memberCount' => $members->count() + ($managerNode && ! $members->contains('id', $managerNode['employee']->id) ? 1 : 0),
+            'memberCount' => $members->count() + ($managerNode && $members->contains('id', $managerNode['employee']->id) === false ? 1 : 0),
             'children' => $children,
         ];
     }
@@ -731,7 +732,7 @@ class StaffPage extends WorkspacePage
         $employees = Employee::with('user')->orderBy('sort_order')->orderBy('name')->get();
         $units = OrganizationUnit::orderBy('sort_order')->orderBy('name')->get();
         $rootEmployee = $employees->first(fn (Employee $employee) => $employee->user?->hasRole('owner'))
-            ?? $employees->first(fn (Employee $employee) => ! $employee->manager_id && ! $employee->organization_unit_id);
+            ?? $employees->first(fn (Employee $employee) => $employee->manager_id === null && $employee->organization_unit_id === null);
 
         $search = mb_strtolower(trim(mb_substr($this->search, 0, 120)));
         $unitTree = $units

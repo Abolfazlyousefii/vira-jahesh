@@ -348,5 +348,4 @@ class CustomerGridModalTest extends TestCase
             ->assertDontSee('CRM فیلتر عقب‌افتاده')
             ->assertDontSee('CRM فیلتر آینده');
     }
-
 }

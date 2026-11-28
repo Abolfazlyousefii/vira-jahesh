@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\\Customers\\Support;
+namespace Modules\Customers\Support;
 
 final class IranProvinces
 {

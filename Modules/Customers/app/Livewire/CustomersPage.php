@@ -186,6 +186,8 @@ class CustomersPage extends WorkspacePage
             $this->purchaseFrom = '';
             $this->purchaseTo = '';
             $this->showPurchaseCalendar = false;
+        } elseif ($this->purchaseFrom !== '' || $this->purchaseTo !== '') {
+            $this->purchaseFilter = 'with_sales';
         }
 
         $this->resetLoadedCustomers();

@@ -126,6 +126,8 @@ class CustomerProfileTest extends TestCase
         $viewer = User::factory()->create();
         $viewer->givePermissionTo(['panel.access', 'customers.view', 'crm.view']);
         $this->actingAs($viewer);
+        Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])->call('openCustomerModal')->assertForbidden();
+        Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])->call('openFollowUpModal')->assertForbidden();
         Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])->call('saveFollowUp')->assertForbidden();
         $page = Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id]);
         $viewer->revokePermissionTo('customers.view');

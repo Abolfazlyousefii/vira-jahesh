@@ -476,3 +476,21 @@ body:has(.customer-form-dialog[open]) {
         transition: none;
     }
 }
+
+/* Avatar sizing overrides for the existing full customer profile headers. */
+#jstudio .v4-app .c360 .c360-profile-avatar.customer-avatar-image {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    color: transparent;
+    background: transparent;
+    object-fit: cover;
+}
+#jstudio .v4-app .c360 .c360-person-avatar.customer-avatar-image {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    color: transparent;
+    background: transparent;
+    object-fit: cover;
+}

@@ -97,7 +97,7 @@ class SmsSettingsPage extends WorkspacePage
         foreach ($providerFields as $key => $field) {
             $value = trim((string) ($data['credentialsForm'][$key] ?? ''));
             if ($value !== '') {
-                $providerCredentials[$key] = ($field['secret'] ?? false) ? $value : $value;
+                $providerCredentials[$key] = $value;
             }
         }
 

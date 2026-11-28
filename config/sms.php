@@ -37,7 +37,6 @@ return [
         'length' => 6,
         'expires_seconds' => 120,
         'max_attempts' => 5,
-        'request_cooldown_seconds' => 60,
         'daily_request_limit' => 5,
     ],
 ];

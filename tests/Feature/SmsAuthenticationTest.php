@@ -45,7 +45,7 @@ class SmsAuthenticationTest extends TestCase
         Http::fake([
             'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber' => function (HttpRequest $request) use (&$code) {
                 $data = $request->data();
-                $code = (string) ($data['text'][0] ?? '');
+                $code = (string) ($data['text'] ?? '');
 
                 return Http::response(['Value' => 123456], 200);
             },
@@ -66,7 +66,8 @@ class SmsAuthenticationTest extends TestCase
             return $request->url() === 'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber'
                 && $request['username'] === 'test-user'
                 && $request['bodyId'] === '98765'
-                && $request['to'] === '09121234567';
+                && $request['to'] === '09121234567'
+                && $request['text'] === $code;
         });
 
         $this->post('/login/otp/verify', ['code' => $code])

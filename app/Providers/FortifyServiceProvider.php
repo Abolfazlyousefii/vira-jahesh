@@ -71,6 +71,8 @@ class FortifyServiceProvider extends ServiceProvider
             return [
                 Limit::perMinute(1)->by('otp-minute:'.$phone.'|'.$request->ip()),
                 Limit::perDay((int) config('sms.otp.daily_request_limit', 5))->by('otp-day:'.$phone),
+                Limit::perMinute(10)->by('otp-ip-minute:'.$request->ip()),
+                Limit::perDay(100)->by('otp-ip-day:'.$request->ip()),
             ];
         });
 

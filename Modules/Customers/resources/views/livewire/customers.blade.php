@@ -86,6 +86,15 @@
                 </div>
             @endif
 
+            <div
+                class="customer-filter-mobile-backdrop"
+                x-show="filtersOpen"
+                x-cloak
+                x-transition.opacity.duration.180ms
+                @click="filtersOpen = false"
+                aria-hidden="true"
+            ></div>
+
             <section
                 id="customer-archive-filters"
                 class="customer-filter-popover"

@@ -76,6 +76,12 @@ import {
     MapPin,
     MessageCircle,
     Settings,
+    SlidersHorizontal,
+    CalendarRange,
+    LoaderCircle,
+    ChevronRight,
+    RotateCcw,
+    CheckCircle2,
 } from 'lucide';
 
 const iconSet = {
@@ -134,6 +140,12 @@ const iconSet = {
     MapPin,
     MessageCircle,
     Settings,
+    SlidersHorizontal,
+    CalendarRange,
+    LoaderCircle,
+    ChevronRight,
+    RotateCcw,
+    CheckCircle2,
 };
 const refreshIcons = () =>
     createIcons({

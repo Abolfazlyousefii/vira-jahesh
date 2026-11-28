@@ -278,6 +278,7 @@ class CustomerProfileTest extends TestCase
             ->call('openCustomerModal')
             ->assertSet('showCustomerModal', true)
             ->set('customerForm.name', 'نام ویرایش‌شده')
+            ->set('customerForm.province', 'اصفهان')
             ->set('customerForm.city', 'اصفهان')
             ->call('saveCustomer')
             ->assertHasNoErrors()
@@ -286,6 +287,7 @@ class CustomerProfileTest extends TestCase
         $this->assertDatabaseHas('customers', [
             'id' => $f['customer']->id,
             'name' => 'نام ویرایش‌شده',
+            'province' => 'اصفهان',
             'city' => 'اصفهان',
         ]);
     }

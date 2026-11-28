@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Modules\Core\Models\LoginOtp;
 use Modules\Core\Models\SmsSetting;
 use Tests\TestCase;
@@ -61,12 +62,12 @@ class SmsAuthenticationTest extends TestCase
         $this->assertTrue(Hash::check($code, $challenge->code_hash));
         $this->assertNotSame($code, $challenge->code_hash);
 
-        Http::assertSent(fn (HttpRequest $request) =>
-            $request->url() === 'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber'
-            && $request['username'] === 'test-user'
-            && $request['bodyId'] === '98765'
-            && $request['to'] === '09121234567'
-        );
+        Http::assertSent(function (HttpRequest $request): bool {
+            return $request->url() === 'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber'
+                && $request['username'] === 'test-user'
+                && $request['bodyId'] === '98765'
+                && $request['to'] === '09121234567';
+        });
 
         $this->post('/login/otp/verify', ['code' => $code])
             ->assertRedirect('/admin');
@@ -74,6 +75,7 @@ class SmsAuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($challenge->fresh()->consumed_at);
 
+        $this->post('/logout');
         $this->post('/login/otp/verify', ['code' => $code])
             ->assertSessionHasErrors('code');
     }
@@ -109,7 +111,7 @@ class SmsAuthenticationTest extends TestCase
     {
         $this->smsSettings();
         $challenge = LoginOtp::create([
-            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'id' => (string) Str::uuid(),
             'phone' => '09121234567',
             'user_id' => null,
             'code_hash' => Hash::make('123456'),

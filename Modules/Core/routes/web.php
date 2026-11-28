@@ -4,8 +4,8 @@ use App\Livewire\FoundationDashboard;
 use App\Support\ModuleAccess;
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Livewire\BusinessSettingsPage;
-use Modules\Core\Livewire\StaffPage;
 use Modules\Core\Livewire\SmsSettingsPage;
+use Modules\Core\Livewire\StaffPage;
 
 Route::middleware(['web', 'auth', 'module.active:Core', 'can:panel.access'])
     ->prefix('panel')->name('panel.')->group(function (): void {

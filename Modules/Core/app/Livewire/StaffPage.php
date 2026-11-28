@@ -13,7 +13,6 @@ use Modules\Core\Models\Employee;
 use Modules\Core\Models\OrganizationUnit;
 use Modules\Core\Support\IranianMobile;
 use Modules\Core\Support\StaffAccess;
-use Modules\Core\Support\WorkspaceAccess;
 
 class StaffPage extends WorkspacePage
 {

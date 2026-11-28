@@ -41,7 +41,7 @@
       overflow: hidden;
       background: var(--canvas);
       color: var(--ink);
-      font-family: "Vazirmatn", Tahoma, sans-serif;
+      font-family: Vazir, Tahoma, sans-serif;
       font-size: 13px;
       font-weight: 400;
       -webkit-font-smoothing: antialiased;

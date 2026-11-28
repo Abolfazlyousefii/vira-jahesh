@@ -180,10 +180,12 @@ class StaffPage extends WorkspacePage
         $this->employeeForm['position_title'] = trim((string) ($this->employeeForm['position_title'] ?? ''));
         $this->employeeForm['organization_unit_id'] = $this->employeeForm['organization_unit_id'] ?: null;
         $this->employeeForm['manager_id'] = $this->employeeForm['manager_id'] ?: null;
+        $isSyntheticAlias = $existing?->user
+            && preg_match('/^09[0-9]{9}@vira\.local$/', $existing->user->email) === 1;
 
         $data = $this->validate([
             'employeeForm.name' => 'required|string|max:120',
-            'employeeForm.phone' => ['nullable', 'regex:/^09[0-9]{9}$/', Rule::unique('employees', 'phone')->ignore($existing?->id), Rule::unique('users', 'phone')->ignore($existing?->user_id)],
+            'employeeForm.phone' => [$isSyntheticAlias ? 'required' : 'nullable', 'regex:/^09[0-9]{9}$/', Rule::unique('employees', 'phone')->ignore($existing?->id), Rule::unique('users', 'phone')->ignore($existing?->user_id)],
             'employeeForm.position_title' => 'nullable|string|max:120',
             'employeeForm.organization_unit_id' => ['nullable', 'integer', Rule::exists('organization_units', 'id')],
             'employeeForm.manager_id' => ['nullable', 'integer', Rule::exists('employees', 'id')],
@@ -226,7 +228,11 @@ class StaffPage extends WorkspacePage
             $employee->save();
 
             if ($employee->user) {
-                $employee->user->forceFill(['name' => $employee->name, 'phone' => $employee->phone])->save();
+                $userAttributes = ['name' => $employee->name, 'phone' => $employee->phone];
+                if (preg_match('/^09[0-9]{9}@vira\.local$/', $employee->user->email) === 1 && $employee->phone) {
+                    $userAttributes['email'] = $employee->phone.'@vira.local';
+                }
+                $employee->user->forceFill($userAttributes)->save();
             }
 
             activity()
@@ -488,11 +494,13 @@ class StaffPage extends WorkspacePage
         $this->form['name'] = trim($this->form['name'] ?? '');
         $this->form['phone'] = filled($this->form['phone'] ?? '') ? IranianMobile::normalize((string) $this->form['phone']) : null;
         $employeeProfile = $existing ? Employee::where('user_id', $existing->id)->first() : null;
+        $isSyntheticAlias = $existing
+            && preg_match('/^09[0-9]{9}@vira\.local$/', $existing->email) === 1;
 
         $rules = [
             'form.name' => 'required|string|max:120',
             'form.phone' => [
-                $existing ? 'nullable' : 'required',
+                $existing && ! $isSyntheticAlias ? 'nullable' : 'required',
                 'regex:/^09[0-9]{9}$/',
                 Rule::unique('users', 'phone')->ignore($this->editingId),
                 Rule::unique('employees', 'phone')->ignore($linkedEmployee?->id ?? $employeeProfile?->id),
@@ -516,7 +524,7 @@ class StaffPage extends WorkspacePage
 
         $roles = $this->rolesForAccess($data['form']['access']);
 
-        DB::transaction(function () use ($data, $existing, $roles, $linkedEmployee): void {
+        DB::transaction(function () use ($data, $existing, $roles, $linkedEmployee, $isSyntheticAlias): void {
             $user = $existing ?? new User;
             $old = $existing ? [
                 'is_active' => $existing->is_active,
@@ -527,7 +535,7 @@ class StaffPage extends WorkspacePage
                 'name' => $data['form']['name'],
                 'phone' => $data['form']['phone'] ?: null,
             ]);
-            if ($existing === null) {
+            if ($existing === null || $isSyntheticAlias) {
                 $user->email = $data['form']['phone'].'@vira.local';
             }
             $user->is_active = $data['form']['is_active'];

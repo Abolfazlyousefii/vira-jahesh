@@ -198,8 +198,8 @@
                         @error('employeeForm.name')<small>{{ $message }}</small>@enderror
                     </label>
                     <label class="org-field">
-                        شماره تماس
-                        <input wire:model="employeeForm.phone" maxlength="30" inputmode="tel" placeholder="شماره تماس پرسنل">
+                        شماره موبایل
+                        <input type="tel" wire:model="employeeForm.phone" maxlength="20" inputmode="tel" dir="ltr" placeholder="0912xxxxxxx">
                         @error('employeeForm.phone')<small>{{ $message }}</small>@enderror
                     </label>
                     <label class="org-field">

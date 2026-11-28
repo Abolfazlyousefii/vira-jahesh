@@ -3,9 +3,11 @@
 namespace Modules\Core\Models;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Hidden(['code_hash'])]
 class LoginOtp extends Model
 {
     public $incrementing = false;

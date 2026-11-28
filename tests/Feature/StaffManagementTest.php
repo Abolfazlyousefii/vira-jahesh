@@ -67,6 +67,36 @@ class StaffManagementTest extends TestCase
         $this->assertFalse($employee->fresh()->can('users.manage'));
     }
 
+    public function test_changing_a_phone_login_updates_the_internal_alias_and_retires_the_old_number(): void
+    {
+        $this->owner();
+        $staff = User::factory()->create([
+            'email' => '09121111111@vira.local',
+            'phone' => '09121111111',
+            'password' => 'Secure-phone-change-123!',
+        ]);
+        $staff->assignRole('operator');
+
+        Livewire::test(StaffPage::class)
+            ->call('edit', $staff->id)
+            ->set('form.phone', '09122222222')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $staff->refresh();
+        $this->assertSame('09122222222', $staff->phone);
+        $this->assertSame('09122222222@vira.local', $staff->email);
+
+        $this->post('/logout');
+        $this->post('/login', ['email' => '09121111111', 'password' => 'Secure-phone-change-123!'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->post('/login', ['email' => '۰۹۱۲۲۲۲۲۲۲۲', 'password' => 'Secure-phone-change-123!'])
+            ->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($staff);
+    }
+
     public function test_edit_keeps_existing_password_and_permission_changes_take_effect(): void
     {
         $this->owner();

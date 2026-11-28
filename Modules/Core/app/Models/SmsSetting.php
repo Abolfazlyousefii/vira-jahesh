@@ -2,8 +2,10 @@
 
 namespace Modules\Core\Models;
 
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 
+#[Hidden(['credentials'])]
 class SmsSetting extends Model
 {
     public $incrementing = false;

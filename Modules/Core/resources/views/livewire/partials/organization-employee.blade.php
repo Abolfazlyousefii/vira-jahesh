@@ -5,6 +5,9 @@
         <span class="org-person-copy">
             <strong>{{ $employee->name }}</strong>
             <small>{{ $employee->position_title ?: 'بدون سمت ثبت‌شده' }}</small>
+            @if($employee->phone)
+                <small dir="ltr"><bdi>{{ $employee->phone }}</bdi></small>
+            @endif
         </span>
         <span class="org-person-status {{ $employee->is_active ? 'is-active' : 'is-inactive' }}">
             {{ $employee->is_active ? 'فعال' : 'غیرفعال' }}

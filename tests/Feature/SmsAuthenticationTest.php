@@ -51,7 +51,7 @@ class SmsAuthenticationTest extends TestCase
             },
         ]);
 
-        $this->post('/login/otp/request', ['phone' => '۰۹۱۲۱۲۳۴۵۶۷'])
+        $this->from('/login')->post('/login/otp/request', ['phone' => '۰۹۱۲۱۲۳۴۵۶۷'])
             ->assertRedirect('/login')
             ->assertSessionHas('otp_sent');
 
@@ -85,7 +85,7 @@ class SmsAuthenticationTest extends TestCase
         $this->smsSettings();
         Http::fake();
 
-        $this->post('/login/otp/request', ['phone' => '09129999999'])
+        $this->from('/login')->post('/login/otp/request', ['phone' => '09129999999'])
             ->assertRedirect('/login')
             ->assertSessionHas('otp_sent');
 

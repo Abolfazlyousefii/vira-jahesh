@@ -396,9 +396,9 @@ class CustomersPage extends WorkspacePage
             $jalali = Jalalian::fromFormat('Y/m/d', $date);
 
             if ($jalali->format('Y/m/d') !== $date) {
-                throw new \\InvalidArgumentException;
+                throw new \InvalidArgumentException;
             }
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             throw ValidationException::withMessages([$field => 'تاریخ شمسی معتبر وارد کنید.']);
         }
 

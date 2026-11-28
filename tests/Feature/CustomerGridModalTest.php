@@ -108,6 +108,7 @@ class CustomerGridModalTest extends TestCase
             ->assertSet('showForm', false);
 
         $customer = Customer::where('mobile', '09121112234')->firstOrFail();
+        $this->assertSame('تهران', $customer->province);
 
         $page->call('edit', $customer->id)
             ->assertSet('showForm', true)

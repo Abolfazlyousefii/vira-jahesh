@@ -152,3 +152,5 @@
     color: #147d80;
     text-decoration: underline;
 }
+
+#jstudio [x-cloak] { display: none !important; }

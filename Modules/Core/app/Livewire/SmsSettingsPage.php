@@ -55,6 +55,7 @@ class SmsSettingsPage extends WorkspacePage
     {
         $settings = SmsSetting::find(1);
         $stored = data_get($settings?->credentials ?? [], $this->provider, []);
+        $this->patternCode = (string) ($stored['pattern_code'] ?? ($settings?->provider === $this->provider ? ($settings->pattern_code ?? '') : ''));
         $fields = app(SmsGatewayManager::class)->providers()[$this->provider]['credential_fields'] ?? [];
 
         $this->credentialsForm = [];
@@ -121,6 +122,7 @@ class SmsSettingsPage extends WorkspacePage
             return;
         }
 
+        $providerCredentials['pattern_code'] = $data['patternCode'] ?: null;
         $credentials[$data['provider']] = $providerCredentials;
 
         SmsSetting::updateOrCreate(

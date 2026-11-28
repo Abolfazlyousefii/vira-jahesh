@@ -25,7 +25,7 @@ return [
                     'secret' => false,
                 ],
                 'password' => [
-                    'label' => 'رمز وب‌سرویس یا کلید API',
+                    'label' => 'رمز عبور وب‌سرویس',
                     'type' => 'password',
                     'secret' => true,
                 ],

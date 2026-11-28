@@ -27,11 +27,13 @@ class SmsSettingsTest extends TestCase
             ->set('credentialsForm.password', 'sensitive-test-secret')
             ->set('patternCode', '123456')
             ->call('save')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            ->assertSet('credentialsForm.password', '');
 
         $settings = SmsSetting::findOrFail(1);
         $this->assertTrue($settings->is_enabled);
         $this->assertSame('123456', $settings->pattern_code);
+        $this->assertSame('123456', $settings->credentials['melipayamak']['pattern_code']);
         $this->assertSame('vira-api-user', $settings->credentials['melipayamak']['username']);
         $this->assertSame('sensitive-test-secret', $settings->credentials['melipayamak']['password']);
 

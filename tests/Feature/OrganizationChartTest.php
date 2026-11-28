@@ -102,6 +102,36 @@ class OrganizationChartTest extends TestCase
         $this->assertFalse($employee->user->can('customers.manage'));
     }
 
+    public function test_changing_a_linked_employee_phone_updates_the_account_and_retires_the_old_alias(): void
+    {
+        $this->owner();
+        $user = User::factory()->create([
+            'email' => '09123333333@vira.local',
+            'phone' => '09123333333',
+        ]);
+        $user->assignRole('operator');
+        $employee = Employee::create([
+            'user_id' => $user->id,
+            'name' => $user->name,
+            'phone' => '09123333333',
+            'position_title' => 'کارشناس',
+            'is_active' => true,
+        ]);
+
+        Livewire::test(StaffPage::class)
+            ->call('editEmployee', $employee->id)
+            ->set('employeeForm.phone', '09124444444')
+            ->call('saveEmployee')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $employee->refresh();
+
+        $this->assertSame('09124444444', $employee->phone);
+        $this->assertSame('09124444444', $user->phone);
+        $this->assertSame('09124444444@vira.local', $user->email);
+    }
+
     public function test_employee_reporting_cycles_are_rejected(): void
     {
         $this->owner();

@@ -108,6 +108,29 @@ class SmsAuthenticationTest extends TestCase
         $this->assertDatabaseCount('login_otps', 0);
     }
 
+    public function test_wrong_otp_is_consumed_after_five_attempts(): void
+    {
+        $this->smsSettings();
+        $challenge = LoginOtp::create([
+            'id' => (string) Str::uuid(),
+            'phone' => '09121234567',
+            'user_id' => null,
+            'code_hash' => Hash::make('123456'),
+            'attempts' => 0,
+            'expires_at' => now()->addMinutes(2),
+        ]);
+
+        $this->withSession(['auth.otp.challenge_id' => $challenge->id]);
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/login/otp/verify', ['code' => '000000'])
+                ->assertSessionHasErrors('code');
+        }
+
+        $this->assertSame(5, $challenge->fresh()->attempts);
+        $this->assertNotNull($challenge->fresh()->consumed_at);
+        $this->assertGuest();
+    }
+
     public function test_expired_or_incorrect_otp_cannot_authenticate(): void
     {
         $this->smsSettings();

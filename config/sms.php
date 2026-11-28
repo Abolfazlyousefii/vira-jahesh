@@ -34,7 +34,6 @@ return [
     ],
 
     'otp' => [
-        'length' => 6,
         'expires_seconds' => 120,
         'max_attempts' => 5,
         'daily_request_limit' => 5,

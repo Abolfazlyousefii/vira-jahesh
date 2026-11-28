@@ -38,8 +38,15 @@ export function createCustomerInfiniteScroll(wire, observerFactory = defaultObse
                 loading = true;
                 observer.unobserve(sentinel);
 
-                Promise.resolve()
-                    .then(() => wire.loadMore())
+                let request;
+
+                try {
+                    request = wire.loadMore();
+                } catch (error) {
+                    request = Promise.reject(error);
+                }
+
+                Promise.resolve(request)
                     .catch(() => undefined)
                     .finally(() => {
                         loading = false;

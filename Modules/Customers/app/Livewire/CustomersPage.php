@@ -31,7 +31,18 @@ class CustomersPage extends WorkspacePage
 
     public bool $showFollowUpForm = false;
 
-    public string $filter = 'all';
+    public bool $showFilters = false;
+
+    public string $customerTypeFilter = 'all';
+
+    public string $cityFilter = '';
+
+    public string $purchaseFilter = 'all';
+
+    public string $followUpFilter = 'all';
+
+    #[Locked]
+    public int $perPage = 20;
 
     public array $form = ['name' => '', 'mobile' => '', 'customer_type' => 'person', 'email' => '', 'city' => '', 'address' => '', 'note' => ''];
 
@@ -138,10 +149,69 @@ class CustomersPage extends WorkspacePage
         $this->notice = 'پیگیری برای مشتری ثبت شد.';
     }
 
-    public function updatedFilter(): void
+    public function updatedSearch(): void
+    {
+        parent::updatedSearch();
+        $this->perPage = 20;
+    }
+
+    public function updatedCustomerTypeFilter(): void
+    {
+        $this->validate(['customerTypeFilter' => 'required|in:all,person,business']);
+        $this->resetLoadedCustomers();
+    }
+
+    public function updatedCityFilter(): void
+    {
+        $this->validate(['cityFilter' => 'nullable|string|max:100']);
+        $this->resetLoadedCustomers();
+    }
+
+    public function updatedPurchaseFilter(): void
+    {
+        $this->validate(['purchaseFilter' => 'required|in:all,with_sales,without_sales']);
+        $this->resetLoadedCustomers();
+    }
+
+    public function updatedFollowUpFilter(): void
+    {
+        $this->validate(['followUpFilter' => 'required|in:all,overdue,today,upcoming,none']);
+        $this->resetLoadedCustomers();
+    }
+
+    public function toggleFilters(): void
     {
         $this->guard();
-        $this->validate(['filter' => 'required|in:all,with_sales,without_sales']);
+        $this->showFilters = ! $this->showFilters;
+    }
+
+    public function resetFilters(): void
+    {
+        $this->guard();
+        $this->customerTypeFilter = 'all';
+        $this->cityFilter = '';
+        $this->purchaseFilter = 'all';
+        $this->followUpFilter = 'all';
+        $this->resetLoadedCustomers();
+        $this->resetValidation();
+    }
+
+    public function clearDirectory(): void
+    {
+        $this->guard();
+        $this->search = '';
+        $this->resetFilters();
+    }
+
+    public function loadMore(): void
+    {
+        $this->guard();
+        $this->perPage += 20;
+    }
+
+    private function resetLoadedCustomers(): void
+    {
+        $this->perPage = 20;
         $this->resetPage();
     }
 
@@ -156,6 +226,14 @@ class CustomersPage extends WorkspacePage
 
         $query = app(CustomerDirectory::class)->search($this->search);
 
+        if ($this->customerTypeFilter !== 'all') {
+            $query->where('customer_type', $this->customerTypeFilter);
+        }
+
+        if ($this->cityFilter !== '') {
+            $query->where('city', $this->cityFilter);
+        }
+
         if ($canSales) {
             $query->addSelect([
                 'last_sale_at' => Sale::query()
@@ -165,9 +243,9 @@ class CustomersPage extends WorkspacePage
                     ->limit(1),
             ]);
 
-            if ($this->filter === 'with_sales') {
+            if ($this->purchaseFilter === 'with_sales') {
                 $query->whereExists(fn ($q) => $q->selectRaw('1')->from('sales')->whereColumn('sales.customer_id', 'customers.id'));
-            } elseif ($this->filter === 'without_sales') {
+            } elseif ($this->purchaseFilter === 'without_sales') {
                 $query->whereNotExists(fn ($q) => $q->selectRaw('1')->from('sales')->whereColumn('sales.customer_id', 'customers.id'));
             }
         }
@@ -181,10 +259,64 @@ class CustomersPage extends WorkspacePage
                     ->orderBy('due_at')
                     ->limit(1),
             ]);
+
+            if ($this->followUpFilter !== 'all') {
+                $todayStart = now('Asia/Tehran')->startOfDay()->utc();
+                $tomorrowStart = $todayStart->copy()->addDay();
+
+                $overdueFollowUps = fn ($q) => $q->selectRaw('1')
+                    ->from('follow_ups')
+                    ->whereColumn('follow_ups.customer_id', 'customers.id')
+                    ->where('follow_ups.status', 'open')
+                    ->where('follow_ups.due_at', '<', $todayStart);
+
+                $todayFollowUps = fn ($q) => $q->selectRaw('1')
+                    ->from('follow_ups')
+                    ->whereColumn('follow_ups.customer_id', 'customers.id')
+                    ->where('follow_ups.status', 'open')
+                    ->where('follow_ups.due_at', '>=', $todayStart)
+                    ->where('follow_ups.due_at', '<', $tomorrowStart);
+
+                $upcomingFollowUps = fn ($q) => $q->selectRaw('1')
+                    ->from('follow_ups')
+                    ->whereColumn('follow_ups.customer_id', 'customers.id')
+                    ->where('follow_ups.status', 'open')
+                    ->where('follow_ups.due_at', '>=', $tomorrowStart);
+
+                match ($this->followUpFilter) {
+                    'overdue' => $query->whereExists($overdueFollowUps),
+                    'today' => $query->whereNotExists($overdueFollowUps)->whereExists($todayFollowUps),
+                    'upcoming' => $query->whereNotExists($overdueFollowUps)
+                        ->whereNotExists($todayFollowUps)
+                        ->whereExists($upcomingFollowUps),
+                    'none' => $query->whereNotExists(fn ($q) => $q->selectRaw('1')
+                        ->from('follow_ups')
+                        ->whereColumn('follow_ups.customer_id', 'customers.id')
+                        ->where('follow_ups.status', 'open')),
+                    default => null,
+                };
+            }
         }
 
+        $totalCustomers = (clone $query)->count('customers.id');
+        $customers = (clone $query)->limit($this->perPage)->get();
+        $activeFilterCount = (int) ($this->customerTypeFilter !== 'all')
+            + (int) ($this->cityFilter !== '')
+            + (int) ($canSales && $this->purchaseFilter !== 'all')
+            + (int) ($canCrm && $this->followUpFilter !== 'all');
+        $cities = Customer::query()
+            ->whereNotNull('city')
+            ->where('city', '<>', '')
+            ->distinct()
+            ->orderBy('city')
+            ->pluck('city');
+
         return view('customers::livewire.customers', [
-            'customers' => $query->paginate(12),
+            'customers' => $customers,
+            'totalCustomers' => $totalCustomers,
+            'hasMore' => $customers->count() < $totalCustomers,
+            'activeFilterCount' => $activeFilterCount,
+            'cities' => $cities,
             'canSales' => $canSales,
             'canCrm' => $canCrm,
             'canManageCrm' => $canManageCrm,

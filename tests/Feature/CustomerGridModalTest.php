@@ -4,13 +4,18 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Modules\Catalog\Models\Product;
 use Modules\Crm\Actions\CustomerFollowUps;
 use Modules\Crm\Models\FollowUp;
 use Modules\Customers\Livewire\CustomerProfileModal;
 use Modules\Customers\Livewire\CustomersPage;
 use Modules\Customers\Models\Customer;
 use Modules\Customers\Support\CustomerAvatar;
+use Modules\Inventory\Actions\StockLedger;
+use Modules\Inventory\Models\Warehouse;
+use Modules\Sales\Actions\RecordSale;
 use Morilog\Jalali\Jalalian;
 use Tests\TestCase;
 
@@ -201,5 +206,151 @@ class CustomerGridModalTest extends TestCase
             ->assertDontSee('تقویم پیگیری')
             ->call('changeMonth', 1)
             ->assertNotFound();
+    }
+
+    public function test_customer_archive_loads_twenty_rows_at_a_time_without_previous_next_pagination(): void
+    {
+        $this->seed();
+        $owner = User::factory()->create();
+        $owner->assignRole('owner');
+
+        for ($index = 1; $index <= 25; $index++) {
+            Customer::create([
+                'name' => 'آزمون دسته‌ای '.sprintf('%03d', $index),
+                'mobile' => sprintf('0912%07d', $index),
+            ]);
+        }
+
+        $page = Livewire::actingAs($owner)->test(CustomersPage::class)
+            ->set('search', 'آزمون دسته‌ای')
+            ->assertSee('آزمون دسته‌ای 001')
+            ->assertSee('آزمون دسته‌ای 020')
+            ->assertDontSee('آزمون دسته‌ای 021')
+            ->assertSee('نمایش ۲۰ مشتری بعدی')
+            ->assertDontSee('aria-label="Pagination Navigation"', false)
+            ->assertDontSee('c360-footer', false);
+
+        $page->call('loadMore')
+            ->assertSet('perPage', 40)
+            ->assertSee('آزمون دسته‌ای 021')
+            ->assertSee('آزمون دسته‌ای 025')
+            ->assertDontSee('نمایش ۲۰ مشتری بعدی');
+
+        $page->set('search', 'آزمون دسته‌ای 025')
+            ->assertSet('perPage', 20)
+            ->assertSee('آزمون دسته‌ای 025')
+            ->assertDontSee('آزمون دسته‌ای 024');
+    }
+
+    public function test_customer_archive_filters_by_type_city_and_purchase_and_resets_loaded_rows(): void
+    {
+        $this->seed();
+        $owner = User::factory()->create();
+        $owner->assignRole('owner');
+        $this->actingAs($owner);
+
+        $businessTehran = Customer::create([
+            'name' => 'فیلتر مشتری حقوقی تهران',
+            'mobile' => '09121112341',
+            'customer_type' => 'business',
+            'city' => 'تهران',
+        ]);
+        Customer::create([
+            'name' => 'فیلتر مشتری حقیقی تهران',
+            'mobile' => '09121112342',
+            'customer_type' => 'person',
+            'city' => 'تهران',
+        ]);
+        Customer::create([
+            'name' => 'فیلتر مشتری حقوقی شیراز',
+            'mobile' => '09121112343',
+            'customer_type' => 'business',
+            'city' => 'شیراز',
+        ]);
+
+        $product = Product::create(['name' => 'کالای فیلتر', 'sku' => 'FILTER-CUSTOMER', 'price_toman' => 1000, 'is_active' => true]);
+        $warehouse = Warehouse::create(['name' => 'انبار فیلتر']);
+        app(StockLedger::class)->adjust($warehouse->id, $product->id, 10, 'موجودی اولیه');
+        app(RecordSale::class)->handle(
+            (string) Str::uuid(),
+            $warehouse->id,
+            $businessTehran->id,
+            [['product_id' => $product->id, 'quantity' => 1]],
+            'direct'
+        );
+
+        $page = Livewire::actingAs($owner)->test(CustomersPage::class)
+            ->set('search', 'فیلتر مشتری')
+            ->call('loadMore')
+            ->assertSet('perPage', 40)
+            ->call('toggleFilters')
+            ->assertSet('showFilters', true)
+            ->assertSee('نوع مشتری')
+            ->assertSee('شهر')
+            ->assertSee('سابقه خرید')
+            ->set('customerTypeFilter', 'business')
+            ->set('cityFilter', 'تهران')
+            ->set('purchaseFilter', 'with_sales')
+            ->assertSet('perPage', 20)
+            ->assertSee('فیلتر مشتری حقوقی تهران')
+            ->assertDontSee('فیلتر مشتری حقیقی تهران')
+            ->assertDontSee('فیلتر مشتری حقوقی شیراز');
+
+        $page->call('resetFilters')
+            ->assertSet('customerTypeFilter', 'all')
+            ->assertSet('cityFilter', '')
+            ->assertSet('purchaseFilter', 'all')
+            ->assertSet('perPage', 20)
+            ->assertSee('فیلتر مشتری حقوقی تهران')
+            ->assertSee('فیلتر مشتری حقیقی تهران')
+            ->assertSee('فیلتر مشتری حقوقی شیراز');
+    }
+
+    public function test_customer_archive_filters_open_follow_ups_by_tehran_day_and_without_open_items(): void
+    {
+        $this->seed();
+        $owner = User::factory()->create();
+        $owner->assignRole('owner');
+        $this->actingAs($owner);
+
+        $overdue = Customer::create(['name' => 'CRM فیلتر عقب‌افتاده', 'mobile' => '09121112351']);
+        $today = Customer::create(['name' => 'CRM فیلتر امروز', 'mobile' => '09121112352']);
+        $upcoming = Customer::create(['name' => 'CRM فیلتر آینده', 'mobile' => '09121112353']);
+        $withoutOpen = Customer::create(['name' => 'CRM فیلتر بدون باز', 'mobile' => '09121112354']);
+        $todayStart = now('Asia/Tehran')->startOfDay();
+
+        foreach ([
+            [$overdue, $todayStart->copy()->subDay()->utc(), 'open'],
+            [$today, $todayStart->copy()->addHours(12)->utc(), 'open'],
+            [$upcoming, $todayStart->copy()->addDay()->utc(), 'open'],
+            [$withoutOpen, $todayStart->copy()->addHours(9)->utc(), 'done'],
+        ] as [$customer, $dueAt, $status]) {
+            FollowUp::create([
+                'customer_id' => $customer->id,
+                'user_id' => $owner->id,
+                'title' => 'پیگیری '.$customer->name,
+                'due_at' => $dueAt,
+                'status' => $status,
+            ]);
+        }
+
+        $page = Livewire::actingAs($owner)->test(CustomersPage::class)
+            ->set('search', 'CRM فیلتر')
+            ->call('toggleFilters')
+            ->set('followUpFilter', 'overdue')
+            ->assertSee('CRM فیلتر عقب‌افتاده')
+            ->assertDontSee('CRM فیلتر امروز')
+            ->assertDontSee('CRM فیلتر آینده')
+            ->assertDontSee('CRM فیلتر بدون باز')
+            ->set('followUpFilter', 'today')
+            ->assertSee('CRM فیلتر امروز')
+            ->assertDontSee('CRM فیلتر عقب‌افتاده')
+            ->set('followUpFilter', 'upcoming')
+            ->assertSee('CRM فیلتر آینده')
+            ->assertDontSee('CRM فیلتر امروز')
+            ->set('followUpFilter', 'none')
+            ->assertSee('CRM فیلتر بدون باز')
+            ->assertDontSee('CRM فیلتر عقب‌افتاده')
+            ->assertDontSee('CRM فیلتر آینده');
     }
 }

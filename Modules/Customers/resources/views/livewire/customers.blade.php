@@ -21,17 +21,93 @@
                 <input type="search" wire:model.live.debounce.350ms="search" placeholder="جست‌وجو با نام یا شماره تماس..." maxlength="120" aria-label="جست‌وجوی مشتریان">
             </label>
 
-            @if($canSales)
-                <div class="c360-filters" aria-label="فیلتر سابقه خرید">
-                    <button type="button" wire:click="$set('filter', 'all')" class="{{ $filter === 'all' ? 'is-current' : '' }}">همه</button>
-                    <button type="button" wire:click="$set('filter', 'with_sales')" class="{{ $filter === 'with_sales' ? 'is-current' : '' }}">دارای خرید</button>
-                    <button type="button" wire:click="$set('filter', 'without_sales')" class="{{ $filter === 'without_sales' ? 'is-current' : '' }}">بدون خرید</button>
-                </div>
-            @endif
+            <button
+                type="button"
+                class="customer-directory-filter-toggle {{ $showFilters ? 'is-open' : '' }}"
+                wire:click="toggleFilters"
+                aria-expanded="{{ $showFilters ? 'true' : 'false' }}"
+                aria-controls="customer-archive-filters"
+            >
+                <i data-lucide="sliders-horizontal"></i>
+                فیلترها
+                @if($activeFilterCount > 0)
+                    <span class="customer-filter-count">{{ number_format($activeFilterCount) }}</span>
+                @endif
+            </button>
 
-            <span class="customer-results-count">{{ number_format($customers->total()) }} مشتری</span>
-            <span class="c360-loading" wire:loading wire:target="search,filter">در حال جست‌وجو…</span>
+            <div class="customer-list-summary" aria-live="polite">
+                <strong>{{ number_format($customers->count()) }}</strong>
+                <span>از</span>
+                <strong>{{ number_format($totalCustomers) }}</strong>
+                <span>مشتری</span>
+            </div>
+            <span class="c360-loading" wire:loading wire:target="search,customerTypeFilter,cityFilter,purchaseFilter,followUpFilter">در حال اعمال جست‌وجو و فیلتر…</span>
         </div>
+
+        @if($showFilters)
+            <section id="customer-archive-filters" class="customer-filter-panel" aria-label="فیلترهای مشتریان">
+                <header class="customer-filter-panel-heading">
+                    <div>
+                        <h2>فیلترهای مشتریان</h2>
+                        <p>مشتریان را بر اساس نوع، شهر، خرید و پیگیری تفکیک کنید.</p>
+                    </div>
+                    <div class="customer-filter-panel-actions">
+                        <button type="button" class="customer-filter-reset" wire:click="resetFilters">
+                            <i data-lucide="rotate-ccw"></i>
+                            پاک کردن فیلترها
+                        </button>
+                        <button type="button" class="customer-filter-close" wire:click="toggleFilters" aria-label="بستن فیلترها">
+                            <i data-lucide="x"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="customer-filter-grid">
+                    <label class="customer-filter-field">
+                        نوع مشتری
+                        <select wire:model.live="customerTypeFilter">
+                            <option value="all">همه انواع مشتری</option>
+                            <option value="person">شخص حقیقی</option>
+                            <option value="business">مشتری حقوقی</option>
+                        </select>
+                    </label>
+
+                    <label class="customer-filter-field">
+                        شهر
+                        <select wire:model.live="cityFilter">
+                            <option value="">همه شهرها</option>
+                            @foreach($cities as $city)
+                                <option value="{{ $city }}">{{ $city }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+
+                    @if($canSales)
+                        <label class="customer-filter-field">
+                            سابقه خرید
+                            <select wire:model.live="purchaseFilter">
+                                <option value="all">همه مشتریان</option>
+                                <option value="with_sales">دارای سابقه خرید</option>
+                                <option value="without_sales">بدون سابقه خرید</option>
+                            </select>
+                        </label>
+                    @endif
+
+                    @if($canCrm)
+                        <label class="customer-filter-field">
+                            وضعیت پیگیری
+                            <select wire:model.live="followUpFilter">
+                                <option value="all">همه وضعیت‌ها</option>
+                                <option value="overdue">پیگیری عقب‌افتاده</option>
+                                <option value="today">موعد امروز</option>
+                                <option value="upcoming">پیگیری آینده</option>
+                                <option value="none">بدون پیگیری باز</option>
+                            </select>
+                        </label>
+                    @endif
+                </div>
+            </section>
+        @endif
 
         @if($customers->count())
             <div class="customer-row-list">
@@ -120,14 +196,49 @@
                 @endforeach
             </div>
 
-            <div class="c360-footer">{{ $customers->links() }}</div>
+            @if($hasMore)
+                <footer class="customer-load-more">
+                    <div class="customer-load-more-copy">
+                        <strong>نمایش {{ number_format($customers->count()) }} از {{ number_format($totalCustomers) }} مشتری</strong>
+                        <small>برای مشاهده ادامه آرشیو، ۲۰ مشتری بعدی را بارگذاری کنید.</small>
+                    </div>
+                    <button type="button" wire:click="loadMore" wire:loading.attr="disabled" wire:target="loadMore">
+                        <span wire:loading.remove wire:target="loadMore">
+                            <i data-lucide="plus"></i>
+                            نمایش ۲۰ مشتری بعدی
+                        </span>
+                        <span wire:loading wire:target="loadMore">در حال بارگذاری…</span>
+                    </button>
+                </footer>
+            @elseif($customers->count())
+                <div class="customer-list-end">
+                    <i data-lucide="check-circle-2"></i>
+                    همهٔ {{ number_format($totalCustomers) }} مشتری این فهرست نمایش داده شدند.
+                </div>
+            @endif
         @else
             <div class="c360-empty customer-directory-empty">
                 <i data-lucide="search-x"></i>
-                <h2>{{ $search !== '' ? 'نتیجه‌ای پیدا نشد' : 'هنوز مشتری ثبت نشده' }}</h2>
-                <p>{{ $search !== '' ? 'نام یا شماره دیگری جست‌وجو کنید.' : 'برای شروع، اولین مشتری مجموعه را ثبت کنید.' }}</p>
-                @if($search !== '')
-                    <button class="c360-button c360-button-outline" type="button" wire:click="$set('search', '')">پاک کردن جست‌وجو</button>
+                <h2>
+                    @if($search !== '')
+                        نتیجه‌ای پیدا نشد
+                    @elseif($activeFilterCount > 0)
+                        با فیلترهای انتخاب‌شده مشتری پیدا نشد
+                    @else
+                        هنوز مشتری ثبت نشده
+                    @endif
+                </h2>
+                <p>
+                    @if($search !== '')
+                        نام یا شماره دیگری جست‌وجو کنید یا فیلترها را پاک کنید.
+                    @elseif($activeFilterCount > 0)
+                        ترکیب فیلترها نتیجه‌ای نداشت؛ فیلترها را تغییر دهید یا پاک کنید.
+                    @else
+                        برای شروع، اولین مشتری مجموعه را ثبت کنید.
+                    @endif
+                </p>
+                @if($search !== '' || $activeFilterCount > 0)
+                    <button class="c360-button c360-button-outline" type="button" wire:click="clearDirectory">پاک کردن جست‌وجو و فیلترها</button>
                 @endif
             </div>
         @endif

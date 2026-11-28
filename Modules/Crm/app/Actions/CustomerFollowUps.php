@@ -1,13 +1,13 @@
 <?php
 
-namespace Modules\\Crm\\Actions;
+namespace Modules\Crm\Actions;
 
-use Illuminate\\Support\\Carbon;
-use Illuminate\\Support\\Facades\\Validator;
-use Modules\\Core\\Support\\WorkspaceAccess;
-use Modules\\Crm\\Models\\FollowUp;
-use Modules\\Customers\\Actions\\CustomerDirectory;
-use Morilog\\Jalali\\Jalalian;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Validator;
+use Modules\Core\Support\WorkspaceAccess;
+use Modules\Crm\Models\FollowUp;
+use Modules\Customers\Actions\CustomerDirectory;
+use Morilog\Jalali\Jalalian;
 
 final class CustomerFollowUps
 {

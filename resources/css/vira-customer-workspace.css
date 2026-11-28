@@ -51,22 +51,6 @@
 #jstudio .v4-app .customer-workspace h3 { color: var(--cw-ink); font-size: 14px; font-weight: 800; }
 #jstudio .v4-app .customer-workspace svg { width: 17px; height: 17px; flex: 0 0 auto; }
 #jstudio .v4-app .customer-workspace a { text-decoration: none; }
-#jstudio .v4-app .customer-workspace .vcw-page-intro {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    margin: 2px 0 15px;
-}
-#jstudio .v4-app .customer-workspace .vcw-breadcrumb {
-    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-    color: #9aa1b0; font-size: 10px; margin-bottom: 4px;
-}
-#jstudio .v4-app .customer-workspace .vcw-breadcrumb a { color: #78839a; }
-#jstudio .v4-app .customer-workspace .vcw-breadcrumb strong { color: var(--cw-indigo-dark); font-weight: 700; }
-#jstudio .v4-app .customer-workspace .vcw-page-intro p { color: var(--cw-muted); font-size: 11px; }
-#jstudio .v4-app .customer-workspace .vcw-live-state {
-    display: inline-flex; align-items: center; gap: 7px; color: #798398; font-size: 10px;
-    background: #fff; border: 1px solid var(--cw-line); border-radius: 30px; padding: 5px 10px;
-}
-#jstudio .v4-app .customer-workspace .vcw-live-state i { width: 7px; height: 7px; border-radius: 50%; background: var(--cw-green); }
 #jstudio .v4-app .customer-workspace .vcw-alert {
     border: 1px solid #f1d9d9; border-radius: 11px; background: var(--cw-coral-soft);
     color: #a75e5e; padding: 11px 14px; margin-bottom: 13px; font-size: 11px;
@@ -75,7 +59,7 @@
 #jstudio .v4-app .customer-workspace .vcw-panel,
 #jstudio .v4-app .customer-workspace .vcw-metric {
     background: var(--cw-paper); border: 1px solid var(--cw-line);
-    border-radius: 15px; box-shadow: 0 8px 26px rgba(34, 46, 78, .035);
+    border-radius: 13px; box-shadow: 0 3px 14px rgba(34, 46, 78, .025);
 }
 #jstudio .v4-app .customer-workspace .vcw-identity-card {
     display: flex; align-items: center; justify-content: space-between; gap: 18px;
@@ -99,13 +83,13 @@
     min-height: 37px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
     padding: 7px 12px; border: 1px solid transparent; border-radius: 9px;
     font-size: 10px; font-weight: 700; line-height: 1.5; white-space: nowrap;
-    transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+    transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
 #jstudio .v4-app .customer-workspace .vcw-button svg { width: 15px; height: 15px; }
-#jstudio .v4-app .customer-workspace .vcw-button:hover { transform: translateY(-1px); }
+#jstudio .v4-app .customer-workspace .vcw-button:hover { transform: none; }
 #jstudio .v4-app .customer-workspace .vcw-button-primary {
     color: #fff; background: var(--cw-indigo); border-color: var(--cw-indigo);
-    box-shadow: 0 4px 12px rgba(89, 104, 201, .16);
+    box-shadow: 0 2px 8px rgba(89, 104, 201, .12);
 }
 #jstudio .v4-app .customer-workspace .vcw-button-primary:hover { background: var(--cw-indigo-dark); border-color: var(--cw-indigo-dark); }
 #jstudio .v4-app .customer-workspace .vcw-button-outline { background: #fff; border-color: var(--cw-line); color: #667189; }
@@ -179,7 +163,6 @@
 #jstudio .v4-app .customer-workspace .vcw-section-heading {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px;
 }
-#jstudio .v4-app .customer-workspace .vcw-section-heading p { color: var(--cw-muted); font-size: 10px; margin-top: 2px; }
 #jstudio .v4-app .customer-workspace .vcw-section-heading-spaced { margin-top: 23px; padding-top: 17px; border-top: 1px solid var(--cw-line); }
 #jstudio .v4-app .customer-workspace .vcw-text-button {
     display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -377,7 +360,6 @@
     padding: 16px 19px; border-bottom: 1px solid var(--cw-line);
 }
 #jstudio .v4-app .customer-workspace .vcw-modal-header h2 { font-size: 14px; }
-#jstudio .v4-app .customer-workspace .vcw-modal-header p { color: var(--cw-muted); font-size: 10px; margin-top: 2px; }
 #jstudio .v4-app .customer-workspace .vcw-modal-close {
     display: grid; place-items: center; width: 31px; height: 31px; flex: 0 0 31px;
     border: 0; border-radius: 8px; background: #f2f3f8; color: #7d8698;
@@ -420,8 +402,6 @@
     #jstudio .v4-app .customer-workspace .vcw-header-actions { width: 100%; }
 }
 @media (max-width: 600px) {
-    #jstudio .v4-app .customer-workspace .vcw-page-intro { align-items: flex-start; }
-    #jstudio .v4-app .customer-workspace .vcw-live-state { display: none; }
     #jstudio .v4-app .customer-workspace .vcw-identity-card { padding: 15px; }
     #jstudio .v4-app .customer-workspace .vcw-avatar { width: 55px; height: 55px; flex-basis: 55px; border-radius: 14px; }
     #jstudio .v4-app .customer-workspace h1 { font-size: 18px; }

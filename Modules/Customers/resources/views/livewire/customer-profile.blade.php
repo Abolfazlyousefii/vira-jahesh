@@ -1,12 +1,4 @@
 <div class="customer-workspace" wire:key="customer-workspace-{{ $customer->id }}">
-    <div class="vcw-page-intro">
-        <div>
-            <div class="vcw-breadcrumb"><a href="{{ route('panel.customers') }}">بازرگانی</a><span>/</span><a href="{{ route('panel.customers') }}">مشتریان</a><span>/</span><strong>پرونده مشتری</strong></div>
-            <p>نمای یکپارچه اطلاعات، خریدها و ارتباطات مشتری</p>
-        </div>
-        <span class="vcw-live-state"><i></i> پرونده مشتری</span>
-    </div>
-
     <x-workspace.feedback :notice="$notice" />
     @if($summaryError)
         <div class="vcw-alert" role="status">{{ $summaryError }}</div>
@@ -170,7 +162,7 @@
                 @if($activeTab === 'overview')
                     <div class="vcw-tab-content">
                         <div class="vcw-section-heading">
-                            <div><h2>آخرین فعالیت‌ها</h2><p>خلاصه اتفاقات اخیر این پرونده</p></div>
+                            <div><h2>آخرین فعالیت‌ها</h2></div>
                             @if($canCrm)
                                 <button type="button" class="vcw-text-button" wire:click="setTab('followups')">مشاهده همه <i data-lucide="arrow-left"></i></button>
                             @endif
@@ -205,7 +197,7 @@
 
                         @if($canSales && $purchases)
                             <div class="vcw-section-heading vcw-section-heading-spaced">
-                                <div><h2>خریدها و فاکتورها</h2><p>آخرین فاکتورهای ثبت‌شده برای مشتری</p></div>
+                                <div><h2>خریدها و فاکتورها</h2></div>
                                 <button type="button" class="vcw-text-button" wire:click="setTab('purchases')">مشاهده همه <i data-lucide="arrow-left"></i></button>
                             </div>
                             @if($purchases->count())
@@ -233,7 +225,7 @@
                 @elseif($activeTab === 'followups' && $canCrm && $followUps)
                     <div class="vcw-tab-content">
                         <div class="vcw-section-heading">
-                            <div><h2>پیگیری و ارتباطات</h2><p>کارهای برنامه‌ریزی‌شده و سوابق ارتباط با این مشتری</p></div>
+                            <div><h2>پیگیری و ارتباطات</h2></div>
                             @if($canManageCrm)
                                 <button type="button" class="vcw-button vcw-button-primary" wire:click="openFollowUpModal"><i data-lucide="plus"></i> ثبت پیگیری</button>
                             @endif
@@ -308,7 +300,7 @@
                 @elseif($activeTab === 'purchases' && $canSales && $purchases && $refunds)
                     <div class="vcw-tab-content">
                         <div class="vcw-section-heading">
-                            <div><h2>خریدها و فاکتورها</h2><p>تمام فاکتورهای ثبت‌شده برای این مشتری</p></div>
+                            <div><h2>خریدها و فاکتورها</h2></div>
                             <span class="vcw-badge vcw-badge-indigo">{{ number_format($purchases->total()) }} فاکتور</span>
                         </div>
                         @if($purchases->count())
@@ -358,7 +350,7 @@
                     </div>
                 @elseif($activeTab === 'details')
                     <div class="vcw-tab-content">
-                        <div class="vcw-section-heading"><div><h2>اطلاعات تکمیلی مشتری</h2><p>مشخصات هویتی و یادداشت‌های پرونده</p></div></div>
+                        <div class="vcw-section-heading"><div><h2>اطلاعات تکمیلی مشتری</h2></div></div>
                         <dl class="vcw-details-grid">
                             <div><dt>نام مشتری</dt><dd>{{ $customer->name }}</dd></div>
                             <div><dt>نوع مشتری</dt><dd>{{ $customer->customer_type === 'business' ? 'حقوقی / مجموعه' : 'حقیقی' }}</dd></div>
@@ -459,7 +451,7 @@
         <div class="vcw-modal-backdrop" wire:click.self="closeFollowUpModal" x-on:keydown.escape.window="$wire.closeFollowUpModal()" role="presentation">
             <section class="vcw-modal" role="dialog" aria-modal="true" aria-labelledby="vcw-followup-modal-title" wire:key="followup-modal-{{ $editingFollowUpId ?? 'new' }}">
                 <header class="vcw-modal-header">
-                    <div><h2 id="vcw-followup-modal-title">{{ $editingFollowUpId ? 'ویرایش پیگیری' : 'ثبت پیگیری جدید' }}</h2><p>این پیگیری به پرونده {{ $customer->name }} متصل می‌شود.</p></div>
+                    <div><h2 id="vcw-followup-modal-title">{{ $editingFollowUpId ? 'ویرایش پیگیری' : 'ثبت پیگیری جدید' }}</h2></div>
                     <button type="button" class="vcw-modal-close" wire:click="closeFollowUpModal" aria-label="بستن"><i data-lucide="x"></i></button>
                 </header>
                 <form wire:submit="saveFollowUp">
@@ -497,7 +489,7 @@
         <div class="vcw-modal-backdrop" wire:click.self="closeFollowUpDetailModal" x-on:keydown.escape.window="$wire.closeFollowUpDetailModal()" role="presentation">
             <section class="vcw-modal" role="dialog" aria-modal="true" aria-labelledby="vcw-followup-detail-title">
                 <header class="vcw-modal-header">
-                    <div><h2 id="vcw-followup-detail-title">جزئیات پیگیری</h2><p>پرونده {{ $customer->name }}</p></div>
+                    <div><h2 id="vcw-followup-detail-title">جزئیات پیگیری</h2></div>
                     <button type="button" class="vcw-modal-close" wire:click="closeFollowUpDetailModal" aria-label="بستن"><i data-lucide="x"></i></button>
                 </header>
                 <div class="vcw-modal-body">
@@ -538,7 +530,7 @@
         <div class="vcw-modal-backdrop" wire:click.self="closeCustomerModal" x-on:keydown.escape.window="$wire.closeCustomerModal()" role="presentation">
             <section class="vcw-modal vcw-modal-wide" role="dialog" aria-modal="true" aria-labelledby="vcw-customer-modal-title">
                 <header class="vcw-modal-header">
-                    <div><h2 id="vcw-customer-modal-title">ویرایش اطلاعات مشتری</h2><p>اطلاعات اصلی پرونده را به‌روزرسانی کنید.</p></div>
+                    <div><h2 id="vcw-customer-modal-title">ویرایش اطلاعات مشتری</h2></div>
                     <button type="button" class="vcw-modal-close" wire:click="closeCustomerModal" aria-label="بستن"><i data-lucide="x"></i></button>
                 </header>
                 <form wire:submit="saveCustomer">

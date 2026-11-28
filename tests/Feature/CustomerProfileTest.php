@@ -48,7 +48,10 @@ class CustomerProfileTest extends TestCase
         $f = $this->fixture();
         $this->get('/panel/customers')->assertSee('/panel/customers/'.$f['customer']->id, false);
         $this->get('/panel/customers/'.$f['customer']->id)->assertOk()->assertSee('مشتری پرونده')->assertSee('یادداشت هویت')
-            ->assertSee('210,003')->assertSee('70,001')->assertSee('140,002')->assertSee('پیگیری اختصاصی الف')->assertDontSee('پیگیری اختصاصی ب')->assertDontSee('مشتری دیگر');
+            ->assertSee('210,003')->assertSee('70,001')->assertSee('140,002')->assertSee('پیگیری اختصاصی الف')
+            ->assertDontSee('پیگیری اختصاصی ب')->assertDontSee('مشتری دیگر')
+            ->assertDontSee('ویرا / پرونده مشتری')->assertDontSee('نمای یکپارچه اطلاعات، خریدها و ارتباطات مشتری')
+            ->assertDontSee('خلاصه اتفاقات اخیر این پرونده');
     }
 
     public function test_receipt_preserves_historical_name_price_and_is_limited_to_this_customer(): void

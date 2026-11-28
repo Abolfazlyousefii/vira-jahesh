@@ -6,6 +6,19 @@
 @source '../../Modules/**/*.blade.php';
 @source '../views/**/*.blade.php';
 
+/* One locally bundled Persian typeface across every Vira surface. */
+html,
+body {
+    font-family: Vazir, Tahoma, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
 #jstudio {
     --s-bg: light-dark(#f3f4f9, #111420);
     --s-surface: light-dark(#fff, #1c2030);

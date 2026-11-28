@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Catalog\Models\Product;
+use Modules\Crm\Actions\CustomerFollowUps;
 use Modules\Crm\Models\FollowUp;
 use Modules\Customers\Livewire\CustomerProfilePage;
 use Modules\Customers\Models\Customer;
@@ -124,6 +126,8 @@ class CustomerProfileTest extends TestCase
         $viewer = User::factory()->create();
         $viewer->givePermissionTo(['panel.access', 'customers.view', 'crm.view']);
         $this->actingAs($viewer);
+        Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])->call('openCustomerModal')->assertForbidden();
+        Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])->call('openFollowUpModal')->assertForbidden();
         Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])->call('saveFollowUp')->assertForbidden();
         $page = Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id]);
         $viewer->revokePermissionTo('customers.view');
@@ -172,5 +176,97 @@ class CustomerProfileTest extends TestCase
             DB::table('sales')->insert($batch);
         }
         $this->get('/panel/customers/'.$f['customer']->id)->assertOk()->assertSee('مبلغ جمع کل از سقف محاسبه بیشتر است')->assertSee('خریدها و فاکتورها')->assertDontSee('خرید پس از مرجوعی');
+    }
+
+    public function test_profile_workspace_uses_the_new_layout_and_quick_action_opens_follow_up_modal(): void
+    {
+        $f = $this->fixture();
+
+        Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])
+            ->assertSee('customer-workspace', false)
+            ->assertSee('آخرین فعالیت‌ها')
+            ->call('openFollowUpModal')
+            ->assertSet('showFollowUpModal', true)
+            ->assertSet('activeTab', 'followups');
+    }
+
+    public function test_follow_up_summary_and_filters_split_open_items_by_tehran_day(): void
+    {
+        $now = Carbon::parse('2026-11-28 12:00:00', 'Asia/Tehran');
+        $this->travelTo($now);
+        $f = $this->fixture();
+        $f['followUp']->update(['due_at' => $now->copy()->subDay()->startOfDay()->utc()]);
+
+        $today = FollowUp::create([
+            'customer_id' => $f['customer']->id,
+            'user_id' => $f['owner']->id,
+            'title' => 'پیگیری امروز',
+            'due_at' => $now->copy()->startOfDay()->utc(),
+            'status' => 'open',
+        ]);
+        $upcoming = FollowUp::create([
+            'customer_id' => $f['customer']->id,
+            'user_id' => $f['owner']->id,
+            'title' => 'پیگیری آینده',
+            'due_at' => $now->copy()->addDay()->startOfDay()->utc(),
+            'status' => 'open',
+        ]);
+
+        $action = app(CustomerFollowUps::class);
+        $summary = $action->summary($f['customer']->id);
+
+        $this->assertSame(3, $summary['open']);
+        $this->assertSame(1, $summary['overdue']);
+        $this->assertSame(1, $summary['today']);
+        $this->assertSame(1, $summary['upcoming']);
+        $this->assertSame([$f['followUp']->id], $action->paginate($f['customer']->id, 'overdue')->getCollection()->pluck('id')->all());
+        $this->assertSame([$today->id], $action->paginate($f['customer']->id, 'today')->getCollection()->pluck('id')->all());
+        $this->assertSame([$upcoming->id], $action->paginate($f['customer']->id, 'upcoming')->getCollection()->pluck('id')->all());
+    }
+
+    public function test_follow_up_detail_and_edit_are_scoped_to_the_current_customer(): void
+    {
+        $f = $this->fixture();
+        $page = Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id]);
+
+        $page->call('openFollowUpDetails', $f['followUp']->id)
+            ->assertSet('showFollowUpDetailModal', true)
+            ->assertSet('selectedFollowUpId', $f['followUp']->id)
+            ->call('editFollowUp', $f['followUp']->id)
+            ->assertSet('showFollowUpModal', true)
+            ->assertSet('editingFollowUpId', $f['followUp']->id)
+            ->set('followUpForm.title', 'عنوان اصلاح‌شده')
+            ->call('saveFollowUp')
+            ->assertSet('showFollowUpModal', false);
+
+        $this->assertDatabaseHas('follow_ups', [
+            'id' => $f['followUp']->id,
+            'customer_id' => $f['customer']->id,
+            'title' => 'عنوان اصلاح‌شده',
+        ]);
+
+        Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])
+            ->call('openFollowUpDetails', $f['otherFollowUp']->id)
+            ->assertNotFound();
+    }
+
+    public function test_customer_profile_can_edit_customer_details_in_a_modal(): void
+    {
+        $f = $this->fixture();
+
+        Livewire::test(CustomerProfilePage::class, ['customerId' => $f['customer']->id])
+            ->call('openCustomerModal')
+            ->assertSet('showCustomerModal', true)
+            ->set('customerForm.name', 'نام ویرایش‌شده')
+            ->set('customerForm.city', 'اصفهان')
+            ->call('saveCustomer')
+            ->assertHasNoErrors()
+            ->assertSet('showCustomerModal', false);
+
+        $this->assertDatabaseHas('customers', [
+            'id' => $f['customer']->id,
+            'name' => 'نام ویرایش‌شده',
+            'city' => 'اصفهان',
+        ]);
     }
 }

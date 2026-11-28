@@ -11,10 +11,10 @@ use Modules\Core\Support\WorkspaceAccess;
 use Modules\Crm\Actions\CompleteFollowUp;
 use Modules\Crm\Actions\CustomerFollowUps;
 use Modules\Crm\Actions\SaveFollowUp;
+use Modules\Crm\Models\FollowUp;
 use Modules\Customers\Actions\CustomerDirectory;
 use Modules\Customers\Models\CustomerPhoneNumber;
 use Modules\Sales\Actions\CustomerSalesHistory;
-use Modules\Sales\Actions\CustomerYearlyActivity;
 use Morilog\Jalali\Jalalian;
 
 class CustomerProfilePage extends WorkspacePage
@@ -29,14 +29,34 @@ class CustomerProfilePage extends WorkspacePage
     #[Locked]
     public ?int $selectedSaleId = null;
 
+    #[Locked]
+    public ?int $editingPhoneId = null;
+
+    #[Locked]
+    public ?int $editingFollowUpId = null;
+
+    #[Locked]
+    public ?int $selectedFollowUpId = null;
+
     public string $followUpFilter = 'open';
 
     public string $activeTab = 'overview';
 
-    public int $year = 0;
+    public bool $showFollowUpModal = false;
 
-    #[Locked]
-    public ?int $editingPhoneId = null;
+    public bool $showFollowUpDetailModal = false;
+
+    public bool $showCustomerModal = false;
+
+    public array $customerForm = [
+        'name' => '',
+        'mobile' => '',
+        'customer_type' => 'person',
+        'email' => '',
+        'city' => '',
+        'address' => '',
+        'note' => '',
+    ];
 
     public array $phoneForm = ['type' => 'mobile', 'number' => '', 'label' => ''];
 
@@ -46,28 +66,125 @@ class CustomerProfilePage extends WorkspacePage
     {
         parent::mount();
         $this->customerId = app(CustomerDirectory::class)->find($customerId)->id;
-        $this->year = Jalalian::fromCarbon(now('Asia/Tehran'))->getYear();
-        $this->followUpForm['due_date'] = Jalalian::fromCarbon(now()->timezone('Asia/Tehran'))->format('Y/m/d');
+        $this->followUpForm['due_date'] = Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d');
     }
 
     public function setTab(string $tab): void
     {
         $this->guard();
         abort_unless(in_array($tab, ['overview', 'purchases', 'followups', 'details'], true), 422);
+
         if ($tab === 'purchases') {
             WorkspaceAccess::check('Sales', 'sales.view');
         }
+
         if ($tab === 'followups') {
             WorkspaceAccess::check('Crm', 'crm.view');
         }
+
         $this->activeTab = $tab;
     }
 
-    public function setYear(int $year): void
+    public function openCustomerModal(): void
+    {
+        $this->guard('customers.manage');
+        $customer = app(CustomerDirectory::class)->find($this->customerId);
+        $this->customerForm = $customer->only(array_keys($this->customerForm));
+        $this->resetValidation();
+        $this->showCustomerModal = true;
+    }
+
+    public function closeCustomerModal(): void
     {
         $this->guard();
-        WorkspaceAccess::check('Sales', 'sales.view');
-        $this->year = $year;
+        $this->showCustomerModal = false;
+        $this->resetValidation();
+    }
+
+    public function saveCustomer(): void
+    {
+        $this->guard('customers.manage');
+        $this->customerForm['name'] = is_string($this->customerForm['name'] ?? null) ? trim($this->customerForm['name']) : '';
+        $this->customerForm['mobile'] = WorkspaceAccess::digits(is_string($this->customerForm['mobile'] ?? null) ? $this->customerForm['mobile'] : '');
+        $this->customerForm['email'] = is_string($this->customerForm['email'] ?? null) ? trim($this->customerForm['email']) : '';
+
+        $data = $this->validate([
+            'customerForm.name' => 'required|string|max:120',
+            'customerForm.mobile' => ['required', 'regex:/^09[0-9]{9}$/', Rule::unique('customers', 'mobile')->ignore($this->customerId)],
+            'customerForm.customer_type' => 'required|in:person,business',
+            'customerForm.email' => 'nullable|email|max:190',
+            'customerForm.city' => 'nullable|string|max:100',
+            'customerForm.address' => 'nullable|string|max:1000',
+            'customerForm.note' => 'nullable|string|max:2000',
+        ])['customerForm'];
+
+        $customer = app(CustomerDirectory::class)->find($this->customerId);
+        $customer->fill($data)->save();
+
+        $this->showCustomerModal = false;
+        $this->resetValidation();
+        $this->notice = 'اطلاعات مشتری ذخیره شد.';
+    }
+
+    public function openFollowUpModal(): void
+    {
+        $this->guard();
+        WorkspaceAccess::check('Crm', 'crm.manage');
+
+        $this->editingFollowUpId = null;
+        $this->selectedFollowUpId = null;
+        $this->showFollowUpDetailModal = false;
+        $this->followUpForm = [
+            'title' => '',
+            'due_date' => Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d'),
+            'note' => '',
+        ];
+        $this->activeTab = 'followups';
+        $this->resetValidation();
+        $this->showFollowUpModal = true;
+    }
+
+    public function closeFollowUpModal(): void
+    {
+        $this->guard();
+        $this->showFollowUpModal = false;
+        $this->editingFollowUpId = null;
+        $this->resetValidation();
+    }
+
+    public function openFollowUpDetails(int $id): void
+    {
+        $this->guard();
+        WorkspaceAccess::check('Crm', 'crm.view');
+
+        $followUp = FollowUp::where('customer_id', $this->customerId)->findOrFail($id);
+        $this->selectedFollowUpId = $followUp->id;
+        $this->activeTab = 'followups';
+        $this->showFollowUpDetailModal = true;
+    }
+
+    public function closeFollowUpDetailModal(): void
+    {
+        $this->guard();
+        $this->showFollowUpDetailModal = false;
+        $this->selectedFollowUpId = null;
+    }
+
+    public function editFollowUp(int $id): void
+    {
+        $this->guard();
+        WorkspaceAccess::check('Crm', 'crm.manage');
+
+        $followUp = FollowUp::where('customer_id', $this->customerId)->findOrFail($id);
+        $this->editingFollowUpId = $followUp->id;
+        $this->followUpForm = [
+            'title' => $followUp->title,
+            'due_date' => Jalalian::fromCarbon($followUp->due_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d'),
+            'note' => $followUp->note ?? '',
+        ];
+        $this->showFollowUpDetailModal = false;
+        $this->resetValidation();
+        $this->showFollowUpModal = true;
     }
 
     public function newPhone(): void
@@ -130,17 +247,33 @@ class CustomerProfilePage extends WorkspacePage
     public function saveFollowUp(): void
     {
         $this->guard();
-        WorkspaceAccess::check('Crm', 'crm.view');
+        WorkspaceAccess::check('Crm', 'crm.manage');
+
+        if ($this->editingFollowUpId) {
+            FollowUp::where('customer_id', $this->customerId)->findOrFail($this->editingFollowUpId);
+        }
+
         try {
-            app(SaveFollowUp::class)->handle([...$this->followUpForm, 'customer_id' => $this->customerId]);
+            app(SaveFollowUp::class)->handle(
+                [...$this->followUpForm, 'customer_id' => $this->customerId],
+                $this->editingFollowUpId
+            );
         } catch (ValidationException $exception) {
             $errors = [];
             foreach ($exception->errors() as $key => $messages) {
                 $errors[str_replace('form.', 'followUpForm.', $key)] = $messages;
             }
+
             throw ValidationException::withMessages($errors);
         }
-        $this->followUpForm = ['title' => '', 'due_date' => Jalalian::fromCarbon(now()->timezone('Asia/Tehran'))->format('Y/m/d'), 'note' => ''];
+
+        $this->showFollowUpModal = false;
+        $this->editingFollowUpId = null;
+        $this->followUpForm = [
+            'title' => '',
+            'due_date' => Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d'),
+            'note' => '',
+        ];
         $this->followUpFilter = 'open';
         $this->resetPage('followUpsPage');
         $this->resetValidation();
@@ -150,7 +283,7 @@ class CustomerProfilePage extends WorkspacePage
     public function completeFollowUp(int $id): void
     {
         $this->guard();
-        WorkspaceAccess::check('Crm', 'crm.view');
+        WorkspaceAccess::check('Crm', 'crm.manage');
         app(CompleteFollowUp::class)->handle($id, $this->customerId);
         $this->notice = 'پیگیری انجام شد.';
     }
@@ -159,7 +292,7 @@ class CustomerProfilePage extends WorkspacePage
     {
         $this->guard();
         WorkspaceAccess::check('Crm', 'crm.view');
-        $this->validate(['followUpFilter' => 'required|in:all,open,done']);
+        $this->validate(['followUpFilter' => 'required|in:all,open,done,overdue,today,upcoming']);
         $this->resetPage('followUpsPage');
     }
 
@@ -170,33 +303,79 @@ class CustomerProfilePage extends WorkspacePage
         $modules = app(ModuleAccess::class);
         $canSales = $modules->available('Sales') && auth()->user()->can('sales.view');
         $canCrm = $modules->available('Crm') && auth()->user()->can('crm.view');
+        $canManageCrm = $canCrm && auth()->user()->can('crm.manage');
+        $canManageCustomer = auth()->user()->can('customers.manage');
+
         $summary = null;
         $summaryError = '';
-        $yearly = null;
-        $yearlyError = '';
-        $favoriteProducts = [];
+
         if ($canSales) {
             try {
                 $summary = app(CustomerSalesHistory::class)->summary($customer->id);
             } catch (ValidationException $exception) {
                 $summaryError = $exception->errors()['profileTotals'][0] ?? throw $exception;
             }
-            try {
-                $yearly = app(CustomerYearlyActivity::class)->handle($customer->id, $this->year);
-                $favoriteProducts = app(CustomerYearlyActivity::class)->favoriteProducts($customer->id);
-            } catch (ValidationException $exception) {
-                $yearlyError = $exception->getMessage();
+        }
+
+        $purchases = $canSales ? app(CustomerSalesHistory::class)->purchases($customer->id) : null;
+        $refunds = $canSales ? app(CustomerSalesHistory::class)->refunds($customer->id) : null;
+        $followUpAction = app(CustomerFollowUps::class);
+        $followUpSummary = $canCrm ? $followUpAction->summary($customer->id) : null;
+        $followUpFilter = in_array($this->followUpFilter, ['all', 'open', 'done', 'overdue', 'today', 'upcoming'], true)
+            ? $this->followUpFilter
+            : 'open';
+        $followUps = $canCrm ? $followUpAction->paginate($customer->id, $followUpFilter) : null;
+        $recentFollowUps = $canCrm ? $followUpAction->recent($customer->id, 5) : collect();
+        $selectedFollowUp = $canCrm && $this->showFollowUpDetailModal && $this->selectedFollowUpId
+            ? FollowUp::with('user')->where('customer_id', $customer->id)->findOrFail($this->selectedFollowUpId)
+            : null;
+
+        $activities = collect();
+
+        if ($purchases) {
+            foreach ($purchases->getCollection()->take(3) as $sale) {
+                $activities->push([
+                    'kind' => 'sale',
+                    'title' => 'ثبت فاکتور شماره '.$sale->id,
+                    'meta' => Jalalian::fromCarbon($sale->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d'),
+                    'amount' => $sale->total_toman,
+                    'status' => null,
+                    'occurred_at' => $sale->created_at,
+                ]);
             }
         }
 
+        foreach ($recentFollowUps as $followUp) {
+            $activities->push([
+                'kind' => 'followup',
+                'title' => $followUp->title,
+                'meta' => 'پیگیری · موعد '.Jalalian::fromCarbon($followUp->due_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d'),
+                'amount' => null,
+                'status' => $followUp->status,
+                'occurred_at' => $followUp->updated_at,
+            ]);
+        }
+
+        $activities = $activities->sortByDesc('occurred_at')->take(5)->values();
+
         return view('customers::livewire.customer-profile', [
-            'customer' => $customer, 'canSales' => $canSales, 'canCrm' => $canCrm, 'summary' => $summary, 'summaryError' => $summaryError,
-            'yearly' => $yearly, 'yearlyError' => $yearlyError, 'favoriteProducts' => $favoriteProducts,
-            'purchases' => $canSales ? app(CustomerSalesHistory::class)->purchases($customer->id) : null,
-            'refunds' => $canSales ? app(CustomerSalesHistory::class)->refunds($customer->id) : null,
-            'selectedSale' => $canSales && $this->selectedSaleId ? app(CustomerSalesHistory::class)->receipt($customer->id, $this->selectedSaleId) : null,
-            'followUpSummary' => $canCrm ? app(CustomerFollowUps::class)->summary($customer->id) : null,
-            'followUps' => $canCrm ? app(CustomerFollowUps::class)->paginate($customer->id, in_array($this->followUpFilter, ['all', 'open', 'done'], true) ? $this->followUpFilter : 'open') : null,
+            'customer' => $customer,
+            'canSales' => $canSales,
+            'canCrm' => $canCrm,
+            'canManageCrm' => $canManageCrm,
+            'canManageCustomer' => $canManageCustomer,
+            'summary' => $summary,
+            'summaryError' => $summaryError,
+            'purchases' => $purchases,
+            'refunds' => $refunds,
+            'selectedSale' => $canSales && $this->selectedSaleId
+                ? app(CustomerSalesHistory::class)->receipt($customer->id, $this->selectedSaleId)
+                : null,
+            'followUpSummary' => $followUpSummary,
+            'followUps' => $followUps,
+            'recentFollowUps' => $recentFollowUps,
+            'selectedFollowUp' => $selectedFollowUp,
+            'activities' => $activities,
         ])->layoutData(['title' => 'پروندهٔ مشتری']);
     }
 }

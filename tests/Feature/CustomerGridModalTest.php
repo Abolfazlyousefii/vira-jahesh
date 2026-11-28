@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Catalog\Models\Product;
@@ -226,7 +227,11 @@ class CustomerGridModalTest extends TestCase
             ->assertSee('آزمون دسته‌ای 001')
             ->assertSee('آزمون دسته‌ای 020')
             ->assertDontSee('آزمون دسته‌ای 021')
-            ->assertSee('نمایش ۲۰ مشتری بعدی')
+            ->assertSee('customer-infinite-scroll', false)
+            ->assertSee('customer-infinite-sentinel', false)
+            ->assertSee('customer-skeleton-row', false)
+            ->assertSee('customerInfiniteScroll($wire)', false)
+            ->assertDontSee('نمایش ۲۰ مشتری بعدی')
             ->assertDontSee('aria-label="Pagination Navigation"', false)
             ->assertDontSee('c360-footer', false);
 
@@ -234,6 +239,7 @@ class CustomerGridModalTest extends TestCase
             ->assertSet('perPage', 40)
             ->assertSee('آزمون دسته‌ای 021')
             ->assertSee('آزمون دسته‌ای 025')
+            ->assertSee('customer-list-end', false)
             ->assertDontSee('نمایش ۲۰ مشتری بعدی');
 
         $page->set('search', 'آزمون دسته‌ای 025')
@@ -242,68 +248,95 @@ class CustomerGridModalTest extends TestCase
             ->assertDontSee('آزمون دسته‌ای 024');
     }
 
-    public function test_customer_archive_filters_by_type_city_and_purchase_and_resets_loaded_rows(): void
+    public function test_customer_archive_filters_by_province_and_jalali_purchase_date_range(): void
     {
         $this->seed();
         $owner = User::factory()->create();
         $owner->assignRole('owner');
         $this->actingAs($owner);
 
-        $businessTehran = Customer::create([
-            'name' => 'فیلتر مشتری حقوقی تهران',
+        $insideTehran = Customer::create([
+            'name' => 'خرید داخل بازه تهران',
             'mobile' => '09121112341',
-            'customer_type' => 'business',
+            'province' => 'تهران',
             'city' => 'تهران',
         ]);
-        Customer::create([
-            'name' => 'فیلتر مشتری حقیقی تهران',
+        $outsideTehran = Customer::create([
+            'name' => 'خرید خارج بازه تهران',
             'mobile' => '09121112342',
-            'customer_type' => 'person',
-            'city' => 'تهران',
+            'province' => 'تهران',
+            'city' => 'کرج',
         ]);
-        Customer::create([
-            'name' => 'فیلتر مشتری حقوقی شیراز',
+        $insideFars = Customer::create([
+            'name' => 'خرید داخل بازه فارس',
             'mobile' => '09121112343',
-            'customer_type' => 'business',
+            'province' => 'فارس',
             'city' => 'شیراز',
         ]);
 
-        $product = Product::create(['name' => 'کالای فیلتر', 'sku' => 'FILTER-CUSTOMER', 'price_toman' => 1000, 'is_active' => true]);
-        $warehouse = Warehouse::create(['name' => 'انبار فیلتر']);
-        app(StockLedger::class)->adjust($warehouse->id, $product->id, 10, 'موجودی اولیه');
-        app(RecordSale::class)->handle(
-            (string) Str::uuid(),
-            $warehouse->id,
-            $businessTehran->id,
-            [['product_id' => $product->id, 'quantity' => 1]],
-            'direct'
-        );
+        $product = Product::create(['name' => 'کالای بازه خرید', 'sku' => 'CUSTOMER-RANGE', 'price_toman' => 1000, 'is_active' => true]);
+        $warehouse = Warehouse::create(['name' => 'انبار بازه خرید']);
+        app(StockLedger::class)->adjust($warehouse->id, $product->id, 20, 'موجودی اولیه');
+
+        $this->travelTo(Carbon::parse('2026-11-10 12:00:00', 'Asia/Tehran'));
+        app(RecordSale::class)->handle((string) Str::uuid(), $warehouse->id, $insideTehran->id, [['product_id' => $product->id, 'quantity' => 1]], 'direct');
+
+        $this->travelTo(Carbon::parse('2026-10-10 12:00:00', 'Asia/Tehran'));
+        app(RecordSale::class)->handle((string) Str::uuid(), $warehouse->id, $outsideTehran->id, [['product_id' => $product->id, 'quantity' => 1]], 'direct');
+
+        $this->travelTo(Carbon::parse('2026-11-11 12:00:00', 'Asia/Tehran'));
+        app(RecordSale::class)->handle((string) Str::uuid(), $warehouse->id, $insideFars->id, [['product_id' => $product->id, 'quantity' => 1]], 'direct');
+
+        $from = Jalalian::fromCarbon(Carbon::parse('2026-11-01 00:00:00', 'Asia/Tehran'))->format('Y/m/d');
+        $to = Jalalian::fromCarbon(Carbon::parse('2026-11-12 00:00:00', 'Asia/Tehran'))->format('Y/m/d');
 
         $page = Livewire::actingAs($owner)->test(CustomersPage::class)
-            ->set('search', 'فیلتر مشتری')
-            ->call('loadMore')
-            ->assertSet('perPage', 40)
-            ->call('toggleFilters')
-            ->assertSet('showFilters', true)
-            ->assertSee('نوع مشتری')
-            ->assertSee('شهر')
-            ->assertSee('سابقه خرید')
-            ->set('customerTypeFilter', 'business')
-            ->set('cityFilter', 'تهران')
-            ->set('purchaseFilter', 'with_sales')
-            ->assertSet('perPage', 20)
-            ->assertSee('فیلتر مشتری حقوقی تهران')
-            ->assertDontSee('فیلتر مشتری حقیقی تهران')
-            ->assertDontSee('فیلتر مشتری حقوقی شیراز');
+            ->assertSee('استان')
+            ->assertSee('بازه تاریخ خرید')
+            ->assertSee('وضعیت پیگیری')
+            ->assertSee('سیستان و بلوچستان')
+            ->assertDontSee('نوع مشتری')
+            ->assertDontSee('شهر</label>')
+            ->set('provinceFilter', 'تهران')
+            ->assertSee('خرید داخل بازه تهران')
+            ->assertSee('خرید خارج بازه تهران')
+            ->assertDontSee('خرید داخل بازه فارس')
+            ->set('purchaseFrom', $from)
+            ->set('purchaseTo', $to)
+            ->assertSet('purchaseFilter', 'with_sales')
+            ->assertSee('خرید داخل بازه تهران')
+            ->assertDontSee('خرید خارج بازه تهران')
+            ->assertDontSee('خرید داخل بازه فارس');
+
+        $page->set('provinceFilter', '')
+            ->assertSee('خرید داخل بازه فارس')
+            ->assertDontSee('خرید خارج بازه تهران');
 
         $page->call('resetFilters')
-            ->assertSet('customerTypeFilter', 'all')
-            ->assertSet('cityFilter', '')
+            ->assertSet('provinceFilter', '')
+            ->assertSet('purchaseFrom', '')
+            ->assertSet('purchaseTo', '')
             ->assertSet('purchaseFilter', 'all')
             ->assertSet('perPage', 20)
-            ->assertSee('فیلتر مشتری حقوقی تهران')
-            ->assertSee('فیلتر مشتری حقیقی تهران')
-            ->assertSee('فیلتر مشتری حقوقی شیراز');
+            ->assertSee('خرید خارج بازه تهران');
+    }
+
+    public function test_customer_archive_validates_province_and_rejects_reversed_jalali_purchase_range(): void
+    {
+        $this->seed();
+        $owner = User::factory()->create();
+        $owner->assignRole('owner');
+
+        $from = Jalalian::fromCarbon(Carbon::parse('2026-11-01 00:00:00', 'Asia/Tehran'))->format('Y/m/d');
+        $to = Jalalian::fromCarbon(Carbon::parse('2026-11-12 00:00:00', 'Asia/Tehran'))->format('Y/m/d');
+
+        Livewire::actingAs($owner)->test(CustomersPage::class)
+            ->set('provinceFilter', 'استان نامعتبر')
+            ->assertHasErrors('provinceFilter')
+            ->set('provinceFilter', '')
+            ->set('purchaseFrom', $to)
+            ->set('purchaseTo', $from)
+            ->assertHasErrors('purchaseTo');
     }
 
     public function test_customer_archive_filters_open_follow_ups_by_tehran_day_and_without_open_items(): void
@@ -336,7 +369,6 @@ class CustomerGridModalTest extends TestCase
 
         $page = Livewire::actingAs($owner)->test(CustomersPage::class)
             ->set('search', 'CRM فیلتر')
-            ->call('toggleFilters')
             ->set('followUpFilter', 'overdue')
             ->assertSee('CRM فیلتر عقب‌افتاده')
             ->assertDontSee('CRM فیلتر امروز')

@@ -344,6 +344,7 @@
                             <div><dt>نوع مشتری</dt><dd>{{ $customer->customer_type === 'business' ? 'حقوقی / مجموعه' : 'حقیقی' }}</dd></div>
                             <div><dt>شماره موبایل اصلی</dt><dd><bdi>{{ $customer->mobile }}</bdi></dd></div>
                             <div><dt>ایمیل</dt><dd><bdi>{{ $customer->email ?: 'ثبت نشده' }}</bdi></dd></div>
+                            <div><dt>استان</dt><dd>{{ $customer->province ?: 'ثبت نشده' }}</dd></div>
                             <div><dt>شهر</dt><dd>{{ $customer->city ?: 'ثبت نشده' }}</dd></div>
                             <div><dt>نشانی</dt><dd>{{ $customer->address ?: 'ثبت نشده' }}</dd></div>
                             <div class="vcw-detail-wide"><dt>یادداشت داخلی</dt><dd>{{ $customer->note ?: 'یادداشتی ثبت نشده است.' }}</dd></div>
@@ -538,6 +539,15 @@
                         <label class="vcw-field">ایمیل
                             <input type="email" wire:model="customerForm.email" maxlength="190" dir="ltr">
                             @error('customerForm.email')<small class="vcw-error">{{ $message }}</small>@enderror
+                        </label>
+                        <label class="vcw-field">استان
+                            <select wire:model="customerForm.province">
+                                <option value="">انتخاب استان</option>
+                                @foreach($provinces as $province)
+                                    <option value="{{ $province }}">{{ $province }}</option>
+                                @endforeach
+                            </select>
+                            @error('customerForm.province')<small class="vcw-error">{{ $message }}</small>@enderror
                         </label>
                         <label class="vcw-field">شهر
                             <input type="text" wire:model="customerForm.city" maxlength="100">

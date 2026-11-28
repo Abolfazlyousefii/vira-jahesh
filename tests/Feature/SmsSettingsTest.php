@@ -23,8 +23,8 @@ class SmsSettingsTest extends TestCase
         Livewire::actingAs($owner)->test(SmsSettingsPage::class)
             ->set('provider', 'melipayamak')
             ->set('isEnabled', true)
-            ->set('username', 'vira-api-user')
-            ->set('apiPassword', 'sensitive-test-secret')
+            ->set('credentialsForm.username', 'vira-api-user')
+            ->set('credentialsForm.password', 'sensitive-test-secret')
             ->set('patternCode', '123456')
             ->call('save')
             ->assertHasNoErrors();

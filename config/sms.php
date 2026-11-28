@@ -18,6 +18,18 @@ return [
             'label' => 'ملی پیامک',
             'driver' => MeliPayamakDriver::class,
             'required_credentials' => ['username', 'password'],
+            'credential_fields' => [
+                'username' => [
+                    'label' => 'نام کاربری سامانه',
+                    'type' => 'text',
+                    'secret' => false,
+                ],
+                'password' => [
+                    'label' => 'رمز وب‌سرویس یا کلید API',
+                    'type' => 'password',
+                    'secret' => true,
+                ],
+            ],
         ],
     ],
 

@@ -19,11 +19,11 @@ class SmsSettingsPage extends WorkspacePage
 
     public bool $isEnabled = false;
 
-    public string $username = '';
-
-    public string $apiPassword = '';
-
     public string $patternCode = '';
+
+    public array $credentialsForm = [];
+
+    public array $savedCredentialFlags = [];
 
     public string $testPhone = '';
 
@@ -36,25 +36,35 @@ class SmsSettingsPage extends WorkspacePage
     public function updatedProvider(): void
     {
         $this->guard();
-        $settings = SmsSetting::find(1);
-        $credentials = data_get($settings?->credentials ?? [], $this->provider, []);
-        $this->username = (string) ($credentials['username'] ?? '');
-        $this->apiPassword = '';
+        $this->loadProviderCredentials();
     }
 
     private function loadProviderSettings(): void
     {
         $settings = SmsSetting::find(1);
-        if (! $settings) {
-            return;
+        if ($settings) {
+            $this->provider = $settings->provider;
+            $this->isEnabled = $settings->is_enabled;
+            $this->patternCode = $settings->pattern_code ?? '';
         }
 
-        $this->provider = $settings->provider;
-        $this->isEnabled = $settings->is_enabled;
-        $this->patternCode = $settings->pattern_code ?? '';
-        $credentials = data_get($settings->credentials ?? [], $this->provider, []);
-        $this->username = (string) ($credentials['username'] ?? '');
-        $this->apiPassword = '';
+        $this->loadProviderCredentials();
+    }
+
+    private function loadProviderCredentials(): void
+    {
+        $settings = SmsSetting::find(1);
+        $stored = data_get($settings?->credentials ?? [], $this->provider, []);
+        $fields = app(SmsGatewayManager::class)->providers()[$this->provider]['credential_fields'] ?? [];
+
+        $this->credentialsForm = [];
+        $this->savedCredentialFlags = [];
+
+        foreach ($fields as $key => $field) {
+            $isSecret = (bool) ($field['secret'] ?? false);
+            $this->credentialsForm[$key] = $isSecret ? '' : (string) ($stored[$key] ?? '');
+            $this->savedCredentialFlags[$key] = filled($stored[$key] ?? null);
+        }
     }
 
     public function save(): void
@@ -63,13 +73,19 @@ class SmsSettingsPage extends WorkspacePage
         $this->patternCode = WorkspaceAccess::digits($this->patternCode);
 
         $providers = app(SmsGatewayManager::class)->providers();
-        $data = $this->validate([
+        $providerFields = $providers[$this->provider]['credential_fields'] ?? [];
+        $rules = [
             'provider' => ['required', Rule::in(array_keys($providers))],
             'isEnabled' => ['required', 'boolean'],
-            'username' => ['nullable', 'string', 'max:190'],
-            'apiPassword' => ['nullable', 'string', 'max:255'],
             'patternCode' => ['nullable', 'regex:/^[0-9]{1,20}$/'],
-        ], [
+            'credentialsForm' => ['array'],
+        ];
+
+        foreach ($providerFields as $key => $field) {
+            $rules['credentialsForm.'.$key] = ['nullable', 'string', 'max:255'];
+        }
+
+        $data = $this->validate($rules, [
             'provider.in' => 'سامانه پیامکی انتخاب‌شده معتبر نیست.',
             'patternCode.regex' => 'شناسه پترن باید فقط شامل عدد باشد.',
         ]);
@@ -78,30 +94,31 @@ class SmsSettingsPage extends WorkspacePage
         $credentials = $existing?->credentials ?? [];
         $providerCredentials = data_get($credentials, $data['provider'], []);
 
-        if (filled($data['username'])) {
-            $providerCredentials['username'] = trim($data['username']);
-        }
-
-        if ($data['apiPassword'] !== '') {
-            $providerCredentials['password'] = $data['apiPassword'];
-        }
-
-        if ($data['isEnabled']) {
-            if (blank($providerCredentials['username'] ?? null)) {
-                $this->addError('username', 'نام کاربری سامانه پیامکی را وارد کنید.');
+        foreach ($providerFields as $key => $field) {
+            $value = trim((string) ($data['credentialsForm'][$key] ?? ''));
+            if ($value !== '') {
+                $providerCredentials[$key] = ($field['secret'] ?? false) ? $value : $value;
             }
+        }
 
-            if (blank($providerCredentials['password'] ?? null)) {
-                $this->addError('apiPassword', 'رمز وب‌سرویس یا کلید API را وارد کنید.');
+        $hasErrors = false;
+        if ($data['isEnabled']) {
+            foreach ($providers[$data['provider']]['required_credentials'] ?? [] as $key) {
+                if (blank($providerCredentials[$key] ?? null)) {
+                    $label = $providerFields[$key]['label'] ?? $key;
+                    $this->addError('credentialsForm.'.$key, $label.' را وارد کنید.');
+                    $hasErrors = true;
+                }
             }
 
             if (blank($data['patternCode'])) {
                 $this->addError('patternCode', 'شناسه پترن تأییدشده را وارد کنید.');
+                $hasErrors = true;
             }
+        }
 
-            if ($this->getErrorBag()->isNotEmpty()) {
-                return;
-            }
+        if ($hasErrors) {
+            return;
         }
 
         $credentials[$data['provider']] = $providerCredentials;
@@ -116,7 +133,7 @@ class SmsSettingsPage extends WorkspacePage
             ]
         );
 
-        $this->apiPassword = '';
+        $this->loadProviderCredentials();
         $this->notice = 'تنظیمات سامانه پیامکی ذخیره شد.';
     }
 
@@ -154,11 +171,11 @@ class SmsSettingsPage extends WorkspacePage
     public function render()
     {
         $this->guard();
-        $settings = SmsSetting::find(1);
+        $providers = app(SmsGatewayManager::class)->providers();
 
         return view('core::livewire.sms-settings', [
-            'providers' => app(SmsGatewayManager::class)->providers(),
-            'credentialsSaved' => filled(data_get($settings?->credentials ?? [], $this->provider.'.password')),
+            'providers' => $providers,
+            'credentialFields' => $providers[$this->provider]['credential_fields'] ?? [],
         ])->layoutData(['title' => 'تنظیمات پیامکی']);
     }
 }

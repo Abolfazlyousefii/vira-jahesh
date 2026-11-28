@@ -27,16 +27,21 @@
                 </label>
             </x-workspace.field>
 
-            <x-workspace.field label="نام کاربری سامانه" name="username">
-                <input wire:model="username" maxlength="190" autocomplete="off" dir="ltr">
-            </x-workspace.field>
-
-            <x-workspace.field label="رمز وب‌سرویس یا کلید API" name="apiPassword">
-                <input type="password" wire:model="apiPassword" maxlength="255" autocomplete="new-password" dir="ltr" placeholder="برای حفظ رمز ذخیره‌شده خالی بگذارید">
-                @if($credentialsSaved)
-                    <small class="s-muted">اطلاعات محرمانه قبلی ذخیره شده است و نمایش داده نمی‌شود.</small>
-                @endif
-            </x-workspace.field>
+            @foreach($credentialFields as $key => $field)
+                <x-workspace.field :label="$field['label']" :name="'credentialsForm.'.$key">
+                    <input
+                        type="{{ $field['type'] ?? 'text' }}"
+                        wire:model="credentialsForm.{{ $key }}"
+                        maxlength="255"
+                        autocomplete="{{ ($field['secret'] ?? false) ? 'new-password' : 'off' }}"
+                        dir="ltr"
+                        placeholder="{{ ($field['secret'] ?? false) && ($savedCredentialFlags[$key] ?? false) ? 'برای حفظ مقدار ذخیره‌شده خالی بگذارید' : '' }}"
+                    >
+                    @if(($field['secret'] ?? false) && ($savedCredentialFlags[$key] ?? false))
+                        <small class="s-muted">اطلاعات محرمانه قبلی ذخیره شده است و نمایش داده نمی‌شود.</small>
+                    @endif
+                </x-workspace.field>
+            @endforeach
 
             <x-workspace.field label="شناسه پترن تأییدشده (bodyId)" name="patternCode">
                 <input wire:model="patternCode" maxlength="20" inputmode="numeric" dir="ltr" placeholder="مثلاً ۱۲۳۴۵">

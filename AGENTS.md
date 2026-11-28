@@ -11,7 +11,7 @@
 - Keep a calm, accessible, low-density V4 dashboard with three primary metrics, a true sales chart, due follow-ups, and recent invoices. More information belongs behind progressive disclosure, never fabricated demo data. See docs/panel-v4.md.
 
 ## Module ownership
-- `Core`: identity, authorization and workspace.
+- `Core`: identity, authorization, workspace, staff phone login and pluggable SMS OTP gateway.
 - `Customers`: shared customer identity plus profile UI composed through optional Sales/Crm actions; identity and installation availability must not depend on CRM. See docs/customer-profiles.md.
 - `Crm`: optional relationship follow-ups, notes and calls.
 - `Catalog`: product identity, variants and pricing.
@@ -32,13 +32,15 @@
 - ERP routes require authentication, `panel.access`, Core/module availability and the relevant permission. Website-admin routes require authentication, `website.access`, WebsiteAdmin availability and the relevant management permission. The shared /workspace entry and navigation must expose only authorized destinations.
 - Livewire mutation actions must also authorize; hiding a button does not enforce permission.
 - No default passwords, public staff registration, production secrets or customer data in commits.
+- Staff authentication supports canonical unique mobile + password and optional SMS OTP. Preserve legacy email login; when a synthetic 09...@vira.local alias changes, update it with the phone so the former number cannot keep authenticating.
+- SMS provider credentials must remain encrypted at rest and never enter logs, HTML, Livewire state after save, or commits. OTP values are stored only as hashes, expire, are single-use, have an attempt ceiling and per-phone/IP rate limits. Add providers through SmsGateway adapters and config/sms.php; do not couple authentication to one vendor. See docs/staff-authentication-and-sms.fa.md.
 - Monetary amounts must use explicit units and exact arithmetic. No float storage for money.
 - Slow optional side effects belong in queued, retry-safe jobs dispatched after database commit.
 - Dates are stored in UTC; display in Asia/Tehran with Jalali formatting.
 - Do not suppress critical stock or payment errors to make a page appear successful.
 
 ## Verification
-- `composer check` runs Pint and the PHPUnit suite. `npm run test:ui` tests chart presentation logic.
+- `composer check` runs Pint and the PHPUnit suite. `npm run test:ui` tests chart presentation logic. SMS/auth tests must use HTTP fakes; never send a real SMS in automated tests.
 - `npm run build` must pass after asset changes.
 - Feature tests use an isolated in-memory SQLite database, never the local working database.
 - Test a new behavior before implementing it; include authorization and disabled-module coverage.

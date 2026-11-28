@@ -39,8 +39,8 @@ class StaffManagementTest extends TestCase
     public function test_owner_can_create_cashier_with_explicit_password_and_limited_permissions(): void
     {
         $this->owner();
-        Livewire::test(StaffPage::class)->call('create')->set('form.name', 'صندوقدار')->set('form.email', 'cashier@example.test')->set('password', 'Secure-cashier-test-123!')->set('password_confirmation', 'Secure-cashier-test-123!')->call('applyPreset', 'cashier')->call('save')->assertHasNoErrors();
-        $cashier = User::where('email', 'cashier@example.test')->firstOrFail();
+        Livewire::test(StaffPage::class)->call('create')->set('form.name', 'صندوقدار')->set('form.phone', '09120000001')->set('password', 'Secure-cashier-test-123!')->set('password_confirmation', 'Secure-cashier-test-123!')->call('applyPreset', 'cashier')->call('save')->assertHasNoErrors();
+        $cashier = User::where('phone', '09120000001')->firstOrFail();
         $this->assertTrue(Hash::check('Secure-cashier-test-123!', $cashier->password));
         $this->assertTrue($cashier->can('pos.manage'));
         $this->assertTrue($cashier->can('pos.view'));
@@ -53,7 +53,7 @@ class StaffManagementTest extends TestCase
     public function test_missing_or_weak_password_does_not_create_an_account(): void
     {
         $this->owner();
-        Livewire::test(StaffPage::class)->call('create')->set('form.name', 'کاربر')->set('form.email', 'operator@example.test')->call('save')->assertHasErrors('password')->set('password', 'short')->set('password_confirmation', 'short')->call('save')->assertHasErrors('password');
+        Livewire::test(StaffPage::class)->call('create')->set('form.name', 'کاربر')->set('form.phone', '09120000002')->call('save')->assertHasErrors('password')->set('password', 'short')->set('password_confirmation', 'short')->call('save')->assertHasErrors('password');
         $this->assertDatabaseCount('users', 1);
     }
 
@@ -133,14 +133,14 @@ class StaffManagementTest extends TestCase
         Livewire::test(StaffPage::class)
             ->call('create')
             ->set('form.name', 'مدیر سایت')
-            ->set('form.email', 'site-manager@example.test')
+            ->set('form.phone', '09120000003')
             ->set('password', 'Secure-site-manager-123!')
             ->set('password_confirmation', 'Secure-site-manager-123!')
             ->set('form.access.website', 'manage')
             ->call('save')
             ->assertHasNoErrors();
 
-        $manager = User::where('email', 'site-manager@example.test')->firstOrFail();
+        $manager = User::where('phone', '09120000003')->firstOrFail();
         $this->assertTrue($manager->hasRole('website_operator'));
         $this->assertFalse($manager->hasRole('operator'));
         $this->assertTrue($manager->can('website.access'));
@@ -160,7 +160,7 @@ class StaffManagementTest extends TestCase
         Livewire::test(StaffPage::class)
             ->call('create')
             ->set('form.name', 'مدیر فروشگاه')
-            ->set('form.email', 'dual-manager@example.test')
+            ->set('form.phone', '09120000004')
             ->set('password', 'Secure-dual-manager-123!')
             ->set('password_confirmation', 'Secure-dual-manager-123!')
             ->set('form.access.website', 'manage')
@@ -168,7 +168,7 @@ class StaffManagementTest extends TestCase
             ->call('save')
             ->assertHasNoErrors();
 
-        $manager = User::where('email', 'dual-manager@example.test')->firstOrFail();
+        $manager = User::where('phone', '09120000004')->firstOrFail();
         $this->assertTrue($manager->hasRole('website_operator'));
         $this->assertTrue($manager->hasRole('operator'));
         $this->assertTrue($manager->can('website.access'));

@@ -79,6 +79,7 @@ class OrganizationChartTest extends TestCase
 
         $employee = Employee::create([
             'name' => 'حسین کریمی',
+            'phone' => '09120000005',
             'position_title' => 'فروشنده',
             'is_active' => true,
         ]);
@@ -86,7 +87,7 @@ class OrganizationChartTest extends TestCase
         Livewire::test(StaffPage::class)
             ->call('openEmployee', $employee->id)
             ->call('createAccountForEmployee', $employee->id)
-            ->set('form.email', 'hossein@example.test')
+            ->set('form.phone', '09120000005')
             ->set('password', 'Secure-hossein-123!')
             ->set('password_confirmation', 'Secure-hossein-123!')
             ->set('form.access.customers', 'view')
@@ -95,7 +96,8 @@ class OrganizationChartTest extends TestCase
 
         $employee->refresh();
         $this->assertNotNull($employee->user_id);
-        $this->assertSame('hossein@example.test', $employee->user->email);
+        $this->assertSame('09120000005', $employee->user->phone);
+        $this->assertSame('09120000005@vira.local', $employee->user->email);
         $this->assertTrue($employee->user->can('customers.view'));
         $this->assertFalse($employee->user->can('customers.manage'));
     }

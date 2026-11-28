@@ -365,26 +365,41 @@ class CustomersPage extends WorkspacePage
 
     private function validatePurchaseRange(): void
     {
-        $this->validate([
-            'purchaseFrom' => ['nullable', 'regex:/^1[34][0-9]{2}\\/(?:0[1-9]|1[0-2])\\/(?:0[1-9]|[12][0-9]|3[01])$/'],
-            'purchaseTo' => ['nullable', 'regex:/^1[34][0-9]{2}\\/(?:0[1-9]|1[0-2])\\/(?:0[1-9]|[12][0-9]|3[01])$/'],
-        ]);
+        $dateRule = ['regex:/^1[34][0-9]{2}\\/(?:0[1-9]|1[0-2])\\/(?:0[1-9]|[12][0-9]|3[01])$/'];
+        $rules = [];
 
-        $from = $this->purchaseFrom !== '' ? $this->parseJalaliDate($this->purchaseFrom) : null;
-        $to = $this->purchaseTo !== '' ? $this->parseJalaliDate($this->purchaseTo) : null;
+        if ($this->purchaseFrom !== '') {
+            $rules['purchaseFrom'] = $dateRule;
+        }
+
+        if ($this->purchaseTo !== '') {
+            $rules['purchaseTo'] = $dateRule;
+        }
+
+        if ($rules !== []) {
+            $this->validate($rules);
+        }
+
+        $from = $this->purchaseFrom !== '' ? $this->parseJalaliDate($this->purchaseFrom, 'purchaseFrom') : null;
+        $to = $this->purchaseTo !== '' ? $this->parseJalaliDate($this->purchaseTo, 'purchaseTo') : null;
 
         if ($from && $to && $from->gt($to)) {
             throw ValidationException::withMessages(['purchaseTo' => 'تاریخ پایان باید بعد از تاریخ شروع باشد.']);
         }
     }
 
-    private function parseJalaliDate(string $date): Carbon
+    private function parseJalaliDate(string $date, string $field): Carbon
     {
         $date = WorkspaceAccess::digits($date);
-        $jalali = Jalalian::fromFormat('Y/m/d', $date);
 
-        if ($jalali->format('Y/m/d') !== $date) {
-            throw ValidationException::withMessages(['purchaseFrom' => 'تاریخ شمسی معتبر وارد کنید.']);
+        try {
+            $jalali = Jalalian::fromFormat('Y/m/d', $date);
+
+            if ($jalali->format('Y/m/d') !== $date) {
+                throw new \\InvalidArgumentException;
+            }
+        } catch (\\Throwable) {
+            throw ValidationException::withMessages([$field => 'تاریخ شمسی معتبر وارد کنید.']);
         }
 
         return Carbon::createFromFormat('!Y-m-d', $jalali->toCarbon()->format('Y-m-d'), 'Asia/Tehran');
@@ -438,8 +453,8 @@ class CustomersPage extends WorkspacePage
             }
 
             if ($this->purchaseFrom !== '' || $this->purchaseTo !== '') {
-                $from = $this->purchaseFrom !== '' ? $this->parseJalaliDate($this->purchaseFrom)->copy()->utc() : null;
-                $to = $this->purchaseTo !== '' ? $this->parseJalaliDate($this->purchaseTo)->addDay()->utc() : null;
+                $from = $this->purchaseFrom !== '' ? $this->parseJalaliDate($this->purchaseFrom, 'purchaseFrom')->copy()->utc() : null;
+                $to = $this->purchaseTo !== '' ? $this->parseJalaliDate($this->purchaseTo, 'purchaseTo')->addDay()->utc() : null;
 
                 $query->whereExists(function ($sales) use ($from, $to): void {
                     $sales->selectRaw('1')

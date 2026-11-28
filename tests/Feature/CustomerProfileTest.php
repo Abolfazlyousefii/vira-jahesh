@@ -176,7 +176,6 @@ class CustomerProfileTest extends TestCase
         $this->get('/panel/customers/'.$f['customer']->id)->assertOk()->assertSee('مبلغ جمع کل از سقف محاسبه بیشتر است')->assertSee('خریدها و فاکتورها')->assertDontSee('خرید پس از مرجوعی');
     }
 
-
     public function test_profile_workspace_uses_the_new_layout_and_quick_action_opens_follow_up_modal(): void
     {
         $f = $this->fixture();

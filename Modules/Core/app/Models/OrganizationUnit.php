@@ -19,6 +19,9 @@ class OrganizationUnit extends Model
     protected function casts(): array
     {
         return [
+            'parent_id' => 'integer',
+            'manager_employee_id' => 'integer',
+            'sort_order' => 'integer',
             'is_active' => 'boolean',
         ];
     }

@@ -196,8 +196,8 @@ class StaffPage extends WorkspacePage
         }
 
         if ($unitId && $managerId === null) {
-            $unitManagerId = OrganizationUnit::whereKey($unitId)->value('manager_employee_id');
-            if ($unitManagerId && $unitManagerId !== $existing?->id) {
+            $unitManagerId = (int) OrganizationUnit::whereKey($unitId)->value('manager_employee_id');
+            if ($unitManagerId > 0 && $unitManagerId !== ($existing?->id ?? 0)) {
                 $managerId = (int) $unitManagerId;
             }
         }

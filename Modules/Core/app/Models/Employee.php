@@ -23,6 +23,10 @@ class Employee extends Model
     protected function casts(): array
     {
         return [
+            'user_id' => 'integer',
+            'organization_unit_id' => 'integer',
+            'manager_id' => 'integer',
+            'sort_order' => 'integer',
             'is_active' => 'boolean',
         ];
     }

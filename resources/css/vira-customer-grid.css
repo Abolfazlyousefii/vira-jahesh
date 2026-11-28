@@ -1196,3 +1196,24 @@ body:has(.customer-form-dialog[open]) {
         animation: none;
     }
 }
+
+
+#jstudio .customer-directory-panel {
+    overflow: visible;
+}
+#jstudio .customer-filter-mobile-backdrop {
+    display: none;
+}
+@media (max-width: 700px) {
+    #jstudio .customer-filter-mobile-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 34;
+        display: block;
+        background: rgba(24, 43, 52, .28);
+        backdrop-filter: blur(2px);
+    }
+    #jstudio .customer-filter-popover {
+        z-index: 35;
+    }
+}

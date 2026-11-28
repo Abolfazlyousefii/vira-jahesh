@@ -1,13 +1,13 @@
 <?php
 
-namespace Modules\Crm\Actions;
+namespace Modules\\Crm\\Actions;
 
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Validator;
-use Modules\Core\Support\WorkspaceAccess;
-use Modules\Crm\Models\FollowUp;
-use Modules\Customers\Actions\CustomerDirectory;
-use Morilog\Jalali\Jalalian;
+use Illuminate\\Support\\Carbon;
+use Illuminate\\Support\\Facades\\Validator;
+use Modules\\Core\\Support\\WorkspaceAccess;
+use Modules\\Crm\\Models\\FollowUp;
+use Modules\\Customers\\Actions\\CustomerDirectory;
+use Morilog\\Jalali\\Jalalian;
 
 final class CustomerFollowUps
 {
@@ -22,16 +22,44 @@ final class CustomerFollowUps
 
     public function summary(int $customerId): array
     {
-        $query = $this->query($customerId)->where('status', 'open');
+        $open = $this->query($customerId)->where('status', 'open');
+        $today = Carbon::now('Asia/Tehran')->startOfDay()->utc();
+        $tomorrow = $today->copy()->addDay();
 
-        return ['open' => (clone $query)->count(), 'overdue' => $query->where('due_at', '<', now('Asia/Tehran')->startOfDay()->utc())->count()];
+        return [
+            'open' => (clone $open)->count(),
+            'overdue' => (clone $open)->where('due_at', '<', $today)->count(),
+            'today' => (clone $open)->where('due_at', '>=', $today)->where('due_at', '<', $tomorrow)->count(),
+            'upcoming' => (clone $open)->where('due_at', '>=', $tomorrow)->count(),
+        ];
     }
 
     public function paginate(int $customerId, string $filter)
     {
-        Validator::make(compact('filter'), ['filter' => 'required|in:all,open,done'])->validate();
+        Validator::make(compact('filter'), ['filter' => 'required|in:all,open,done,overdue,today,upcoming'])->validate();
 
-        return $this->query($customerId)->when($filter !== 'all', fn ($q) => $q->where('status', $filter))->orderBy('due_at')->orderBy('id')->paginate(10, ['*'], 'followUpsPage');
+        $today = Carbon::now('Asia/Tehran')->startOfDay()->utc();
+        $tomorrow = $today->copy()->addDay();
+
+        return $this->query($customerId)
+            ->when($filter === 'open' || in_array($filter, ['overdue', 'today', 'upcoming'], true), fn ($query) => $query->where('status', 'open'))
+            ->when($filter === 'done', fn ($query) => $query->where('status', 'done'))
+            ->when($filter === 'overdue', fn ($query) => $query->where('due_at', '<', $today))
+            ->when($filter === 'today', fn ($query) => $query->where('due_at', '>=', $today)->where('due_at', '<', $tomorrow))
+            ->when($filter === 'upcoming', fn ($query) => $query->where('due_at', '>=', $tomorrow))
+            ->orderBy('due_at')
+            ->orderBy('id')
+            ->paginate(10, ['*'], 'followUpsPage');
+    }
+
+    public function recent(int $customerId, int $limit = 5)
+    {
+        return $this->query($customerId)
+            ->with('user')
+            ->latest('updated_at')
+            ->latest('id')
+            ->limit(max(1, min($limit, 10)))
+            ->get();
     }
 
     public function calendar(int $customerId, int $year, int $month, int $day, string $filter): array

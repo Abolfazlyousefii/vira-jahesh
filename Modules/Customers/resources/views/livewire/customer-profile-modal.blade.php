@@ -1,5 +1,5 @@
 <div class="customer-modal-profile">
-    <header class="customer-modal-header"><img class="c360-person-avatar customer-avatar-image" src="{{ app(\Modules\Customers\Support\CustomerAvatar::class)->dataUri($customer) }}" alt="" width="40" height="40" loading="lazy"><div><h2>{{ $customer->name }}</h2><p>پرونده #{{ $customer->id }} · {{ $customer->customer_type === 'business' ? 'حقوقی' : 'حقیقی' }} · {{ $customer->city ?: 'شهر ثبت نشده' }}</p></div></header>
+    <header class="customer-modal-header"><img class="c360-person-avatar customer-avatar-image" src="{{ app(\Modules\Customers\Support\CustomerAvatar::class)->dataUri($customer) }}" alt="" width="40" height="40" loading="lazy"><div><h2>{{ $customer->name }}</h2><p>پرونده #{{ $customer->id }} · {{ $customer->province ?: 'استان ثبت نشده' }} · {{ $customer->city ?: 'شهر ثبت نشده' }}</p></div></header>
     <x-workspace.feedback :notice="$notice" />
     <div class="customer-modal-layout">
         <aside class="customer-modal-summary">
@@ -15,7 +15,7 @@
                 @endforeach
             </nav>
             @if(in_array($activeTab, ['overview', 'details']))
-                <section class="customer-info-box"><h3>اطلاعات تماس و نشانی</h3><dl class="customer-info-fields"><div><dt>موبایل اصلی</dt><dd><bdi>{{ $customer->mobile }}</bdi></dd></div><div><dt>ایمیل</dt><dd><bdi>{{ $customer->email ?: 'ثبت نشده' }}</bdi></dd></div><div><dt>شهر</dt><dd>{{ $customer->city ?: 'ثبت نشده' }}</dd></div><div><dt>نوع مشتری</dt><dd>{{ $customer->customer_type === 'business' ? 'حقوقی' : 'حقیقی' }}</dd></div><div class="customer-field-wide"><dt>نشانی</dt><dd>{{ $customer->address ?: 'ثبت نشده' }}</dd></div><div class="customer-field-wide"><dt>یادداشت داخلی</dt><dd>{{ $customer->note ?: 'یادداشتی ثبت نشده' }}</dd></div></dl></section>
+                <section class="customer-info-box"><h3>اطلاعات تماس و نشانی</h3><dl class="customer-info-fields"><div><dt>موبایل اصلی</dt><dd><bdi>{{ $customer->mobile }}</bdi></dd></div><div><dt>ایمیل</dt><dd><bdi>{{ $customer->email ?: 'ثبت نشده' }}</bdi></dd></div><div><dt>استان</dt><dd>{{ $customer->province ?: 'ثبت نشده' }}</dd></div><div><dt>شهر</dt><dd>{{ $customer->city ?: 'ثبت نشده' }}</dd></div><div><dt>نوع مشتری</dt><dd>{{ $customer->customer_type === 'business' ? 'حقوقی' : 'حقیقی' }}</dd></div><div class="customer-field-wide"><dt>نشانی</dt><dd>{{ $customer->address ?: 'ثبت نشده' }}</dd></div><div class="customer-field-wide"><dt>یادداشت داخلی</dt><dd>{{ $customer->note ?: 'یادداشتی ثبت نشده' }}</dd></div></dl></section>
                 <section class="customer-info-box"><h3>شماره‌های تکمیلی</h3>@forelse($customer->phoneNumbers as $phone)<p class="customer-contact-line">{{ $phone->label ?: (['mobile'=>'موبایل','landline'=>'ثابت','work'=>'کاری','other'=>'دیگر'][$phone->type] ?? 'دیگر') }} <bdi>{{ $phone->number_normalized }}</bdi></p>@empty<p class="customer-caption">شماره تکمیلی ثبت نشده است.</p>@endforelse</section>
             @elseif($activeTab === 'purchases' && $canSales)
                 <h3>فاکتورهای مشتری</h3>

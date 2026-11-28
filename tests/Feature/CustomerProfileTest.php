@@ -193,6 +193,23 @@ class CustomerProfileTest extends TestCase
             ->assertSet('activeTab', 'followups');
     }
 
+    public function test_customer_profile_header_and_financial_summary_stay_compact_without_duplicate_details(): void
+    {
+        $f = $this->fixture();
+
+        $this->get('/panel/customers/'.$f['customer']->id)
+            ->assertOk()
+            ->assertSee('vcw-header-actions', false)
+            ->assertSee('پرونده #'.$f['customer']->id)
+            ->assertSee('فروش 210,003')
+            ->assertSee('مرجوعی 70,001')
+            ->assertDontSee('vcw-finance-strip', false)
+            ->assertDontSee('شماره پرونده:')
+            ->assertDontSee('موبایل:')
+            ->assertDontSee('برای مشاهده جزئیات، روی هر پیگیری کلیک کنید.')
+            ->assertDontSee('آخرین فاکتور ثبت‌شده');
+    }
+
     public function test_follow_up_summary_and_filters_split_open_items_by_tehran_day(): void
     {
         $now = Carbon::parse('2026-11-28 12:00:00', 'Asia/Tehran');

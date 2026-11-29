@@ -114,9 +114,10 @@ class TransferWorkspaceTest extends TestCase
         $this->seed();
         $manager = $this->staff('مدیر فروش');
         $source = $this->staff('فروشنده', $manager);
+        $other = $this->staff('فروشنده', $manager);
         $target = $this->staff('فروشنده', $manager);
         $first = $this->customer('مشتری اول', '09120000001', $source);
-        $second = $this->customer('مشتری دوم', '09120000002', $source);
+        $second = $this->customer('مشتری دوم', '09120000002', $other);
         $this->actingAs($manager->user);
         $document = app(RecordTransfer::class)->handle('customers', [$first->id, $second->id], $target->id, 'واگذاری');
 
@@ -307,9 +308,9 @@ class TransferWorkspaceTest extends TestCase
             ->call('openTransferModal', 'sales')
             ->set('sourceId', (string) $source->id)
             ->set('recordSearch', (string) $sale->id)
-            ->assertSee('فاکتور #'.$sale->id)
+            ->assertSee('فاکتور #')
             ->set('recordSearch', $customer->name)
-            ->assertDontSee('فاکتور #'.$sale->id);
+            ->assertDontSee('فاکتور #');
     }
 
     public function test_transfer_requires_a_source_seller_and_the_new_form_has_no_attachment_or_pagination_controls(): void

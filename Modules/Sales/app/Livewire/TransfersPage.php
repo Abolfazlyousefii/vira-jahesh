@@ -276,6 +276,19 @@ class TransfersPage extends WorkspacePage
         $this->notice = 'سند انتقال ثبت شد: '.$document->document_number;
     }
 
+    public function openDocument(int $id): void
+    {
+        $this->guard();
+        app(TransferDocumentDirectory::class)->find($id);
+        $this->documentId = $id;
+    }
+
+    public function closeDocument(): void
+    {
+        $this->guard();
+        $this->documentId = null;
+    }
+
     private function documents(): Builder
     {
         $query = app(TransferDocumentDirectory::class)->query();

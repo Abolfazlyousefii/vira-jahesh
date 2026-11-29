@@ -193,7 +193,9 @@ class FollowUpsPage extends WorkspacePage
         $date = WorkspaceAccess::digits($date);
         try {
             abort_unless(Jalalian::fromFormat('Y/m/d', $date)->format('Y/m/d') === $date, 422);
-        } catch (\Throwable) { abort(422); }
+        } catch (\Throwable) {
+            abort(422);
+        }
         $this->selectedDate = $date;
         $this->bucket = 'all';
         $this->filter = 'open';
@@ -262,7 +264,9 @@ class FollowUpsPage extends WorkspacePage
                 abort_unless($jalali->format('Y/m/d') === WorkspaceAccess::digits($this->selectedDate), 422);
                 $start = Carbon::createFromFormat('!Y-m-d', $jalali->toCarbon()->format('Y-m-d'), 'Asia/Tehran');
                 $query->where('due_at', '>=', $start->copy()->utc())->where('due_at', '<', $start->copy()->addDay()->utc());
-            } catch (\Throwable) { abort(422); }
+            } catch (\Throwable) {
+            abort(422);
+        }
         }
 
         $search = str_replace(['%', '_'], '', WorkspaceAccess::digits(mb_substr(trim($this->search), 0, 160)));

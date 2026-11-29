@@ -18,6 +18,7 @@ use Morilog\Jalali\Jalalian;
 class FollowUpsPage extends WorkspacePage
 {
     protected string $module = 'Crm';
+
     protected string $permission = 'crm.view';
 
     #[Locked]
@@ -55,7 +56,7 @@ class FollowUpsPage extends WorkspacePage
     private function teamUserIds(): array
     {
         $user = auth()->user();
-        if (! $user?->is_active) {
+        if ($user?->is_active !== true) {
             return [];
         }
 
@@ -65,7 +66,7 @@ class FollowUpsPage extends WorkspacePage
         }
 
         $employee = Employee::where('user_id', $user->id)->where('is_active', true)->first();
-        if (! $employee) {
+        if ($employee === null) {
             return [];
         }
 
@@ -91,7 +92,7 @@ class FollowUpsPage extends WorkspacePage
         }
 
         $employee = $user ? Employee::where('user_id', $user->id)->first() : null;
-        $canSeeAll = $user?->is_active && ($user->hasRole('owner') || ! $employee || ($employee->is_active && ! app(SalesResponsibilityAccess::class)->isSeller($employee)));
+        $canSeeAll = $user?->is_active && ($user->hasRole('owner') || $employee === null || ($employee->is_active && app(SalesResponsibilityAccess::class)->isSeller($employee) === false));
         if ($canSeeAll) {
             $scopes[] = 'all';
         }

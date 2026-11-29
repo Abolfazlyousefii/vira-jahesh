@@ -30,6 +30,7 @@ class CrmFollowUpsExperienceTest extends TestCase
     {
         $user = User::factory()->create();
         $user->givePermissionTo(['panel.access', 'crm.view', 'crm.manage']);
+
         return $user;
     }
 
@@ -39,6 +40,7 @@ class CrmFollowUpsExperienceTest extends TestCase
         if ($employeeId !== null) {
             $customer->forceFill(['assigned_employee_id' => $employeeId])->save();
         }
+
         return $customer;
     }
 

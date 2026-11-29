@@ -29,7 +29,7 @@ class FoundationDashboard extends Component
         $this->authorizeWidget($key);
 
         $pref = $this->preference($key);
-        $pref->is_visible = ! $pref->is_visible;
+        $pref->is_visible = $pref->is_visible ? false : true;
         $pref->save();
     }
 

@@ -24,6 +24,11 @@ final class SalesResponsibilityAccess
         return $employee->is_active && $this->title($employee) === 'مدیر فروش';
     }
 
+    public function isManagement(Employee $employee): bool
+    {
+        return $employee->is_active && in_array($this->title($employee), self::MANAGERS, true);
+    }
+
     public function isSeller(Employee $employee): bool
     {
         $title = $this->title($employee);

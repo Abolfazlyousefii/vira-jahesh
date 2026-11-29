@@ -14,6 +14,7 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Sales\Actions\RecordTransfer;
 use Modules\Sales\Livewire\TransfersPage;
 use Modules\Sales\Models\Sale;
+use Modules\Sales\Models\TransferDocument;
 use Tests\TestCase;
 
 class TransferWorkspaceTest extends TestCase
@@ -179,5 +180,58 @@ class TransferWorkspaceTest extends TestCase
             ->assertSet('selected', [$first->id, $second->id])
             ->call('setTab', 'sales')
             ->assertSet('selected', []);
+    }
+
+    public function test_system_owner_can_access_all_transfer_sections_without_an_active_employee_profile(): void
+    {
+        $this->seed();
+        Storage::fake('transfer_documents');
+
+        $owner = User::factory()->create();
+        $owner->assignRole('owner');
+        Employee::create([
+            'user_id' => $owner->id,
+            'name' => 'مدیر سیستم',
+            'position_title' => 'مدیر سیستم',
+            'is_active' => false,
+        ]);
+
+        $firstSeller = $this->staff('فروشنده');
+        $secondSeller = $this->staff('فروشنده');
+        $target = $this->staff('فروشنده');
+        $first = $this->customer('مشتری اول', '09120000001', $firstSeller);
+        $second = $this->customer('مشتری دوم', '09120000002', $secondSeller);
+
+        $this->actingAs($owner);
+        $this->get(route('panel.customers.transfers'))->assertOk();
+
+        Livewire::test(TransfersPage::class)
+            ->assertSet('tab', 'customers')
+            ->call('setTab', 'sales')
+            ->assertSet('tab', 'sales')
+            ->call('setTab', 'customers')
+            ->call('selectPage')
+            ->assertSet('selected', [$first->id, $second->id])
+            ->set('targetId', (string) $target->id)
+            ->set('reason', 'انتقال مدیریتی')
+            ->set('files', [UploadedFile::fake()->image('owner-proof.png', 20, 20)])
+            ->call('submitTransfer')
+            ->assertHasNoErrors()
+            ->assertSet('tab', 'documents')
+            ->assertSee('سند انتقال ثبت شد');
+
+        $this->assertSame($target->id, $first->fresh()->assigned_employee_id);
+        $this->assertSame($target->id, $second->fresh()->assigned_employee_id);
+        $this->assertDatabaseCount('transfer_documents', 1);
+
+        $document = TransferDocument::query()->firstOrFail();
+        $attachment = $document->attachments()->firstOrFail();
+        $this->get(route('panel.transfers.attachments.download', [$document->id, $attachment->id]))
+            ->assertOk()
+            ->assertDownload('owner-proof.png');
+
+        Livewire::test(TransfersPage::class)
+            ->call('openDocument', $document->id)
+            ->assertSee('مشتری دوم');
     }
 }

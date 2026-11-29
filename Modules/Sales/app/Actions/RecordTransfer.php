@@ -46,8 +46,10 @@ final class RecordTransfer
         try {
             return DB::transaction(function () use ($type, $ids, $targetId, $reason, $metadata): TransferDocument {
                 $access = app(SalesResponsibilityAccess::class);
-                $actor = Employee::where('user_id', auth()->id())->lockForUpdate()->first();
-                abort_unless($actor && $access->isSalesManager($actor), 403);
+                if (! auth()->user()->hasRole('owner')) {
+                    $actor = Employee::where('user_id', auth()->id())->lockForUpdate()->first();
+                    abort_unless($actor && $access->isSalesManager($actor), 403);
+                }
 
                 $target = Employee::with('user')->lockForUpdate()->find($targetId);
                 if (! $target || ! $target->is_active || ! $access->isSeller($target) || ($target->user && ! $target->user->is_active)) {

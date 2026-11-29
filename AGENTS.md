@@ -47,7 +47,7 @@
 - Browser-check responsive layouts and interactions; honor reduced-motion preferences.
 
 ## Running
-- `composer dev` starts the local server on 127.0.0.1:8017, a queue worker, and Vite. Login is `/login`, shared management entry is `/workspace`, ERP is `/panel`, and website admin is `/site-admin`.
+- `composer dev` starts the local server on 127.0.0.1:8000, a queue worker, and Vite. Login is `/login`, shared management entry is `/workspace`, ERP is `/panel`, and website admin is `/site-admin`.
 - For XAMPP/Laragon Apache, document root must be this repository's `public/` folder. See `docs/local-development.md`.
 
 

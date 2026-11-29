@@ -1,6 +1,6 @@
 # اجرای محلی با Laragon یا XAMPP
 
-پوشهٔ فعلی پروژه `C:\xampp\htdocs\vira-jahesh` است. PHP محلی از XAMPP اجرا می‌شود؛ هیچ تنظیم عمومی Apache/MySQL برای سرور توسعهٔ پورت ۸۰۱۷ تغییر داده نشده است.
+پوشهٔ فعلی پروژه `C:\xampp\htdocs\vira-jahesh` است. PHP محلی از XAMPP اجرا می‌شود؛ هیچ تنظیم عمومی Apache/MySQL برای سرور توسعهٔ پورت ۸۰۰۰ تغییر داده نشده است.
 
 ## اجرای فوری
 
@@ -9,7 +9,7 @@ Set-Location C:\xampp\htdocs\vira-jahesh
 composer dev
 ```
 
-این دستور وب‌سرور محلی روی پورت ۸۰۱۷، صف و Vite را اجرا می‌کند. برای نمایش فایل‌های ساخته‌شده بدون Vite، بعد از `npm run build` فقط `php artisan serve --host=127.0.0.1 --port=8017` کافی است. صف‌ها در این حالت برای پردازش کار پس‌زمینه باید جدا اجرا شوند.
+این دستور وب‌سرور محلی روی پورت ۸۰۰۰، صف و Vite را اجرا می‌کند. برای نمایش فایل‌های ساخته‌شده بدون Vite، بعد از `npm run build` فقط `php artisan serve --host=127.0.0.1 --port=8000` کافی است. صف‌ها در این حالت برای پردازش کار پس‌زمینه باید جدا اجرا شوند.
 
 Laravel Pail به‌صورت وابستگی پیش‌فرض skeleton وجود دارد، ولی به دلیل محدودیت pcntl روی ویندوز در دستور اجرای روزانه استفاده نشده است.
 
@@ -72,7 +72,7 @@ Core زیرساخت الزامی است و نباید در نصب فعال خا�
 Set-Location C:\xampp\htdocs\vira-jahesh
 New-Item -ItemType Directory -Path storage/app/private/php-upload-tmp -Force
 $uploadTemp = (Resolve-Path storage/app/private/php-upload-tmp).Path
-php -d "upload_tmp_dir=$uploadTemp" -S 127.0.0.1:8017 -t public scripts/local-server-router.php
+php -d "upload_tmp_dir=$uploadTemp" -S 127.0.0.1:8000 -t public scripts/local-server-router.php
 ```
 
 ### خطای SQLite فقط‌خواندنی در اجرای محدود
@@ -90,7 +90,7 @@ php -d "upload_tmp_dir=$uploadTemp" -S 127.0.0.1:8017 -t public scripts/local-se
 
 ## رفع مشکل نمایش عکس محصول و محدودیت ۵ مگابایت
 
-- اگر سایت با `php artisan serve --port=8000` اجرا می‌شود، مقدار `APP_URL=http://127.0.0.1:8000` در `.env` ثبت و با `php artisan optimize:clear` تازه شود. مقادیر قدیمی پورت ۸۰۱۷ مخصوص اجرای `composer dev` هستند.
+- اگر سایت با `php artisan serve --port=8000` اجرا می‌شود، مقدار `APP_URL=http://127.0.0.1:8000` در `.env` ثبت و با `php artisan optimize:clear` تازه شود. اجرای روزانه و `composer dev` هر دو از پورت ۸۰۰۰ استفاده می‌کنند.
 - عکس‌های ذخیره‌شده روی دیسک `public` با مسیر نسبی `/storage/...` نمایش داده می‌شوند تا اختلاف پورت `APP_URL` باعث `ERR_CONNECTION_REFUSED` در عکس نشود.
 - فقط برای اولین استفاده از فایل‌های ذخیره‌شده روی دیسک public، `php artisan storage:link` را اجرا کنید؛ لینک از `public/storage` به `storage/app/public` است. در ویندوز ممکن است ساخت symlink نیازمند حالت Developer Mode یا مجوز مناسب باشد. در استقرار، دایرکتوری public باید روی وب‌سرور قابل سرو باشد.
 - پیش‌نمایش تصویر جدید از آدرس موقت محلی مرورگر (object URL) نمایش داده می‌شود؛ آدرس آن روی سرور ذخیره نمی‌شود. فایل پس از اعتبارسنجی روی دیسک public نگهداری می‌شود.

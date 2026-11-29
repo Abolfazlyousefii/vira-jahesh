@@ -18,11 +18,15 @@ final class TransferDocumentDirectory
             return false;
         }
 
+        if ($user->hasRole('owner')) {
+            return true;
+        }
+
         $access = app(SalesResponsibilityAccess::class);
         $employee = $access->employee();
 
-        return (! $employee || $employee->is_active)
-            && ($user->hasRole('owner') || ($employee && ($access->isManagement($employee) || $access->isSeller($employee))));
+        return $employee !== null && $employee->is_active
+            && ($access->isManagement($employee) || $access->isSeller($employee));
     }
 
     public function check(): void

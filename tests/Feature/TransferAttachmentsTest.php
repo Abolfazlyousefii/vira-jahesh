@@ -10,6 +10,8 @@ use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\Employee;
 use Modules\Customers\Models\Customer;
 use Modules\Sales\Actions\RecordTransfer;
+use Modules\Sales\Models\TransferDocumentAttachment;
+use RuntimeException;
 use Tests\TestCase;
 
 class TransferAttachmentsTest extends TestCase
@@ -121,6 +123,55 @@ class TransferAttachmentsTest extends TestCase
         $this->actingAs($other->user)->get($url)->assertForbidden();
         $this->actingAs($manager->user)->get(route('panel.transfers.attachments.download', [$document->id + 1000, $attachment->id]))->assertNotFound();
         config(['vira.modules.Sales.enabled' => false]);
+        $this->get($url)->assertNotFound();
+    }
+
+    public function test_attachment_metadata_failure_rolls_back_assignment_document_and_files(): void
+    {
+        $this->seed();
+        Storage::fake('transfer_documents');
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $target = $this->staff('فروشنده', $manager);
+        $customer = $this->customer('09120000001', $source);
+        $this->actingAs($manager->user);
+        TransferDocumentAttachment::creating(fn () => throw new RuntimeException('Simulated attachment metadata failure'));
+
+        try {
+            app(RecordTransfer::class)->handle('customers', [$customer->id], $target->id, 'واگذاری', [$this->pdf()]);
+            $this->fail('The simulated write failure was not propagated.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Simulated attachment metadata failure', $exception->getMessage());
+        }
+
+        $this->assertSame($source->id, $customer->fresh()->assigned_employee_id);
+        $this->assertDatabaseCount('transfer_documents', 0);
+        $this->assertDatabaseCount('transfer_document_customers', 0);
+        $this->assertDatabaseCount('transfer_document_attachments', 0);
+        $this->assertDatabaseCount('transfer_document_sequences', 0);
+        $this->assertSame([], Storage::disk('transfer_documents')->allFiles());
+    }
+
+    public function test_single_source_may_download_but_mismatched_attachment_or_missing_file_is_not_found(): void
+    {
+        $this->seed();
+        Storage::fake('transfer_documents');
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $target = $this->staff('فروشنده', $manager);
+        $outsider = $this->staff('فروشنده', $manager);
+        $customer = $this->customer('09120000001', $source);
+        $this->actingAs($manager->user);
+        $document = app(RecordTransfer::class)->handle('customers', [$customer->id], $target->id, 'واگذاری', [$this->pdf()]);
+        $other = app(RecordTransfer::class)->handle('customers', [$customer->id], $source->id, 'بازگشت', [$this->pdf()]);
+        $attachment = $document->attachments()->firstOrFail();
+        $otherAttachment = $other->attachments()->firstOrFail();
+        $url = route('panel.transfers.attachments.download', [$document->id, $attachment->id]);
+
+        $this->actingAs($source->user)->get($url)->assertOk();
+        $this->actingAs($outsider->user)->get($url)->assertForbidden();
+        $this->actingAs($manager->user)->get(route('panel.transfers.attachments.download', [$document->id, $otherAttachment->id]))->assertNotFound();
+        Storage::disk('transfer_documents')->delete($attachment->path);
         $this->get($url)->assertNotFound();
     }
 }

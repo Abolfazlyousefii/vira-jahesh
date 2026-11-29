@@ -2,6 +2,7 @@
 
 namespace Modules\Sales\Actions;
 
+use App\Support\ModuleAccess;
 use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Sales\Models\TransferDocument;
@@ -11,6 +12,7 @@ final class TransferDocumentAccess
     public function checkDownload(TransferDocument $document): void
     {
         WorkspaceAccess::check('Customers', 'customers.view');
+        abort_unless(app(ModuleAccess::class)->available('Sales'), 404);
         if ($document->type === TransferDocument::TYPE_SALES) {
             WorkspaceAccess::check('Sales', 'sales.view');
         }

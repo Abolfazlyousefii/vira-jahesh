@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -231,7 +232,7 @@ class TransferOperationsTest extends TestCase
         try {
             app(CompleteFollowUp::class)->handle($followUp->id);
             $this->fail('Unauthorized follow-up completion was accepted.');
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+        } catch (ModelNotFoundException) {
             $this->assertSame('open', $followUp->fresh()->status);
         }
     }

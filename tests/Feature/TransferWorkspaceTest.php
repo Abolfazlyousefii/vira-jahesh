@@ -4,8 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Core\Models\Employee;
@@ -63,7 +61,7 @@ class TransferWorkspaceTest extends TestCase
             ->assertSet('tab', 'documents');
     }
 
-    public function test_manager_can_open_workspace_and_submit_group_transfer_with_attachment(): void
+    public function test_manager_can_submit_group_transfer_without_an_attachment(): void
     {
         $this->seed();
         $manager = $this->staff('مدیر فروش');
@@ -169,6 +167,8 @@ class TransferWorkspaceTest extends TestCase
 
         Livewire::test(TransfersPage::class)
             ->call('openTransferModal', 'sales')
+            ->set('sourceId', (string) $source->id)
+            ->set('recordSearch', (string) $sale->id)
             ->call('toggleRecord', $sale->id)
             ->set('targetId', (string) $target->id)
             ->set('reason', 'تغییر مسئول فاکتور')
@@ -193,7 +193,6 @@ class TransferWorkspaceTest extends TestCase
 
         Livewire::test(TransfersPage::class)
             ->call('openTransferModal', 'customers')
-            ->set('search', 'آریا')
             ->set('sourceId', (string) $source->id)
             ->set('recordSearch', 'آریا')
             ->call('selectSearchResults')
@@ -208,8 +207,6 @@ class TransferWorkspaceTest extends TestCase
     public function test_system_owner_can_access_all_transfer_sections_without_an_active_employee_profile(): void
     {
         $this->seed();
-        Storage::fake('transfer_documents');
-
         $owner = User::factory()->create();
         $owner->assignRole('owner');
         Employee::create([
@@ -220,10 +217,9 @@ class TransferWorkspaceTest extends TestCase
         ]);
 
         $firstSeller = $this->staff('فروشنده');
-        $secondSeller = $this->staff('فروشنده');
         $target = $this->staff('فروشنده');
         $first = $this->customer('مشتری اول', '09120000001', $firstSeller);
-        $second = $this->customer('مشتری دوم', '09120000002', $secondSeller);
+        $second = $this->customer('مشتری دوم', '09120000002', $firstSeller);
 
         $this->actingAs($owner);
         $this->get(route('panel.customers.transfers'))->assertOk();
@@ -233,11 +229,12 @@ class TransferWorkspaceTest extends TestCase
             ->call('openTransferModal', 'sales')
             ->assertSet('tab', 'sales')
             ->call('openTransferModal', 'customers')
-            ->call('selectPage')
+            ->set('sourceId', (string) $firstSeller->id)
+            ->set('recordSearch', 'مشتری')
+            ->call('selectSearchResults')
             ->assertSet('selected', [$first->id, $second->id])
             ->set('targetId', (string) $target->id)
             ->set('reason', 'انتقال مدیریتی')
-            ->set('files', [UploadedFile::fake()->image('owner-proof.png', 20, 20)])
             ->call('submitTransfer')
             ->assertHasNoErrors()
             ->assertSet('tab', 'documents')
@@ -247,6 +244,7 @@ class TransferWorkspaceTest extends TestCase
         $this->assertSame($target->id, $second->fresh()->assigned_employee_id);
         $this->assertDatabaseCount('transfer_documents', 1);
 
+        $document = TransferDocument::query()->firstOrFail();
         Livewire::test(TransfersPage::class)
             ->call('openDocument', $document->id)
             ->assertSee('مشتری دوم');

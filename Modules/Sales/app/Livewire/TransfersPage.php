@@ -108,7 +108,6 @@ class TransfersPage extends WorkspacePage
         $this->tab = 'documents';
         $this->reset('recordSearch', 'sourceId', 'targetId', 'reason', 'selected');
         $this->resetValidation();
-        $this->resetPage();
     }
 
     public function setDocumentType(string $type): void

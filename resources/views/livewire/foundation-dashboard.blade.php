@@ -79,8 +79,6 @@
             </div>
         </details>
     @endif
-</div>
-
 
 @if($dailyFollowUpReminder)
     <div class="v4-followup-reminder" x-data="{ open: true }" x-show="open" x-transition.opacity x-cloak @keydown.escape.window="open = false" @click.self="open = false" role="presentation">
@@ -117,3 +115,4 @@
         </section>
     </div>
 @endif
+</div>

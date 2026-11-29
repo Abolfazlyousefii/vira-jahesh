@@ -106,3 +106,65 @@
 @media(max-width:720px){.v-crm-followups .crm-followups-layout{display:flex;flex-direction:column}.v-crm-followups .crm-followups-list{order:1;width:100%}.v-crm-followups .crm-followups-calendar{position:static;order:2;width:100%}.v-crm-followups .crm-calendar-day,.v-crm-followups .crm-calendar-blank{min-height:34px}}
 @media(max-width:520px){.v-crm-followups .crm-followup-metrics{gap:6px}.v-crm-followups .crm-metric{min-height:61px;gap:7px;padding:8px}.v-crm-followups .crm-metric-icon{width:29px;height:29px;flex-basis:29px}.v-crm-followups .crm-metric-copy span{font-size:9px}.v-crm-followups .crm-metric-copy strong{font-size:18px}.v-crm-followups .crm-toolbar-top{display:grid;gap:7px}.v-crm-followups .crm-followup-row{grid-template-columns:23px minmax(0,1fr) auto;gap:6px;padding:8px 0}.v-crm-followups .crm-followup-copy h3{font-size:10px}.v-crm-followups .crm-followup-meta{font-size:8px}.v-crm-followups .crm-followup-state{padding:3px 5px;font-size:8px}.v4-followup-reminder{padding:10px}.v4-followup-reminder-head,.v4-followup-reminder-body,.v4-followup-reminder-foot{padding-right:14px;padding-left:14px}}
 @media(prefers-reduced-motion:reduce){.v-crm-followups .crm-metric,.v-crm-followups .crm-calendar-day,.v4-followup-reminder *{transition:none!important;animation:none!important}}
+
+/* Follow-up creation modal and live customer picker. */
+.v-crm-followups .crm-followup-modal-backdrop{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:20px;background:rgb(17 37 51 / 44%);backdrop-filter:blur(4px)}
+.v-crm-followups .crm-followup-modal{width:min(620px,100%);max-height:min(88vh,760px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e5ecef;border-radius:16px;background:#fff;box-shadow:0 24px 75px rgb(13 35 48 / 24%);animation:crm-followup-modal-in .18s ease-out}
+.v-crm-followups .crm-followup-modal-head{display:flex;align-items:center;gap:12px;padding:17px 20px;border-bottom:1px solid #edf1f3}
+.v-crm-followups .crm-followup-modal-icon{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:11px;background:#eaf6f5;color:#087f78}
+.v-crm-followups .crm-followup-modal-icon svg{width:19px;height:19px}
+.v-crm-followups .crm-followup-modal-heading{min-width:0;flex:1}
+.v-crm-followups .crm-followup-modal-heading h2{margin:0;color:#203d4b;font-size:15px;font-weight:800;line-height:1.8}
+.v-crm-followups .crm-followup-modal-heading p{margin:1px 0 0;color:#8798a1;font-size:10px}
+.v-crm-followups .crm-followup-modal-close{width:32px;height:32px;display:grid;place-items:center;border:1px solid #e5ecef;border-radius:8px;background:#fff;color:#728792}
+.v-crm-followups .crm-followup-modal-close:hover{border-color:#cbd9df;background:#f8fafb}
+.v-crm-followups .crm-followup-modal-close svg{width:16px;height:16px}
+.v-crm-followups .crm-followup-modal-form{min-height:0;display:flex;flex:1;flex-direction:column}
+.v-crm-followups .crm-followup-modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px;display:grid;gap:15px}
+.v-crm-followups .crm-followup-field{position:relative;min-width:0;display:grid;gap:7px}
+.v-crm-followups .crm-followup-field>label{color:#385565;font-size:11px;font-weight:800}
+.v-crm-followups .crm-followup-field>label em{color:#d94b58;font-size:14px;font-style:normal}
+.v-crm-followups .crm-followup-field>label span{margin-right:5px;color:#9aa8af;font-size:9px;font-weight:400}
+.v-crm-followups .crm-followup-field input,.v-crm-followups .crm-followup-field textarea{width:100%;min-width:0;border:1px solid #dfe8ec;border-radius:9px;background:#fff;padding:11px 12px;color:#294958;font:inherit;font-size:11px;outline:0;transition:border-color .15s,box-shadow .15s}
+.v-crm-followups .crm-followup-field input:focus,.v-crm-followups .crm-followup-field textarea:focus{border-color:#77bdb8;box-shadow:0 0 0 3px rgb(8 127 120 / 9%)}
+.v-crm-followups .crm-followup-field input::placeholder,.v-crm-followups .crm-followup-field textarea::placeholder{color:#a4b1b8}
+.v-crm-followups .crm-followup-field textarea{min-height:78px;resize:vertical;line-height:1.9}
+.v-crm-followups .crm-followup-field input[dir="ltr"]{text-align:left;font-variant-numeric:tabular-nums}
+.v-crm-followups .crm-followup-field-hint{color:#91a0a8;font-size:9px;line-height:1.8}
+.v-crm-followups .crm-followup-field-error{color:#c84854;font-size:10px}
+.v-crm-followups .crm-customer-picker{position:relative;min-width:0}\n.v-crm-followups .crm-customer-search-wrap{position:relative;display:flex;align-items:center}
+.v-crm-followups .crm-customer-search-wrap>input{padding-right:39px;padding-left:37px}
+.v-crm-followups .crm-customer-search-icon{position:absolute;right:13px;z-index:1;width:16px;height:16px;color:#8297a1;pointer-events:none}
+.v-crm-followups .crm-customer-search-clear{position:absolute;left:8px;z-index:1;width:25px;height:25px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#8798a1}
+.v-crm-followups .crm-customer-search-clear:hover{background:#f1f5f6;color:#516b78}
+.v-crm-followups .crm-customer-search-clear svg{width:14px;height:14px}
+.v-crm-followups .crm-customer-search-loading{position:absolute;left:39px;display:grid;place-items:center;color:#84969f;pointer-events:none}
+.v-crm-followups .crm-customer-search-loading svg{width:14px;height:14px;animation:crm-followup-spin .9s linear infinite}
+.v-crm-followups .crm-customer-search-results{position:absolute;top:calc(100% + 5px);right:0;left:0;z-index:12;max-height:235px;overflow-y:auto;overscroll-behavior:contain;padding:5px;border:1px solid #e1e9ed;border-radius:10px;background:#fff;box-shadow:0 14px 32px rgb(24 54 72 / 14%)}
+.v-crm-followups .crm-customer-option{width:100%;min-height:53px;display:flex;align-items:center;gap:10px;padding:8px;border:0;border-radius:8px;background:#fff;text-align:right;transition:background .12s}
+.v-crm-followups .crm-customer-option:hover,.v-crm-followups .crm-customer-option:focus-visible{background:#f1f8f7;outline:0}
+.v-crm-followups .crm-customer-option+.crm-customer-option{border-top:1px solid #f0f3f4}
+.v-crm-followups .crm-customer-option-icon,.v-crm-followups .crm-selected-customer-icon{width:33px;height:33px;flex:0 0 33px;display:grid;place-items:center;border-radius:9px;background:#edf5fb;color:#3976b9}
+.v-crm-followups .crm-customer-option-icon svg,.v-crm-followups .crm-selected-customer-icon svg{width:16px;height:16px}
+.v-crm-followups .crm-customer-option-copy,.v-crm-followups .crm-selected-customer-copy{min-width:0;flex:1;display:grid;gap:3px}
+.v-crm-followups .crm-customer-option-copy strong,.v-crm-followups .crm-selected-customer-copy strong{overflow:hidden;color:#2d4b5b;font-size:11px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.v-crm-followups .crm-customer-option-copy small,.v-crm-followups .crm-selected-customer-copy small{color:#8c9da5;font-size:9px}
+.v-crm-followups .crm-customer-option-code{flex:0 0 auto;padding:4px 7px;border-radius:6px;background:#f2f5f6;color:#7d909a;font-size:9px}
+.v-crm-followups .crm-customer-search-empty{min-height:74px;display:flex;align-items:center;justify-content:center;gap:8px;color:#91a0a8;font-size:10px}
+.v-crm-followups .crm-customer-search-empty svg{width:17px;height:17px}
+.v-crm-followups .crm-selected-customer{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #d8ebe6;border-radius:10px;background:#f2f9f7}
+.v-crm-followups .crm-selected-customer-icon{background:#e2f2ed;color:#25836d}
+.v-crm-followups .crm-selected-customer-copy small{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.v-crm-followups .crm-selected-customer>button{flex:0 0 auto;padding:6px 9px;border:1px solid #d7e8e4;border-radius:7px;background:#fff;color:#188078;font-size:9px;font-weight:700}
+.v-crm-followups .crm-followup-form-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(180px,.7fr);gap:12px}
+.v-crm-followups .crm-followup-modal-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px;border-top:1px solid #edf1f3;background:#fff}
+.v-crm-followups .crm-followup-modal-safe{display:inline-flex;align-items:center;gap:6px;color:#718f87;font-size:9px}
+.v-crm-followups .crm-followup-modal-safe svg{width:14px;height:14px;color:#25836d}
+.v-crm-followups .crm-followup-modal-footer>div{display:flex;align-items:center;gap:7px}
+.v-crm-followups .crm-followup-modal-footer .s-btn{min-height:36px;padding:8px 13px;font-size:10px}
+.v-crm-followups .crm-followup-modal-footer .s-mainbtn{background:#087f78;border-color:#087f78}
+.v-crm-followups .crm-followup-modal-footer .s-mainbtn:disabled{opacity:.65;cursor:wait}
+@keyframes crm-followup-modal-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes crm-followup-spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.v-crm-followups .crm-followup-modal-backdrop{padding:10px;align-items:end}.v-crm-followups .crm-followup-modal{max-height:94vh;border-radius:15px}.v-crm-followups .crm-followup-modal-head{padding:13px 14px}.v-crm-followups .crm-followup-modal-body{padding:14px;gap:12px}.v-crm-followups .crm-followup-form-grid{grid-template-columns:1fr}.v-crm-followups .crm-followup-modal-footer{align-items:stretch;flex-direction:column;padding:11px 14px}.v-crm-followups .crm-followup-modal-footer>div{display:grid;grid-template-columns:1fr 1.3fr}.v-crm-followups .crm-followup-modal-safe{order:2}}
+@media(prefers-reduced-motion:reduce){.v-crm-followups .crm-followup-modal,.v-crm-followups .crm-customer-search-loading svg{animation:none!important;transition:none!important}}

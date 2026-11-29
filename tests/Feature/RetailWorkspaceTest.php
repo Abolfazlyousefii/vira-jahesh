@@ -90,11 +90,17 @@ class RetailWorkspaceTest extends TestCase
         $this->assertDatabaseCount('customers', 1);
     }
 
-    public function test_selected_customer_remains_visible_when_the_search_changes(): void
+    public function test_selected_customer_is_displayed_separately_in_the_followup_modal(): void
     {
         $this->owner();
         $customer = Customer::create(['name' => 'مشتری اول', 'mobile' => '09121234567']);
-        Livewire::test(FollowUpsPage::class)->set('form.customer_id', (string) $customer->id)->set('customerSearch', 'جست‌وجوی دیگر')->assertViewHas('customers', fn ($customers) => $customers->contains('id', $customer->id));
+
+        Livewire::test(FollowUpsPage::class)
+            ->call('create')
+            ->set('customerSearch', 'مشتری اول')
+            ->call('selectCustomer', $customer->id)
+            ->assertViewHas('selectedCustomer', fn ($selectedCustomer) => $selectedCustomer?->is($customer))
+            ->assertSee('مشتری اول');
     }
 
     public function test_inactive_product_can_still_be_selected_for_inventory_corrections(): void

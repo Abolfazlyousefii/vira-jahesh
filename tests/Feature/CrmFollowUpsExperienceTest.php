@@ -100,6 +100,87 @@ class CrmFollowUpsExperienceTest extends TestCase
         $page->call('clearDateSelection')->call('selectDate', $jalaliToday)->assertSee('پیگیری امروز')->assertDontSee('پیگیری آینده');
     }
 
+    public function test_followup_form_is_presented_in_a_modal_instead_of_an_inline_panel(): void
+    {
+        $user = $this->crmUser();
+
+        $page = Livewire::actingAs($user)->test(FollowUpsPage::class)
+            ->assertDontSee('ثبت پیگیری جدید')
+            ->call('create')
+            ->assertSet('showForm', true)
+            ->assertSee('ثبت پیگیری جدید')
+            ->assertSee('جست‌وجوی نام، شماره موبایل یا شناسه مشتری')
+            ->assertDontSee('v-form-panel');
+    }
+
+    public function test_customer_picker_searches_by_name_mobile_and_customer_identifier(): void
+    {
+        $user = $this->crmUser();
+        $customer = $this->customer('شرکت نمونه');
+        $this->customer('فروشگاه خارج از نتایج');
+
+        $page = Livewire::actingAs($user)->test(FollowUpsPage::class)
+            ->call('create')
+            ->set('customerSearch', 'شرکت')
+            ->assertSee('شرکت نمونه')
+            ->assertDontSee('فروشگاه خارج از نتایج')
+            ->set('customerSearch', $customer->mobile)
+            ->assertSee('شرکت نمونه')
+            ->set('customerSearch', (string) $customer->id)
+            ->assertSee('شرکت نمونه')
+            ->call('selectCustomer', $customer->id)
+            ->assertSet('form.customer_id', (string) $customer->id)
+            ->assertSee($customer->mobile);
+    }
+
+    public function test_customer_picker_respects_salesperson_customer_visibility(): void
+    {
+        $sellerUser = $this->crmUser();
+        $seller = Employee::create([
+            'user_id' => $sellerUser->id,
+            'name' => 'فروشنده',
+            'position_title' => 'فروشنده',
+            'is_active' => true,
+        ]);
+        $otherSeller = Employee::create([
+            'name' => 'فروشنده دیگر',
+            'position_title' => 'فروشنده',
+            'is_active' => true,
+        ]);
+        $this->customer('مشتری مجاز', $seller->id);
+        $this->customer('مشتری غیرمجاز', $otherSeller->id);
+
+        Livewire::actingAs($sellerUser)->test(FollowUpsPage::class)
+            ->call('create')
+            ->set('customerSearch', 'مشتری')
+            ->assertSee('مشتری مجاز')
+            ->assertDontSee('مشتری غیرمجاز');
+    }
+
+    public function test_selected_customer_can_be_saved_from_the_modal(): void
+    {
+        $user = $this->crmUser();
+        $customer = $this->customer('مشتری انتخاب‌شده');
+        $dueDate = Jalalian::fromCarbon(Carbon::now('Asia/Tehran'))->format('Y/m/d');
+
+        Livewire::actingAs($user)->test(FollowUpsPage::class)
+            ->call('create')
+            ->set('customerSearch', $customer->name)
+            ->call('selectCustomer', $customer->id)
+            ->set('form.title', 'تماس درباره سفارش')
+            ->set('form.due_date', $dueDate)
+            ->set('form.note', 'یادداشت آزمایشی')
+            ->call('save')
+            ->assertSet('showForm', false);
+
+        $this->assertDatabaseHas('follow_ups', [
+            'customer_id' => $customer->id,
+            'user_id' => $user->id,
+            'title' => 'تماس درباره سفارش',
+            'note' => 'یادداشت آزمایشی',
+        ]);
+    }
+
     public function test_dashboard_reminder_is_claimed_once_per_user_and_local_day(): void
     {
         $user = $this->crmUser();

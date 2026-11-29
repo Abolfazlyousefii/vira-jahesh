@@ -1,21 +1,116 @@
 <div class="v-workspace v-unified-workspace v-guided-operations v-crm-followups">
     <div class="s-heading crm-followups-heading">
         <div><span class="v-eyebrow">هیچ ارتباطی فراموش نشود</span><h1 tabindex="-1" x-ref="operationsHeading">پیگیری مشتریان</h1><p class="s-muted">کارهای امروز و پیگیری‌های بعدی مشتریان را یک‌جا مدیریت کنید.</p></div>
-        @can('crm.manage')<button class="s-btn s-mainbtn" wire:click="create"><i data-lucide="plus"></i> پیگیری جدید</button>@endcan
+        @can('crm.manage')<button type="button" class="s-btn s-mainbtn" wire:click="create"><i data-lucide="plus"></i> پیگیری جدید</button>@endcan
     </div>
     <x-workspace.feedback :notice="$notice" />
-        @if($showForm)
-        <form wire:submit="save" class="s-panel v-form-panel" wire:key="followup-form-{{ $editingId ?? 'new' }}">
-            <div class="s-panelhead"><h2 tabindex="-1" x-init="$nextTick(() => $el.focus())">{{ $editingId ? 'ویرایش پیگیری' : 'افزودن پیگیری' }}</h2><button type="button" class="s-btn" wire:click="$set('showForm', false)" @click="$refs.operationsHeading.focus()">بستن فرم</button></div>
-            <x-workspace.field label="جست‌وجوی مشتری"><input wire:model.live.debounce.300ms="customerSearch" placeholder="نام یا شمارهٔ موبایل…" maxlength="120"></x-workspace.field>
-            <div class="v-form-grid">
-                <x-workspace.field label="مشتری *" name="form.customer_id"><select wire:model="form.customer_id" required><option value="">انتخاب مشتری — تا ۵۰ نتیجهٔ جست‌وجو</option>@foreach($customers as $customer)<option value="{{ $customer->id }}">{{ $customer->name }} · {{ $customer->mobile }}</option>@endforeach</select></x-workspace.field>
-                <x-workspace.field label="تاریخ پیگیری — شمسی *" name="form.due_date" hint="سال/ماه/روز؛ مثال: ۱۴۰۵/۰۸/۲۰"><input wire:model="form.due_date" dir="ltr" maxlength="10" required></x-workspace.field>
-            </div>
-            <x-workspace.field label="چه کاری باید انجام شود؟ *" name="form.title"><input wire:model="form.title" maxlength="160" placeholder="مثلاً تماس دربارهٔ سفارش جدید" required></x-workspace.field>
-            <x-workspace.field label="یادداشت" name="form.note"><textarea wire:model="form.note" rows="3" maxlength="3000"></textarea></x-workspace.field>
-            <div class="v-form-footer"><button class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="save"><span wire:loading.remove wire:target="save">ذخیرهٔ پیگیری</span><span wire:loading wire:target="save">در حال ذخیره…</span></button><button type="button" class="s-btn" wire:click="$set('showForm', false)" @click="$refs.operationsHeading.focus()">انصراف</button></div>
-        </form>
+
+    @if($showForm)
+        <div class="crm-followup-modal-backdrop" wire:click.self="closeForm" wire:keydown.escape.window="closeForm">
+            <section class="crm-followup-modal" role="dialog" aria-modal="true" aria-labelledby="crm-followup-modal-title" wire:key="followup-modal-{{ $editingId ?? 'new' }}">
+                <header class="crm-followup-modal-head">
+                    <span class="crm-followup-modal-icon"><i data-lucide="{{ $editingId ? 'pencil' : 'plus' }}"></i></span>
+                    <div class="crm-followup-modal-heading">
+                        <h2 id="crm-followup-modal-title">{{ $editingId ? 'ویرایش پیگیری' : 'ثبت پیگیری جدید' }}</h2>
+                        <p>مشتری را پیدا کنید و جزئیات پیگیری را وارد کنید.</p>
+                    </div>
+                    <button type="button" class="crm-followup-modal-close" wire:click="closeForm" aria-label="بستن پنجره"><i data-lucide="x"></i></button>
+                </header>
+
+                <form wire:submit="save" class="crm-followup-modal-form">
+                    <div class="crm-followup-modal-body">
+                        <div class="crm-followup-field">
+                            <label for="crm-customer-search">مشتری <em>*</em></label>
+                            @if($selectedCustomer)
+                                <div class="crm-selected-customer">
+                                    <span class="crm-selected-customer-icon"><i data-lucide="user-round"></i></span>
+                                    <span class="crm-selected-customer-copy">
+                                        <strong>{{ $selectedCustomer->name }}</strong>
+                                        <small><bdi>{{ $selectedCustomer->mobile }}</bdi> <span>·</span> شناسه {{ number_format($selectedCustomer->id) }}</small>
+                                    </span>
+                                    <button type="button" wire:click="clearSelectedCustomer">تغییر مشتری</button>
+                                </div>
+                            @else
+                                <div class="crm-customer-picker">
+                                    <div class="crm-customer-search-wrap">
+                                        <i class="crm-customer-search-icon" data-lucide="search" aria-hidden="true"></i>
+                                        <input
+                                            id="crm-customer-search"
+                                            type="text"
+                                            wire:model.live.debounce.300ms="customerSearch"
+                                            placeholder="جست‌وجوی نام، شماره موبایل یا شناسه مشتری"
+                                            autocomplete="off"
+                                            maxlength="120"
+                                            role="combobox"
+                                            aria-autocomplete="list"
+                                            aria-controls="crm-customer-search-results"
+                                            aria-expanded="{{ $canSearchCustomers && !$selectedCustomer ? 'true' : 'false' }}"
+                                            x-init="$nextTick(() => $el.focus())"
+                                        >
+                                        @if($customerSearch !== '')
+                                            <button type="button" class="crm-customer-search-clear" wire:click="clearCustomerSearch" aria-label="پاک کردن جست‌وجو"><i data-lucide="x"></i></button>
+                                        @endif
+                                        <span class="crm-customer-search-loading" wire:loading wire:target="customerSearch"><i data-lucide="loader-circle"></i></span>
+                                    </div>
+                                    @if($canSearchCustomers)
+                                        <div class="crm-customer-search-results" id="crm-customer-search-results" role="listbox" aria-label="نتایج جست‌وجوی مشتری">
+                                            @forelse($customerOptions as $customer)
+                                                <button type="button" class="crm-customer-option" wire:key="crm-customer-option-{{ $customer->id }}" wire:click="selectCustomer({{ $customer->id }})" role="option">
+                                                    <span class="crm-customer-option-icon"><i data-lucide="user-round"></i></span>
+                                                    <span class="crm-customer-option-copy">
+                                                        <strong>{{ $customer->name }}</strong>
+                                                        <small><bdi>{{ $customer->mobile }}</bdi></small>
+                                                    </span>
+                                                    <span class="crm-customer-option-code">شناسه {{ number_format($customer->id) }}</span>
+                                                </button>
+                                            @empty
+                                                <div class="crm-customer-search-empty"><i data-lucide="search-x"></i><span>مشتری‌ای با این مشخصات پیدا نشد.</span></div>
+                                            @endforelse
+                                        </div>
+                                    @endif
+                                </div>
+                                @if(!$canSearchCustomers)
+                                    <small class="crm-followup-field-hint">برای جست‌وجو، حداقل دو حرف یا رقم وارد کنید.</small>
+                                @endif
+                            @endif
+                            @error('form.customer_id')<span class="crm-followup-field-error">{{ $message }}</span>@enderror
+                        </div>
+
+                        <div class="crm-followup-form-grid">
+                            <div class="crm-followup-field">
+                                <label for="crm-followup-title">موضوع پیگیری <em>*</em></label>
+                                <input id="crm-followup-title" type="text" wire:model="form.title" maxlength="160" placeholder="مثلاً تماس درباره سفارش جدید" required>
+                                @error('form.title')<span class="crm-followup-field-error">{{ $message }}</span>@enderror
+                            </div>
+                            <div class="crm-followup-field">
+                                <label for="crm-followup-date">تاریخ پیگیری — شمسی <em>*</em></label>
+                                <input id="crm-followup-date" type="text" wire:model="form.due_date" dir="ltr" maxlength="10" placeholder="۱۴۰۵/۰۹/۰۸" required>
+                                <small class="crm-followup-field-hint">سال/ماه/روز؛ مثال: ۱۴۰۵/۰۸/۲۰</small>
+                                @error('form.due_date')<span class="crm-followup-field-error">{{ $message }}</span>@enderror
+                            </div>
+                        </div>
+
+                        <div class="crm-followup-field">
+                            <label for="crm-followup-note">یادداشت <span>اختیاری</span></label>
+                            <textarea id="crm-followup-note" wire:model="form.note" rows="3" maxlength="3000" placeholder="جزئیات یا نکته‌ای که باید به خاطر داشته باشید..."></textarea>
+                            @error('form.note')<span class="crm-followup-field-error">{{ $message }}</span>@enderror
+                        </div>
+                    </div>
+
+                    <footer class="crm-followup-modal-footer">
+                        <span class="crm-followup-modal-safe"><i data-lucide="shield-check"></i> سوابق و اطلاعات قبلی مشتری حفظ می‌شوند.</span>
+                        <div>
+                            <button type="button" class="s-btn" wire:click="closeForm">انصراف</button>
+                            <button type="submit" class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="save">
+                                <span wire:loading.remove wire:target="save">ذخیره پیگیری</span>
+                                <span wire:loading wire:target="save">در حال ذخیره…</span>
+                                <i data-lucide="check"></i>
+                            </button>
+                        </div>
+                    </footer>
+                </form>
+            </section>
+        </div>
     @endif
     <section class="crm-followup-metrics" aria-label="خلاصه پیگیری‌ها">
         <button type="button" class="crm-metric crm-metric-overdue {{ $bucket === 'overdue' ? 'active' : '' }}" wire:click="selectBucket('overdue')" aria-pressed="{{ $bucket === 'overdue' ? 'true' : 'false' }}"><span class="crm-metric-icon"><i data-lucide="clock-alert"></i></span><span class="crm-metric-copy"><span>عقب‌افتاده</span><strong>{{ number_format($metrics['overdue']) }}</strong></span></button>

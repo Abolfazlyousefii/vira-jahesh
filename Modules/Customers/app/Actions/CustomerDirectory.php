@@ -40,11 +40,19 @@ final class CustomerDirectory
 
     public function options(string $search, ?int $selectedId = null)
     {
-        $customers = $this->search($search)->limit(50)->get();
-        if ($selectedId && ! $customers->contains('id', $selectedId) && ($selected = $this->visible()->find($selectedId))) {
-            $customers->prepend($selected);
+        $priority = collect();
+        if ($selectedId && ($selected = $this->visible()->find($selectedId))) {
+            $priority->push($selected);
         }
 
-        return $customers;
+        $compact = preg_replace('/[\\s\\-()]/u', '', WorkspaceAccess::digits($search));
+        if (ctype_digit($compact) && strlen($compact) <= 18 && ($exact = $this->visible()->find((int) $compact))) {
+            $priority->push($exact);
+        }
+
+        return $priority->merge($this->search($search)->limit(50)->get())
+            ->unique('id')
+            ->take(50)
+            ->values();
     }
 }

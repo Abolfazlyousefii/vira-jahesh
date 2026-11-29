@@ -27,6 +27,9 @@ class TransfersPage extends WorkspacePage
     public string $tab = 'documents';
 
     #[Locked]
+    public bool $modalOpen = false;
+
+    #[Locked]
     public array $selected = [];
 
     #[Locked]
@@ -52,9 +55,6 @@ class TransfersPage extends WorkspacePage
     public function mount(): void
     {
         $this->guard();
-        if ($this->canTransfer()) {
-            $this->tab = 'customers';
-        }
     }
 
     protected function guard(?string $permission = null): void
@@ -80,18 +80,60 @@ class TransfersPage extends WorkspacePage
 
     public function setTab(string $tab): void
     {
-        $this->guard();
-        abort_unless(in_array($tab, ['customers', 'sales', 'documents'], true), 422);
-        if ($tab !== 'documents') {
-            abort_unless($this->canTransfer(), 403);
+        if ($tab === 'documents') {
+            $this->closeTransferModal();
+
+            return;
         }
-        if ($tab === 'sales') {
+
+        $this->openTransferModal($tab);
+    }
+
+    public function openTransferModal(string $type = 'customers'): void
+    {
+        $this->guard();
+        abort_unless($this->canTransfer(), 403);
+        abort_unless(in_array($type, ['customers', 'sales'], true), 422);
+
+        if ($type === 'sales') {
             WorkspaceAccess::check('Sales', 'sales.view');
         }
-        $this->tab = $tab;
-        $this->reset('search', 'sourceId', 'targetId', 'reason', 'files', 'selected', 'documentId', 'documentType', 'documentSource', 'documentTarget');
+
+        $this->tab = $type;
+        $this->modalOpen = true;
+        $this->reset('search', 'sourceId', 'targetId', 'reason', 'files', 'selected', 'documentId');
         $this->uploadKey += 1;
         $this->resetValidation();
+        $this->resetPage();
+    }
+
+    public function closeTransferModal(): void
+    {
+        $this->guard();
+        $this->modalOpen = false;
+        $this->tab = 'documents';
+        $this->reset('search', 'sourceId', 'targetId', 'reason', 'files', 'selected');
+        $this->uploadKey += 1;
+        $this->resetValidation();
+        $this->resetPage();
+    }
+
+    public function setDocumentType(string $type): void
+    {
+        $this->guard();
+        abort_unless(in_array($type, ['', 'customers', 'sales'], true), 422);
+        if ($type === 'sales') {
+            WorkspaceAccess::check('Sales', 'sales.view');
+        }
+
+        $this->documentType = $type;
+        $this->resetPage();
+    }
+
+    public function clearDocumentFilters(): void
+    {
+        $this->guard();
+        $this->reset('search', 'documentType', 'documentSource', 'documentTarget');
         $this->resetPage();
     }
 
@@ -195,7 +237,7 @@ class TransfersPage extends WorkspacePage
         ], [], ['targetId' => 'فروشنده مقصد', 'reason' => 'علت انتقال', 'selected' => 'موارد انتقال', 'files' => 'پیوست‌ها', 'files.*' => 'فایل پیوست']);
 
         $document = app(RecordTransfer::class)->handle($this->tab, $this->selected, (int) $this->targetId, $this->reason, $this->files);
-        $this->setTab('documents');
+        $this->closeTransferModal();
         $this->documentId = $document->id;
         $this->notice = 'سند انتقال ثبت شد: '.$document->document_number;
     }
@@ -230,25 +272,43 @@ class TransfersPage extends WorkspacePage
             ->with(['creator:id,name', 'customers:id,transfer_document_id,from_employee_name', 'sales:id,transfer_document_id,from_employee_name'])->withCount(['customers', 'sales', 'attachments'])->latest('id');
     }
 
+    private function selectedRecords()
+    {
+        if (! $this->modalOpen || $this->selected === []) {
+            return collect();
+        }
+
+        $query = $this->tab === 'customers'
+            ? app(CustomerDirectory::class)->visible()
+            : Sale::visible();
+
+        return $query->whereKey(array_slice($this->selected, 0, 6))
+            ->with('assignedEmployee:id,name')
+            ->get();
+    }
+
     public function render()
     {
         $this->guard();
         $canTransfer = $this->canTransfer();
         $canSales = auth()->user()->can('sales.view');
         $records = null;
-        $documents = null;
         $employees = collect();
         $sellers = collect();
-        if ($this->tab === 'documents') {
-            $documents = $this->documents()->paginate(20);
-        } else {
+        $selectedRecords = collect();
+
+        if ($this->modalOpen) {
             $this->guardTransfer();
             $records = $this->records()->paginate(20);
             $employees = Employee::with(['manager', 'user'])->orderBy('name')->get();
             $sellers = $employees->filter(fn ($employee) => $employee->is_active
                 && app(SalesResponsibilityAccess::class)->isSeller($employee)
                 && (! $employee->user || $employee->user->is_active));
+            $selectedRecords = $this->selectedRecords();
         }
+
+        $documents = $this->documents()->paginate(20);
+        $documentQuery = app(TransferDocumentDirectory::class)->query();
 
         return view('sales::livewire.transfers', [
             'canTransfer' => $canTransfer,
@@ -257,10 +317,11 @@ class TransfersPage extends WorkspacePage
             'documents' => $documents,
             'employees' => $employees,
             'sellers' => $sellers,
+            'selectedRecords' => $selectedRecords,
             'detail' => $this->documentId ? app(TransferDocumentDirectory::class)->find($this->documentId) : null,
-            'customerCount' => app(CustomerDirectory::class)->visible()->count(),
-            'saleCount' => $canSales ? Sale::visible()->count() : null,
-            'documentCount' => app(TransferDocumentDirectory::class)->query()->count(),
+            'documentCount' => (clone $documentQuery)->count(),
+            'customerDocumentCount' => (clone $documentQuery)->where('type', 'customers')->count(),
+            'saleDocumentCount' => (clone $documentQuery)->where('type', 'sales')->count(),
         ])->layoutData(['title' => 'مدیریت انتقالات']);
     }
 }

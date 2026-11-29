@@ -4,12 +4,17 @@
             <h1>مشتریان</h1>
             <p>مشتریان مجموعه</p>
         </div>
+        <div class="vt-heading-actions">
+        @if(app(\Modules\Sales\Actions\TransferDocumentDirectory::class)->canBrowse())
+            <a class="c360-button c360-button-outline" href="{{ route('panel.customers.transfers') }}"><i data-lucide="arrow-left-right"></i> انتقالات</a>
+        @endif
         @can('customers.manage')
             <button id="customer-create-trigger" type="button" class="c360-button c360-button-primary" wire:click="create">
                 <i data-lucide="user-plus"></i>
                 مشتری جدید
             </button>
         @endcan
+        </div>
     </header>
 
     <x-workspace.feedback :notice="$notice" />

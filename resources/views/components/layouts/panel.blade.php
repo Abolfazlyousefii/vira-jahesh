@@ -12,6 +12,9 @@
     $groups = [
         ['key' => 'commerce', 'title' => 'بازرگانی', 'icon' => 'users', 'items' => [
             $link('Customers', 'customers.view', 'panel.customers', 'مشتریان', 'users'),
+            ...(app(\Modules\Sales\Actions\TransferDocumentDirectory::class)->canBrowse() ? [
+                $link('Customers', 'customers.view', 'panel.customers.transfers', 'انتقالات مشتریان', 'arrow-left-right'),
+            ] : []),
             $link('Crm', 'crm.view', 'panel.crm', 'ارتباطات و پیگیری', 'contact-round'),
             $link('Sales', 'sales.view', 'panel.sales', 'فروش و فاکتورها', 'receipt-text'),
             $link('Sales', 'sales.view', 'panel.reports', 'گزارش‌های فروش', 'chart-no-axes-combined'),

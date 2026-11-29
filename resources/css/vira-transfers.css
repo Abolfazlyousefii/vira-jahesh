@@ -1,0 +1,70 @@
+/* Transfer workspace: scoped to the existing light RTL V4 shell. */
+#jstudio .vt-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#jstudio .v4-app .vt-workspace{display:grid;gap:16px}
+#jstudio .v4-app .vt-heading{margin-bottom:0;flex-wrap:wrap}
+#jstudio .vt-role{display:inline-flex;align-items:center;gap:7px;color:#246c64;border:1px solid #d9ebe6;background:#f2f9f6;padding:8px 11px;border-radius:10px;font-size:11px}
+#jstudio .vt-role svg{width:15px;height:15px}
+#jstudio .vt-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+#jstudio .vt-metric{padding:15px 17px;display:flex;align-items:center;gap:13px}
+#jstudio .vt-metric p{margin:0;font-size:11px;color:#60727c}
+#jstudio .vt-metric strong{display:block;font-size:22px;color:#263b47;margin-top:3px}
+#jstudio .vt-mark{width:43px;height:43px;border-radius:12px;display:grid;place-items:center;flex:none}
+#jstudio .vt-blue{color:#527fc6;background:#edf3fc}
+#jstudio .vt-coral{color:#b96364;background:#fbefef}
+#jstudio .vt-teal{color:#128f84;background:#e8f6f2}
+#jstudio .vt-tabs{display:flex;gap:6px;border-bottom:1px solid #dce6e7;flex-wrap:wrap}
+#jstudio .vt-tabs button{display:flex;align-items:center;gap:7px;padding:11px 15px;border-bottom:2px solid transparent;color:#627780;font-weight:400}
+#jstudio .vt-tabs button.is-active{border-color:#128f84;color:#0e796f;font-weight:700}
+#jstudio .vt-tabs svg{width:16px;height:16px}
+#jstudio .vt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,310px);gap:14px;align-items:start}
+#jstudio .vt-list,#jstudio .vt-form-panel{min-width:0}
+#jstudio .vt-count{font-size:11px;color:#526a76;white-space:nowrap}
+#jstudio .vt-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 16px}
+#jstudio .vt-toolbar input,#jstudio .vt-toolbar select,#jstudio .vt-field input,#jstudio .vt-field select,#jstudio .vt-field textarea{border:1px solid #e0e8eb;background:#fcfdfd;border-radius:9px;min-height:39px;padding:9px 11px;color:#263b47;min-width:0;font-size:12px}
+#jstudio .vt-toolbar>input,#jstudio .vt-toolbar>select{flex:1 1 135px}
+#jstudio .vt-search{display:flex;align-items:center;gap:8px;flex:2 1 180px;border:1px solid #e0e8eb;border-radius:9px;padding-inline:10px;background:#fcfdfd;min-width:0;color:#657a84}
+#jstudio .vt-search input{border:0;flex:1;width:100%;padding-inline:0;background:transparent}
+#jstudio .vt-search svg{width:16px;height:16px;flex:none}
+#jstudio .vt-selection{padding:8px 16px;border-block:1px solid #edf1f2;background:#f9fbfb;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#60727c}
+#jstudio .vt-selection>div{display:flex;gap:12px;flex-wrap:wrap}
+#jstudio .vt-link{color:#0e796f;font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:11px}
+#jstudio .vt-scroll{overflow-x:auto;max-width:100%}
+#jstudio .vt-table{width:100%;border-collapse:collapse;text-align:right;font-size:12px;min-width:470px}
+#jstudio .vt-table th{padding:11px 13px;font-size:11px;color:#627780;background:#f7fafa;font-weight:400;white-space:nowrap}
+#jstudio .vt-table td{padding:12px 13px;border-bottom:1px solid #edf1f2;vertical-align:middle;overflow-wrap:anywhere}
+#jstudio .vt-table tr.vt-selected td{background:#eef8f5}
+#jstudio .vt-table input[type=checkbox]{width:17px;height:17px;accent-color:#128f84;cursor:pointer}
+#jstudio .vt-sub{display:block;font-size:11px;color:#627780;margin-top:4px;line-height:1.8}
+#jstudio .vt-empty{text-align:center;padding:35px;color:#627780}
+#jstudio .vt-pagination{padding:12px 16px}
+#jstudio .vt-form{padding:15px;display:grid;gap:11px}
+#jstudio .vt-field{display:grid;gap:5px;color:#344b58;font-weight:700;font-size:12px}
+#jstudio .vt-field :is(input,select,textarea){width:100%;font-weight:400}
+#jstudio .vt-field input[readonly]{background:#f3f6f7;color:#687c86}
+#jstudio .vt-field textarea{resize:vertical}
+#jstudio .vt-upload{display:grid;gap:5px;justify-items:center;border:1px dashed #b7d3cd;border-radius:11px;padding:14px 10px;text-align:center;color:#376961;background:#f7fbf9;overflow:hidden}
+#jstudio .vt-upload span{font-size:10px;color:#627780}
+#jstudio .vt-upload input{font-size:11px;width:100%;max-width:100%;margin-top:5px}
+#jstudio .vt-file{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #edf1f2;font-size:12px}
+#jstudio .vt-file>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#jstudio .vt-file small{color:#627780}
+#jstudio .vt-file svg{width:16px;height:16px;flex:none}
+#jstudio .vt-hint{display:flex;align-items:flex-start;gap:8px;border-radius:9px;background:#f0f7f5;color:#3d665e;padding:11px;font-size:11px;line-height:1.9}
+#jstudio .vt-hint svg{flex:none;width:17px;height:17px}
+#jstudio .vt-submit{width:100%}
+#jstudio .vt-docno{font-weight:700;color:#0e796f;white-space:nowrap}
+#jstudio .vt-detail-body{padding:20px}
+#jstudio .vt-document{color:#263b47;font-size:12px;line-height:1.85}
+#jstudio .vt-document-header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #e0e8eb;padding-bottom:14px}
+#jstudio .vt-document-header h2{font-size:20px!important;margin-top:5px}
+#jstudio .vt-document-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-block:15px}
+#jstudio .vt-document-meta dt{color:#627780;font-size:11px}
+#jstudio .vt-document-meta dd{font-weight:700;margin:3px 0 0;overflow-wrap:anywhere}
+#jstudio .vt-reason{padding:12px;background:#f6f9f9;border-radius:9px;margin-bottom:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#jstudio .vt-attachments{margin:16px 0}
+#jstudio .vt-print-page{max-width:850px;margin:25px auto;padding:25px;background:#fff;border:1px solid #e0e8eb;border-radius:12px;direction:rtl}
+#jstudio .vt-print-actions{display:flex;justify-content:space-between;gap:10px;padding-bottom:18px}
+#jstudio .vt-print-actions :is(a,button){padding:9px 14px;border:1px solid #dce6e7;border-radius:8px;color:#0e796f}
+@media(max-width:1050px){#jstudio .vt-grid{grid-template-columns:1fr}}
+@media(max-width:600px){#jstudio .vt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#jstudio .vt-metric{padding:11px;gap:8px}#jstudio .vt-mark{width:34px;height:34px}#jstudio .vt-metric strong{font-size:18px}#jstudio .vt-detail-body{padding:12px}#jstudio .vt-tabs button{padding-inline:9px}#jstudio .vt-print-page{margin:0;padding:12px}}
+@media print{#jstudio .vt-print-actions{display:none!important}#jstudio .vt-print-page{max-width:none;margin:0;border:0;padding:0}#jstudio .vt-print-page .vt-scroll{overflow:visible}#jstudio .vt-print-page .vt-table{min-width:0}#jstudio .vt-print-page tr{break-inside:avoid}#jstudio .vt-print-page thead{display:table-header-group}}

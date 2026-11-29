@@ -9,7 +9,7 @@ final class CrmDashboardData
 {
     public function due(): array
     {
-        $query = FollowUp::query()->where('status', 'open')->where('due_at', '<=', now());
+        $query = FollowUp::visible()->where('status', 'open')->where('due_at', '<=', now());
 
         return [
             'count' => (clone $query)->count(),

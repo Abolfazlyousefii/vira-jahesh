@@ -8,6 +8,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Core\Livewire\WorkspacePage;
+use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Crm\Actions\SaveFollowUp;
 use Modules\Crm\Models\FollowUp;
@@ -105,6 +106,9 @@ class CustomersPage extends WorkspacePage
         ])['form'];
 
         $customer = $this->editingId ? app(CustomerDirectory::class)->find($this->editingId) : new Customer;
+        if (! $customer->exists) {
+            $customer->assigned_employee_id = app(SalesResponsibilityAccess::class)->initialAssigneeId();
+        }
         $customer->fill($data)->save();
 
         $this->showForm = false;
@@ -534,7 +538,7 @@ class CustomersPage extends WorkspacePage
             'canSales' => $canSales,
             'canCrm' => $canCrm,
             'canManageCrm' => $canManageCrm,
-            'followUpCustomer' => $this->followUpCustomerId ? Customer::find($this->followUpCustomerId) : null,
+            'followUpCustomer' => $this->followUpCustomerId ? app(CustomerDirectory::class)->visible()->find($this->followUpCustomerId) : null,
         ])->layoutData(['title' => 'مشتریان']);
     }
 }

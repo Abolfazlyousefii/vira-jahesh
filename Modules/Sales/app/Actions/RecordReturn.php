@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Inventory\Actions\StockLedger;
+use Modules\Sales\Models\Sale;
 use Modules\Sales\Models\SaleItem;
 use Modules\Sales\Models\SaleReturn;
 
@@ -29,6 +30,7 @@ final class RecordReturn
         try {
             return DB::transaction(function () use ($token, $itemId, $quantity, $reason, $method, $hash) {
                 $line = SaleItem::lockForUpdate()->findOrFail($itemId);
+                Sale::visible()->findOrFail($line->sale_id);
                 // Conditional increment also protects SQLite, where row locks are unavailable.
                 $updated = SaleItem::whereKey($line->id)->whereRaw('returned_quantity <= quantity - ?', [$quantity])->increment('returned_quantity', $quantity);
                 if ($updated !== 1) {
@@ -53,6 +55,7 @@ final class RecordReturn
     private function repeated(SaleReturn $return, string $hash): SaleReturn
     {
         abort_unless($return->user_id === auth()->id(), 403);
+        Sale::visible()->findOrFail($return->item->sale_id);
         if (! hash_equals($return->request_hash, $hash)) {
             throw ValidationException::withMessages(['returnQuantity' => 'این درخواست قبلاً با اطلاعات دیگری ثبت شده؛ مرجوعی تازه باز کنید.']);
         }

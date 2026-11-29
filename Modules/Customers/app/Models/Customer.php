@@ -18,7 +18,6 @@ class Customer extends Model
         'city',
         'address',
         'note',
-        'assigned_employee_id',
     ];
 
     protected function casts(): array

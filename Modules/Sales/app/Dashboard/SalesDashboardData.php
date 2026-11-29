@@ -56,7 +56,7 @@ final class SalesDashboardData
 
     public function recent(): array
     {
-        return Sale::query()->latest('id')->limit(3)->get([
+        return Sale::visible()->latest('id')->limit(3)->get([
             'id', 'customer_name', 'total_toman', 'created_at', 'channel',
         ])->map(fn (Sale $sale) => [
             'id' => $sale->id,

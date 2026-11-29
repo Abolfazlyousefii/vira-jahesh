@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Actions\ProductDirectory;
+use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Customers\Actions\CustomerDirectory;
 use Modules\Inventory\Actions\StockLedger;
@@ -35,6 +36,8 @@ final class RecordSale
                     'customer_name' => $customerId ? app(CustomerDirectory::class)->find($customerId)->name : 'مشتری گذری',
                     'user_id' => auth()->id(), 'channel' => $channel, 'payment_method' => $paymentMethod, 'total_toman' => 0,
                 ]);
+                $sale->assigned_employee_id = app(SalesResponsibilityAccess::class)->initialAssigneeId();
+                $sale->save();
                 $total = 0;
                 foreach ($normalized as $item) {
                     $product = app(ProductDirectory::class)->forSale($item['product_id']);
@@ -64,7 +67,7 @@ final class RecordSale
 
     private function repeated(Sale $sale, string $hash): Sale
     {
-        abort_unless($sale->user_id === auth()->id(), 403);
+        abort_unless($sale->user_id === auth()->id() && Sale::visible()->whereKey($sale->id)->exists(), 403);
         if (! hash_equals($sale->request_hash, $hash)) {
             throw ValidationException::withMessages(['items' => 'این درخواست قبلاً با اطلاعات دیگری ثبت شده است. فاکتور تازه باز کنید.']);
         }

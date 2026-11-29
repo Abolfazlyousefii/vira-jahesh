@@ -230,7 +230,7 @@ class SalesPage extends WorkspacePage
 
     protected function saleQuery()
     {
-        return Sale::query()->when($this->channel === 'pos' && ! auth()->user()->can('sales.view'), fn ($q) => $q->where('user_id', auth()->id()));
+        return Sale::visible()->when($this->channel === 'pos' && ! auth()->user()->can('sales.view'), fn ($q) => $q->where('user_id', auth()->id()));
     }
 
     public function render()

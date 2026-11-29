@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Crm\Models\FollowUp;
+use Modules\Customers\Actions\CustomerDirectory;
 use Morilog\Jalali\Jalalian;
 
 final class SaveFollowUp
@@ -30,7 +31,8 @@ final class SaveFollowUp
             throw ValidationException::withMessages(['form.due_date' => 'تاریخ شمسی معتبر مانند ۱۴۰۵/۰۸/۲۰ وارد کنید.']);
         }
         unset($data['due_date']);
-        $record = $id ? FollowUp::findOrFail($id) : new FollowUp(['user_id' => auth()->id()]);
+        app(CustomerDirectory::class)->find((int) $data['customer_id']);
+        $record = $id ? FollowUp::visible()->findOrFail($id) : new FollowUp(['user_id' => auth()->id()]);
         $record->fill([...$data, 'due_at' => $dueAt])->save();
 
         return $record;

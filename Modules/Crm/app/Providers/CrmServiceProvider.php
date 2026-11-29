@@ -21,7 +21,7 @@ class CrmServiceProvider extends ModuleServiceProvider
                 fn () => app(CrmDashboardData::class)->due(), 25
             );
             $registry->register('crm.open', 'پیگیری‌های باز', 'Crm', 'crm.view', 'core::dashboard.widgets.metric', fn () => [
-                'value' => FollowUp::where('status', 'open')->count(), 'unit' => 'پیگیری', 'description' => 'کارهایی که هنوز انجام نشده‌اند', 'route' => 'panel.crm', 'label' => 'رسیدگی به پیگیری‌ها',
+                'value' => FollowUp::visible()->where('status', 'open')->count(), 'unit' => 'پیگیری', 'description' => 'کارهایی که هنوز انجام نشده‌اند', 'route' => 'panel.crm', 'label' => 'رسیدگی به پیگیری‌ها',
             ]);
         });
     }

@@ -64,6 +64,14 @@ class CustomerProfilePage extends WorkspacePage
 
     public array $followUpForm = ['title' => '', 'due_date' => '', 'note' => ''];
 
+    protected function guard(?string $permission = null): void
+    {
+        parent::guard($permission);
+        if (isset($this->customerId)) {
+            app(CustomerDirectory::class)->find($this->customerId);
+        }
+    }
+
     public function mount(int $customerId = 0): void
     {
         parent::mount();

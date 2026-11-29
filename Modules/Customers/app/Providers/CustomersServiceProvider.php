@@ -4,7 +4,7 @@ namespace Modules\Customers\Providers;
 
 use App\Support\ModuleServiceProvider;
 use Modules\Core\Dashboard\WidgetRegistry;
-use Modules\Customers\Models\Customer;
+use Modules\Customers\Actions\CustomerDirectory;
 
 class CustomersServiceProvider extends ModuleServiceProvider
 {
@@ -15,7 +15,7 @@ class CustomersServiceProvider extends ModuleServiceProvider
         parent::boot();
         $this->callAfterResolving(WidgetRegistry::class, function ($registry): void {
             $registry->register('customers.count', 'مشتریان ثبت‌شده', 'Customers', 'customers.view', 'core::dashboard.widgets.metric', fn () => [
-                'value' => Customer::count(), 'unit' => 'نفر', 'description' => 'پرونده‌های مشتریان فروشگاه', 'route' => 'panel.customers', 'label' => 'مشاهدهٔ مشتریان',
+                'value' => app(CustomerDirectory::class)->visible()->count(), 'unit' => 'نفر', 'description' => 'پرونده‌های مشتریان فروشگاه', 'route' => 'panel.customers', 'label' => 'مشاهدهٔ مشتریان',
             ]);
         });
     }

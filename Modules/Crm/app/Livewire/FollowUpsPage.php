@@ -39,7 +39,7 @@ class FollowUpsPage extends WorkspacePage
     public function edit(int $id): void
     {
         $this->guard('crm.manage');
-        $followup = FollowUp::findOrFail($id);
+        $followup = FollowUp::visible()->findOrFail($id);
         $this->editingId = $id;
         $this->form = $followup->only(['customer_id', 'title', 'note']);
         $this->form['due_date'] = Jalalian::fromCarbon($followup->due_at->timezone('Asia/Tehran'))->format('Y/m/d');
@@ -73,7 +73,7 @@ class FollowUpsPage extends WorkspacePage
         $search = mb_substr($this->search, 0, 160);
 
         return view('crm::livewire.follow-ups', [
-            'followups' => FollowUp::with('customer')->when(in_array($this->filter, ['open', 'done'], true), fn ($q) => $q->where('status', $this->filter))->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('title', 'like', '%'.$search.'%')->orWhereHas('customer', fn ($q) => $q->where('name', 'like', '%'.$search.'%'))))->orderBy('due_at')->paginate(12),
+            'followups' => FollowUp::visible()->with('customer')->when(in_array($this->filter, ['open', 'done'], true), fn ($q) => $q->where('status', $this->filter))->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('title', 'like', '%'.$search.'%')->orWhereHas('customer', fn ($q) => $q->where('name', 'like', '%'.$search.'%'))))->orderBy('due_at')->paginate(12),
             'customers' => auth()->user()->can('crm.manage') ? app(CustomerDirectory::class)->options($this->customerSearch, (int) ($this->form['customer_id'] ?? 0) ?: null) : collect(),
         ])->layoutData(['title' => 'پیگیری مشتریان']);
     }

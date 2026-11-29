@@ -6,8 +6,8 @@ use App\Support\ModuleAccess;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
-use Modules\Crm\Actions\DailyFollowUpReminder;
 use Livewire\Component;
+use Modules\Crm\Actions\DailyFollowUpReminder;
 use Modules\Core\Dashboard\WidgetRegistry;
 use Modules\Core\Models\DashboardWidgetPreference;
 

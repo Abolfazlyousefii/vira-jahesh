@@ -24,7 +24,9 @@ final class DailyFollowUpReminder
         $overdue = (clone $query)->where('due_at', '<', $todayUtc)->count();
         $todayCount = (clone $query)->where('due_at', '>=', $todayUtc)->count();
 
-        if ($overdue + $todayCount === 0) return null;
+        if ($overdue + $todayCount === 0) {
+            return null;
+        }
 
         $inserted = DB::table('crm_followup_reminder_views')->insertOrIgnore([
             'user_id' => $user->id,
@@ -32,7 +34,9 @@ final class DailyFollowUpReminder
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-        if ($inserted !== 1) return null;
+        if ($inserted !== 1) {
+            return null;
+        }
 
         $items = (clone $query)->with('customer')->orderBy('due_at')->orderBy('id')->limit(6)->get()
             ->map(fn (FollowUp $item) => [

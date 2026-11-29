@@ -36,7 +36,9 @@ class CrmFollowUpsExperienceTest extends TestCase
     private function customer(string $name, ?int $employeeId = null): Customer
     {
         $customer = Customer::create(['name' => $name, 'mobile' => '0912'.str_pad((string) (++$this->mobileSequence), 7, '0', STR_PAD_LEFT)]);
-        if ($employeeId !== null) $customer->forceFill(['assigned_employee_id' => $employeeId])->save();
+        if ($employeeId !== null) {
+            $customer->forceFill(['assigned_employee_id' => $employeeId])->save();
+        }
         return $customer;
     }
 

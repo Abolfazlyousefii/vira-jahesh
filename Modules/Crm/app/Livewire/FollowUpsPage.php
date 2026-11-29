@@ -35,9 +35,13 @@ class FollowUpsPage extends WorkspacePage
     public string $bucket = 'all';
 
     public string $customerSearch = '';
+
     public int $calendarYear = 1405;
+
     public int $calendarMonth = 1;
+
     public ?string $selectedDate = null;
+
     public array $form = ['customer_id' => '', 'title' => '', 'due_date' => '', 'note' => ''];
 
     public function mount(): void
@@ -51,7 +55,9 @@ class FollowUpsPage extends WorkspacePage
     private function teamUserIds(): array
     {
         $user = auth()->user();
-        if (! $user?->is_active) return [];
+        if (! $user?->is_active) {
+            return [];
+        }
 
         if ($user->hasRole('owner')) {
             return Employee::where('is_active', true)->whereNotNull('user_id')->where('user_id', '!=', $user->id)
@@ -59,7 +65,9 @@ class FollowUpsPage extends WorkspacePage
         }
 
         $employee = Employee::where('user_id', $user->id)->where('is_active', true)->first();
-        if (! $employee) return [];
+        if (! $employee) {
+            return [];
+        }
 
         $employees = Employee::where('is_active', true)->get(['id', 'user_id', 'manager_id']);
         $frontier = [(int) $employee->id];
@@ -78,11 +86,15 @@ class FollowUpsPage extends WorkspacePage
     {
         $user = auth()->user();
         $scopes = ['mine'];
-        if ($this->teamUserIds() !== []) $scopes[] = 'team';
+        if ($this->teamUserIds() !== []) {
+            $scopes[] = 'team';
+        }
 
         $employee = $user ? Employee::where('user_id', $user->id)->first() : null;
         $canSeeAll = $user?->is_active && ($user->hasRole('owner') || ! $employee || ($employee->is_active && ! app(SalesResponsibilityAccess::class)->isSeller($employee)));
-        if ($canSeeAll) $scopes[] = 'all';
+        if ($canSeeAll) {
+            $scopes[] = 'all';
+        }
 
         return $scopes;
     }
@@ -123,7 +135,9 @@ class FollowUpsPage extends WorkspacePage
     public function save(): void
     {
         $this->guard('crm.manage');
-        if ($this->editingId) $this->scopeQuery()->findOrFail($this->editingId);
+        if ($this->editingId) {
+            $this->scopeQuery()->findOrFail($this->editingId);
+        }
         app(SaveFollowUp::class)->handle($this->form, $this->editingId);
         $this->showForm = false;
         $this->bucket = 'all';
@@ -160,8 +174,13 @@ class FollowUpsPage extends WorkspacePage
     {
         abort_unless(in_array($direction, [-1, 1], true), 422);
         $this->calendarMonth += $direction;
-        if ($this->calendarMonth < 1) { $this->calendarMonth = 12; $this->calendarYear--; }
-        elseif ($this->calendarMonth > 12) { $this->calendarMonth = 1; $this->calendarYear++; }
+        if ($this->calendarMonth < 1) {
+            $this->calendarMonth = 12;
+            $this->calendarYear--;
+        } elseif ($this->calendarMonth > 12) {
+            $this->calendarMonth = 1;
+            $this->calendarYear++;
+        }
         abort_unless($this->calendarYear >= 1300 && $this->calendarYear <= 1499, 422);
         $this->selectedDate = null;
         $this->bucket = 'all';
@@ -188,12 +207,21 @@ class FollowUpsPage extends WorkspacePage
 
     public function updatedFilter(): void
     {
-        if ($this->filter !== 'open') $this->bucket = 'all';
+        if ($this->filter !== 'open') {
+            $this->bucket = 'all';
+        }
         $this->resetPage();
     }
 
-    public function updatedScope(): void { $this->resetPage(); }
-    public function updatedBucket(): void { $this->resetPage(); }
+    public function updatedScope(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedBucket(): void
+    {
+        $this->resetPage();
+    }
 
     public function render()
     {
@@ -218,7 +246,9 @@ class FollowUpsPage extends WorkspacePage
         ];
 
         $query = clone $base;
-        if ($this->filter !== 'all') $query->where('status', $this->filter);
+        if ($this->filter !== 'all') {
+            $query->where('status', $this->filter);
+        }
         if ($this->bucket !== 'all') {
             $query->where('status', 'open')
                 ->when($this->bucket === 'overdue', fn ($q) => $q->where('due_at', '<', $todayUtc))
@@ -255,7 +285,9 @@ class FollowUpsPage extends WorkspacePage
         $last = Jalalian::fromFormat('Y/m/d', sprintf('%04d/%02d/01', $nextYear, $nextMonth));
         $end = Carbon::createFromFormat('!Y-m-d', $last->toCarbon()->format('Y-m-d'), 'Asia/Tehran');
         $calendarQuery = clone $base;
-        if ($this->filter !== 'all') $calendarQuery->where('status', $this->filter);
+        if ($this->filter !== 'all') {
+            $calendarQuery->where('status', $this->filter);
+        }
         $counts = [];
         foreach ($calendarQuery->where('due_at', '>=', $start->copy()->utc())->where('due_at', '<', $end->copy()->utc())->get(['due_at']) as $item) {
             $date = Jalalian::fromCarbon($item->due_at->timezone('Asia/Tehran'))->format('Y/m/d');

@@ -14,6 +14,7 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Sales\Actions\RecordTransfer;
 use Modules\Sales\Livewire\TransfersPage;
 use Modules\Sales\Models\Sale;
+use Modules\Sales\Models\TransferDocument;
 use Tests\TestCase;
 
 class TransferWorkspaceTest extends TestCase
@@ -223,7 +224,7 @@ class TransferWorkspaceTest extends TestCase
         $this->assertSame($target->id, $second->fresh()->assigned_employee_id);
         $this->assertDatabaseCount('transfer_documents', 1);
 
-        $document = \Modules\Sales\Models\TransferDocument::query()->firstOrFail();
+        $document = TransferDocument::query()->firstOrFail();
         $attachment = $document->attachments()->firstOrFail();
         $this->get(route('panel.transfers.attachments.download', [$document->id, $attachment->id]))
             ->assertOk()

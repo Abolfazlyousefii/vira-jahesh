@@ -21,6 +21,7 @@ final class CustomerDirectory
         if (preg_match('/^[0-9]+$/', $compact)) {
             $search = $compact;
         }
+        $customerCode = ctype_digit($compact) && strlen($compact) <= 18 ? (int) $compact : null;
         // LIKE wildcards are not user-facing search operators.
         $search = str_replace(['%', '_'], '', $search);
 
@@ -28,6 +29,7 @@ final class CustomerDirectory
             ->where('name', 'like', '%'.$search.'%')
             ->orWhere('mobile', 'like', '%'.$search.'%')
             ->orWhereHas('phoneNumbers', fn ($phones) => $phones->where('number_normalized', 'like', '%'.$search.'%'))
+            ->when($customerCode !== null, fn ($q) => $q->orWhereKey($customerCode))
         ))->orderBy('name')->orderBy('id');
     }
 

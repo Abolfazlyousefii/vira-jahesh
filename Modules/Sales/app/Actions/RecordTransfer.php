@@ -17,7 +17,7 @@ use Throwable;
 
 final class RecordTransfer
 {
-    public function handle(string $type, array $ids, int $targetId, string $reason, array $files = []): TransferDocument
+    public function handle(string $type, array $ids, int $targetId, string $reason, array $files = [], ?int $sourceId = null): TransferDocument
     {
         WorkspaceAccess::check('Customers', 'customers.view');
         abort_unless(app(SalesResponsibilityAccess::class)->canTransfer(), 403);
@@ -44,11 +44,18 @@ final class RecordTransfer
         $metadata = $attachments->stage($files);
 
         try {
-            return DB::transaction(function () use ($type, $ids, $targetId, $reason, $metadata): TransferDocument {
+            return DB::transaction(function () use ($type, $ids, $targetId, $reason, $metadata, $sourceId): TransferDocument {
                 $access = app(SalesResponsibilityAccess::class);
                 if (! auth()->user()->hasRole('owner')) {
                     $actor = Employee::where('user_id', auth()->id())->lockForUpdate()->first();
                     abort_unless($actor && $access->isSalesManager($actor), 403);
+                }
+
+                if ($sourceId !== null && $sourceId > 0) {
+                    $source = Employee::with('manager')->lockForUpdate()->find($sourceId);
+                    if (! $source || ! $access->isSeller($source)) {
+                        throw ValidationException::withMessages(['sourceId' => 'مسئول مبدأ معتبر نیست.']);
+                    }
                 }
 
                 $target = Employee::with('user')->lockForUpdate()->find($targetId);
@@ -61,6 +68,12 @@ final class RecordTransfer
                 $records = $model::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
                 if ($records->count() !== count($ids)) {
                     throw ValidationException::withMessages(['ids' => 'یک یا چند مورد انتخاب‌شده دیگر در دسترس نیست.']);
+                }
+
+                if ($sourceId !== null && $records->contains(fn ($record) => $sourceId === 0
+                    ? $record->assigned_employee_id !== null
+                    : (int) $record->assigned_employee_id !== $sourceId)) {
+                    throw ValidationException::withMessages(['sourceId' => 'مسئول مبدأ بعضی موارد تغییر کرده است؛ جست‌وجو را تازه کنید.']);
                 }
 
                 if ($records->contains(fn ($record) => $record->assigned_employee_id === $target->id)) {

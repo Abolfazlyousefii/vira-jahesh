@@ -153,135 +153,140 @@
 
                         <div class="vt-modal-fields">
                             <label class="vt-field">
-                                از مسئول
-                                <select wire:model.live="sourceId" aria-label="مسئول مبدأ">
-                                    <option value="">همه مسئولان</option>
+                                مسئول مبدأ <span aria-hidden="true">*</span>
+                                <select wire:model.live="sourceId" required aria-label="مسئول مبدأ">
+                                    <option value="">انتخاب مسئول مبدأ</option>
                                     <option value="unassigned">بدون مسئول</option>
-                                    @foreach($employees as $employee)
-                                        <option value="{{ $employee->id }}">{{ $employee->name }}</option>
+                                    @foreach($sourceEmployees as $sourceEmployee)
+                                        <option value="{{ $sourceEmployee->id }}">{{ $sourceEmployee->name }}{{ $sourceEmployee->is_active && (!$sourceEmployee->user || $sourceEmployee->user->is_active) ? '' : ' · غیرفعال' }}</option>
                                     @endforeach
                                 </select>
+                                @error('sourceId')<small class="vt-error">{{ $message }}</small>@enderror
                             </label>
                             <label class="vt-field">
-                                به مسئول <span aria-hidden="true">*</span>
+                                مسئول مقصد <span aria-hidden="true">*</span>
                                 <select wire:model="targetId" required aria-label="مسئول مقصد">
                                     <option value="">انتخاب مسئول مقصد</option>
                                     @foreach($sellers as $seller)
-                                        <option value="{{ $seller->id }}">{{ $seller->name }} · {{ $seller->position_title }}</option>
+                                        <option value="{{ $seller->id }}">{{ $seller->name }}</option>
                                     @endforeach
                                 </select>
                                 @error('targetId')<small class="vt-error">{{ $message }}</small>@enderror
                             </label>
                         </div>
 
+                        @if($sourceId !== '' && $sourceId !== 'unassigned' && $sourceId === $targetId)
+                            <p class="vt-error">مسئول مبدأ و مقصد نمی‌توانند یکسان باشند.</p>
+                        @endif
+
                         <label class="vt-modal-search">
-                            <i data-lucide="search"></i>
-                            <input type="search" wire:model.live.debounce.350ms="search" maxlength="120" placeholder="{{ $tab === 'customers' ? 'جست‌وجوی نام یا شماره تماس مشتری...' : 'جست‌وجوی شماره فاکتور یا نام مشتری...' }}" aria-label="جست‌وجوی موارد انتقال">
+                            <i data-lucide="{{ $tab === 'customers' ? 'search' : 'receipt' }}"></i>
+                            <input type="search" wire:model.live.debounce.350ms="recordSearch" maxlength="120"
+                                placeholder="{{ $tab === 'customers' ? 'نام، کد مشتری یا شماره تماس را جست‌وجو کنید...' : 'شماره فاکتور را وارد کنید...' }}"
+                                aria-label="{{ $tab === 'customers' ? 'جست‌وجوی مشتری بر اساس نام، کد یا شماره تماس' : 'جست‌وجوی شماره فاکتور' }}"
+                                @disabled($sourceId === '')>
                         </label>
 
                         <div class="vt-modal-section-head">
                             <div>
-                                <h3>انتخاب موارد</h3>
-                                <span class="vt-sub">{{ number_format($records->total()) }} مورد پیدا شد</span>
+                                <h3>نتایج جست‌وجو</h3>
+                                <span class="vt-sub">
+                                    @if($sourceId === '')
+                                        ابتدا مسئول مبدأ را انتخاب کنید.
+                                    @elseif(trim($recordSearch) === '')
+                                        {{ $tab === 'customers' ? 'نام، کد یا شماره تماس مشتری را بنویسید.' : 'شماره فاکتور را وارد کنید.' }}
+                                    @else
+                                        {{ number_format($records->count()) }} مورد پیدا شد
+                                    @endif
+                                </span>
                             </div>
                             <div class="vt-selection-actions">
                                 <span class="vt-selected-count"><strong>{{ number_format(count($selected)) }}</strong> انتخاب‌شده</span>
-                                <button type="button" class="vt-link" wire:click="selectPage" wire:loading.attr="disabled">انتخاب همین صفحه</button>
-                                <button type="button" class="vt-link" wire:click="clearSelection" wire:loading.attr="disabled">پاک کردن</button>
+                                @if($records->isNotEmpty())
+                                    <button type="button" class="vt-link" wire:click="selectSearchResults" wire:loading.attr="disabled">انتخاب همه نتایج</button>
+                                @endif
+                                @if(count($selected) > 0)
+                                    <button type="button" class="vt-link" wire:click="clearSelection" wire:loading.attr="disabled">پاک کردن انتخاب‌ها</button>
+                                @endif
                             </div>
                         </div>
 
-                        <div class="vt-modal-results">
-                            <table class="vt-table">
-                                <thead>
-                                    <tr>
-                                        <th scope="col">انتخاب</th>
-                                        <th scope="col">{{ $tab === 'customers' ? 'مشتری' : 'فاکتور / مشتری' }}</th>
-                                        <th scope="col">مسئول فعلی</th>
-                                        <th scope="col">{{ $tab === 'customers' ? 'نوع مشتری' : 'مبلغ (تومان)' }}</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($records as $record)
-                                        <tr wire:key="modal-{{ $tab }}-{{ $record->id }}" @class(['vt-selected' => in_array($record->id, $selected, true)])>
-                                            <td><input type="checkbox" aria-label="انتخاب مورد {{ $record->id }}" wire:click="toggleRecord({{ $record->id }})" wire:loading.attr="disabled" @checked(in_array($record->id, $selected, true))></td>
-                                            <td>
-                                                @if($tab === 'customers')
-                                                    <strong>{{ $record->name }}</strong><span class="vt-sub">{{ $record->mobile ?: 'بدون شماره تماس' }}</span>
-                                                @else
-                                                    <strong>فاکتور #{{ $record->id }}</strong><span class="vt-sub">{{ $record->customer_name ?: 'فروش بدون مشتری' }}</span>
-                                                @endif
-                                            </td>
-                                            <td>{{ $record->assignedEmployee?->name ?? 'بدون مسئول' }}</td>
+                        <div class="vt-result-list" aria-live="polite">
+                            @if($sourceId === '')
+                                <div class="vt-empty-state">
+                                    <i data-lucide="users"></i>
+                                    <strong>مسئول مبدأ را انتخاب کنید</strong>
+                                    <span>فهرست مشتریان یا فاکتورها بر اساس مسئول انتخاب‌شده نمایش داده می‌شود.</span>
+                                </div>
+                            @elseif(trim($recordSearch) === '')
+                                <div class="vt-empty-state">
+                                    <i data-lucide="{{ $tab === 'customers' ? 'search' : 'receipt-text' }}"></i>
+                                    <strong>{{ $tab === 'customers' ? 'جست‌وجوی مشتری' : 'جست‌وجوی فاکتور' }}</strong>
+                                    <span>{{ $tab === 'customers' ? 'نام، کد مشتری یا شماره تماس را وارد کنید.' : 'شماره فاکتور را وارد کنید تا همان فاکتور پیدا شود.' }}</span>
+                                </div>
+                            @elseif($records->isEmpty())
+                                <div class="vt-empty-state">
+                                    <i data-lucide="search-x"></i>
+                                    <strong>موردی پیدا نشد</strong>
+                                    <span>عبارت جست‌وجو یا مسئول مبدأ را بررسی کنید.</span>
+                                </div>
+                            @else
+                                @foreach($records as $record)
+                                    <label class="vt-result-row" wire:key="result-{{ $tab }}-{{ $record->id }}">
+                                        <input type="checkbox" wire:click="toggleRecord({{ $record->id }})" wire:loading.attr="disabled" @checked(in_array($record->id, $selected, true)) aria-label="انتخاب مورد {{ $record->id }}">
+                                        <span class="vt-result-main">
                                             @if($tab === 'customers')
-                                                <td>{{ $record->customer_type === 'business' ? 'حقوقی' : 'حقیقی' }}</td>
+                                                <strong>{{ $record->name }}</strong>
+                                                <small>کد مشتری: <bdi>{{ number_format($record->id) }}</bdi> <span aria-hidden="true">·</span> {{ $record->mobile ?: 'بدون شماره تماس' }}</small>
                                             @else
-                                                <td><bdi>{{ number_format($record->total_toman) }}</bdi></td>
+                                                <strong>فاکتور <bdi>#{{ number_format($record->id) }}</bdi></strong>
+                                                <small>{{ $record->customer_name ?: 'فروش بدون مشتری' }} <span aria-hidden="true">·</span> <bdi>{{ number_format($record->total_toman) }}</bdi> تومان</small>
                                             @endif
-                                        </tr>
-                                    @empty
-                                        <tr><td colspan="4" class="vt-empty">موردی مطابق جست‌وجو پیدا نشد.</td></tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+                                        </span>
+                                        <span class="vt-result-owner">
+                                            <small>مسئول فعلی</small>
+                                            <strong>{{ $record->assignedEmployee?->name ?? 'بدون مسئول' }}</strong>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            @endif
                         </div>
-                        <div class="vt-pagination vt-modal-pagination">{{ $records->links() }}</div>
 
                         @if(count($selected) > 0)
-                            <section class="vt-selected-box" aria-live="polite">
-                                <div class="vt-modal-section-head">
-                                    <div><h3>موارد انتخاب‌شده</h3><span class="vt-sub">حداکثر ۵۰۰ مورد در هر سند</span></div>
-                                    <strong>{{ number_format(count($selected)) }} مورد</strong>
+                            <div class="vt-selected-summary" aria-live="polite">
+                                <div class="vt-selected-summary-head">
+                                    <strong>{{ number_format(count($selected)) }} مورد برای انتقال انتخاب شده</strong>
+                                    <span>با یک سند ثبت می‌شوند</span>
                                 </div>
-                                <div class="vt-selected-list">
+                                <div class="vt-selected-chips">
                                     @foreach($selectedRecords as $selectedRecord)
-                                        <div class="vt-selected-item" wire:key="selected-{{ $selectedRecord->id }}">
-                                            <span class="vt-selected-check"><i data-lucide="check"></i></span>
-                                            <strong>{{ $tab === 'customers' ? $selectedRecord->name : 'فاکتور #'.$selectedRecord->id }}</strong>
-                                            <span class="vt-sub">{{ $tab === 'customers' ? ($selectedRecord->mobile ?: 'بدون شماره') : ($selectedRecord->customer_name ?: 'بدون مشتری') }}</span>
-                                            <button type="button" class="vt-remove-selected" wire:click="toggleRecord({{ $selectedRecord->id }})" aria-label="حذف از انتخاب‌ها"><i data-lucide="x"></i></button>
-                                        </div>
+                                        <span class="vt-selected-chip" wire:key="selected-{{ $selectedRecord->id }}">
+                                            {{ $tab === 'customers' ? $selectedRecord->name : 'فاکتور #'.$selectedRecord->id }}
+                                            <button type="button" wire:click="toggleRecord({{ $selectedRecord->id }})" aria-label="حذف از انتخاب‌ها"><i data-lucide="x"></i></button>
+                                        </span>
                                     @endforeach
                                     @if(count($selected) > $selectedRecords->count())
-                                        <p class="vt-sub">و {{ number_format(count($selected) - $selectedRecords->count()) }} مورد دیگر...</p>
+                                        <span class="vt-sub">و {{ number_format(count($selected) - $selectedRecords->count()) }} مورد دیگر</span>
                                     @endif
                                 </div>
-                            </section>
+                            </div>
                         @endif
 
                         <label class="vt-field vt-reason-field">
                             علت انتقال <span aria-hidden="true">*</span>
-                            <textarea wire:model="reason" maxlength="2000" rows="3" required placeholder="دلیل واگذاری مسئولیت را بنویسید..."></textarea>
+                            <textarea wire:model="reason" maxlength="2000" rows="2" required placeholder="علت تغییر مسئولیت را بنویسید..."></textarea>
                             @error('reason')<small class="vt-error">{{ $message }}</small>@enderror
                         </label>
 
-                        <label class="vt-upload" wire:key="transfer-upload-{{ $uploadKey }}">
-                            <i data-lucide="image-plus"></i>
-                            <strong>بارگذاری فایل (PDF یا تصویر)</strong>
-                            <span>فایل را انتخاب کنید یا اینجا رها کنید · حداکثر ۵ فایل، هرکدام ۵ مگابایت</span>
-                            <input type="file" wire:model="files" multiple accept=".pdf,.jpg,.jpeg,.png,.webp">
-                        </label>
-                        <div wire:loading wire:target="files" role="status" class="vt-sub">در حال بارگذاری فایل‌ها...</div>
-                        @error('files')<small class="vt-error">{{ $message }}</small>@enderror
-                        @foreach($files as $index => $file)
-                            @if($file instanceof \Illuminate\Http\UploadedFile)
-                                <div class="vt-file" wire:key="attachment-{{ $index }}">
-                                    <i data-lucide="receipt-text"></i>
-                                    <span>{{ $file->getClientOriginalName() }}</span>
-                                    <button type="button" class="vt-link" wire:click="removeFile({{ $index }})" aria-label="حذف پیوست"><i data-lucide="x"></i></button>
-                                </div>
-                            @endif
-                        @endforeach
-
                         <div class="vt-hint">
                             <i data-lucide="shield-check"></i>
-                            <span>{{ $tab === 'customers' ? 'فقط مسئول مشتری تغییر می‌کند؛ فاکتورها، پیگیری‌ها و سوابق خرید حفظ می‌شوند.' : 'فقط مسئول فاکتور تغییر می‌کند؛ مبلغ، مشتری، اقلام، پرداخت‌ها و ثبت‌کننده اولیه ثابت می‌مانند.' }}</span>
+                            <span>{{ $tab === 'customers' ? 'فقط مسئول فروش مشتری تغییر می‌کند؛ اطلاعات، سوابق خرید و پیگیری‌ها حفظ می‌شوند.' : 'فقط مسئول فاکتور تغییر می‌کند؛ مبلغ، مشتری، اقلام و پرداخت‌ها بدون تغییر می‌مانند.' }}</span>
                         </div>
                     </div>
 
                     <footer class="vt-modal-footer">
                         <button type="button" class="c360-button c360-button-outline" wire:click="closeTransferModal">انصراف</button>
-                        <button class="c360-button c360-button-primary vt-submit" type="submit" wire:loading.attr="disabled" @disabled(count($selected) === 0 || $targetId === '')>
+                        <button class="c360-button c360-button-primary vt-submit" type="submit" wire:loading.attr="disabled" @disabled(count($selected) === 0 || $sourceId === '' || $targetId === '' || ($sourceId !== 'unassigned' && $sourceId === $targetId))>
                             <i data-lucide="check"></i>
                             ثبت سند و انتقال
                             <span>({{ number_format(count($selected)) }})</span>

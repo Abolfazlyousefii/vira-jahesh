@@ -7,8 +7,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Modules\Core\Models\Employee;
+use Modules\Crm\Actions\CompleteFollowUp;
+use Modules\Crm\Models\FollowUp;
 use Modules\Customers\Actions\CustomerDirectory;
+use Modules\Customers\Livewire\CustomerProfilePage;
+use Modules\Customers\Livewire\CustomersPage;
 use Modules\Customers\Models\Customer;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Sales\Actions\RecordTransfer;
@@ -169,5 +174,92 @@ class TransferOperationsTest extends TestCase
         $this->assertNotSame($document->document_number, $second->document_number);
         $this->assertSame(2, TransferDocument::count());
         $this->assertSame(2, (int) DB::table('transfer_document_sequences')->value('last_number'));
+    }
+
+    public function test_new_customer_created_by_seller_is_assigned_to_that_seller(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $seller = $this->staff('فروشنده', $manager);
+        $this->actingAs($seller->user);
+
+        Livewire::test(CustomersPage::class)
+            ->call('create')
+            ->set('form.name', 'مشتری جدید')
+            ->set('form.mobile', '09120000004')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('customers', ['mobile' => '09120000004', 'assigned_employee_id' => $seller->id]);
+    }
+
+    public function test_stale_customer_profile_cannot_remove_a_phone_after_transfer(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $target = $this->staff('فروشنده', $manager);
+        $customer = $this->customer('09120000001', $source);
+        $phone = $customer->phoneNumbers()->create(['type' => 'work', 'number_normalized' => '02112345678']);
+        $this->actingAs($source->user);
+        $profile = Livewire::test(CustomerProfilePage::class, ['customerId' => $customer->id]);
+
+        $customer->forceFill(['assigned_employee_id' => $target->id])->save();
+        $profile->call('removePhone', $phone->id)->assertNotFound();
+        $this->assertDatabaseHas('customer_phone_numbers', ['id' => $phone->id]);
+    }
+
+    public function test_seller_cannot_complete_follow_up_of_another_customer(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $seller = $this->staff('فروشنده', $manager);
+        $other = $this->staff('فروشنده', $manager);
+        $seller->user->givePermissionTo(['crm.view', 'crm.manage']);
+        $customer = $this->customer('09120000001', $other);
+        $followUp = FollowUp::create([
+            'customer_id' => $customer->id,
+            'user_id' => $other->user_id,
+            'title' => 'پیگیری محرمانه',
+            'due_at' => now(),
+            'status' => 'open',
+        ]);
+
+        $this->actingAs($seller->user);
+        $this->assertFalse(FollowUp::visible()->whereKey($followUp->id)->exists());
+
+        try {
+            app(CompleteFollowUp::class)->handle($followUp->id);
+            $this->fail('Unauthorized follow-up completion was accepted.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            $this->assertSame('open', $followUp->fresh()->status);
+        }
+    }
+
+    public function test_inactive_target_and_disabled_customer_module_reject_transfer(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $target = $this->staff('فروشنده', $manager);
+        $target->update(['is_active' => false]);
+        $customer = $this->customer('09120000001');
+        $this->actingAs($manager->user);
+
+        try {
+            app(RecordTransfer::class)->handle('customers', [$customer->id], $target->id, 'آزمایش');
+            $this->fail('Inactive seller was accepted.');
+        } catch (ValidationException) {
+            $this->assertNull($customer->fresh()->assigned_employee_id);
+        }
+
+        $target->update(['is_active' => true]);
+        config(['vira.modules.Customers.enabled' => false]);
+        try {
+            app(RecordTransfer::class)->handle('customers', [$customer->id], $target->id, 'آزمایش');
+            $this->fail('Disabled customer module accepted transfer.');
+        } catch (HttpException $exception) {
+            $this->assertSame(404, $exception->getStatusCode());
+        }
+        $this->assertDatabaseCount('transfer_documents', 0);
     }
 }

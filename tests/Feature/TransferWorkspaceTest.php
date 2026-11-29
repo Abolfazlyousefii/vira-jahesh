@@ -43,6 +43,26 @@ class TransferWorkspaceTest extends TestCase
         return $customer;
     }
 
+    public function test_transfer_workspace_opens_on_archive_and_manager_can_open_new_transfer_modal(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $this->actingAs($manager->user);
+
+        Livewire::test(TransfersPage::class)
+            ->assertSet('tab', 'documents')
+            ->assertSet('modalOpen', false)
+            ->assertSee('آرشیو اسناد انتقال')
+            ->assertSee('ثبت انتقال جدید')
+            ->call('openTransferModal', 'customers')
+            ->assertSet('modalOpen', true)
+            ->assertSet('tab', 'customers')
+            ->assertSee('موارد انتخاب‌شده')
+            ->call('closeTransferModal')
+            ->assertSet('modalOpen', false)
+            ->assertSet('tab', 'documents');
+    }
+
     public function test_manager_can_open_workspace_and_submit_group_transfer_with_attachment(): void
     {
         $this->seed();
@@ -55,6 +75,7 @@ class TransferWorkspaceTest extends TestCase
         $this->actingAs($manager->user)->get(route('panel.customers.transfers'))->assertOk()->assertSee('مدیریت انتقالات');
 
         Livewire::test(TransfersPage::class)
+            ->call('openTransferModal', 'customers')
             ->call('selectPage')
             ->set('targetId', (string) $target->id)
             ->set('reason', 'توزیع مشتریان')
@@ -148,7 +169,7 @@ class TransferWorkspaceTest extends TestCase
         $this->actingAs($manager->user);
 
         Livewire::test(TransfersPage::class)
-            ->call('setTab', 'sales')
+            ->call('openTransferModal', 'sales')
             ->call('toggleRecord', $sale->id)
             ->set('targetId', (string) $target->id)
             ->set('reason', 'تغییر مسئول فاکتور')
@@ -172,13 +193,14 @@ class TransferWorkspaceTest extends TestCase
         $this->actingAs($manager->user);
 
         Livewire::test(TransfersPage::class)
+            ->call('openTransferModal', 'customers')
             ->set('search', 'آریا')
             ->call('selectPage')
             ->assertSet('selected', [$first->id])
             ->set('search', 'پارس')
             ->call('selectPage')
             ->assertSet('selected', [$first->id, $second->id])
-            ->call('setTab', 'sales')
+            ->call('openTransferModal', 'sales')
             ->assertSet('selected', []);
     }
 
@@ -206,10 +228,10 @@ class TransferWorkspaceTest extends TestCase
         $this->get(route('panel.customers.transfers'))->assertOk();
 
         Livewire::test(TransfersPage::class)
-            ->assertSet('tab', 'customers')
-            ->call('setTab', 'sales')
+            ->assertSet('tab', 'documents')
+            ->call('openTransferModal', 'sales')
             ->assertSet('tab', 'sales')
-            ->call('setTab', 'customers')
+            ->call('openTransferModal', 'customers')
             ->call('selectPage')
             ->assertSet('selected', [$first->id, $second->id])
             ->set('targetId', (string) $target->id)

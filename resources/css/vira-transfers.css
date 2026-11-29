@@ -1,70 +1,138 @@
-/* Transfer workspace: scoped to the existing light RTL V4 shell. */
-#jstudio .vt-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#jstudio .v4-app .vt-workspace{display:grid;gap:16px}
-#jstudio .v4-app .vt-heading{margin-bottom:0;flex-wrap:wrap}
-#jstudio .vt-role{display:inline-flex;align-items:center;gap:7px;color:#246c64;border:1px solid #d9ebe6;background:#f2f9f6;padding:8px 11px;border-radius:10px;font-size:11px}
-#jstudio .vt-role svg{width:15px;height:15px}
-#jstudio .vt-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-#jstudio .vt-metric{padding:15px 17px;display:flex;align-items:center;gap:13px}
-#jstudio .vt-metric p{margin:0;font-size:11px;color:#60727c}
-#jstudio .vt-metric strong{display:block;font-size:22px;color:#263b47;margin-top:3px}
-#jstudio .vt-mark{width:43px;height:43px;border-radius:12px;display:grid;place-items:center;flex:none}
-#jstudio .vt-blue{color:#527fc6;background:#edf3fc}
-#jstudio .vt-coral{color:#b96364;background:#fbefef}
-#jstudio .vt-teal{color:#128f84;background:#e8f6f2}
-#jstudio .vt-tabs{display:flex;gap:6px;border-bottom:1px solid #dce6e7;flex-wrap:wrap}
-#jstudio .vt-tabs button{display:flex;align-items:center;gap:7px;padding:11px 15px;border-bottom:2px solid transparent;color:#627780;font-weight:400}
-#jstudio .vt-tabs button.is-active{border-color:#128f84;color:#0e796f;font-weight:700}
-#jstudio .vt-tabs svg{width:16px;height:16px}
-#jstudio .vt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,310px);gap:14px;align-items:start}
-#jstudio .vt-list,#jstudio .vt-form-panel{min-width:0}
-#jstudio .vt-count{font-size:11px;color:#526a76;white-space:nowrap}
-#jstudio .vt-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:13px 16px}
-#jstudio .vt-toolbar input,#jstudio .vt-toolbar select,#jstudio .vt-field input,#jstudio .vt-field select,#jstudio .vt-field textarea{border:1px solid #e0e8eb;background:#fcfdfd;border-radius:9px;min-height:39px;padding:9px 11px;color:#263b47;min-width:0;font-size:12px}
-#jstudio .vt-toolbar>input,#jstudio .vt-toolbar>select{flex:1 1 135px}
-#jstudio .vt-search{display:flex;align-items:center;gap:8px;flex:2 1 180px;border:1px solid #e0e8eb;border-radius:9px;padding-inline:10px;background:#fcfdfd;min-width:0;color:#657a84}
-#jstudio .vt-search input{border:0;flex:1;width:100%;padding-inline:0;background:transparent}
-#jstudio .vt-search svg{width:16px;height:16px;flex:none}
-#jstudio .vt-selection{padding:8px 16px;border-block:1px solid #edf1f2;background:#f9fbfb;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#60727c}
-#jstudio .vt-selection>div{display:flex;gap:12px;flex-wrap:wrap}
-#jstudio .vt-link{color:#0e796f;font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:11px}
-#jstudio .vt-scroll{overflow-x:auto;max-width:100%}
-#jstudio .vt-table{width:100%;border-collapse:collapse;text-align:right;font-size:12px;min-width:470px}
-#jstudio .vt-table th{padding:11px 13px;font-size:11px;color:#627780;background:#f7fafa;font-weight:400;white-space:nowrap}
-#jstudio .vt-table td{padding:12px 13px;border-bottom:1px solid #edf1f2;vertical-align:middle;overflow-wrap:anywhere}
-#jstudio .vt-table tr.vt-selected td{background:#eef8f5}
-#jstudio .vt-table input[type=checkbox]{width:17px;height:17px;accent-color:#128f84;cursor:pointer}
-#jstudio .vt-sub{display:block;font-size:11px;color:#627780;margin-top:4px;line-height:1.8}
-#jstudio .vt-empty{text-align:center;padding:35px;color:#627780}
-#jstudio .vt-pagination{padding:12px 16px}
-#jstudio .vt-form{padding:15px;display:grid;gap:11px}
-#jstudio .vt-field{display:grid;gap:5px;color:#344b58;font-weight:700;font-size:12px}
-#jstudio .vt-field :is(input,select,textarea){width:100%;font-weight:400}
-#jstudio .vt-field input[readonly]{background:#f3f6f7;color:#687c86}
-#jstudio .vt-field textarea{resize:vertical}
-#jstudio .vt-upload{display:grid;gap:5px;justify-items:center;border:1px dashed #b7d3cd;border-radius:11px;padding:14px 10px;text-align:center;color:#376961;background:#f7fbf9;overflow:hidden}
-#jstudio .vt-upload span{font-size:10px;color:#627780}
-#jstudio .vt-upload input{font-size:11px;width:100%;max-width:100%;margin-top:5px}
-#jstudio .vt-file{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #edf1f2;font-size:12px}
-#jstudio .vt-file>span{flex:1;min-width:0;overflow-wrap:anywhere}
-#jstudio .vt-file small{color:#627780}
-#jstudio .vt-file svg{width:16px;height:16px;flex:none}
-#jstudio .vt-hint{display:flex;align-items:flex-start;gap:8px;border-radius:9px;background:#f0f7f5;color:#3d665e;padding:11px;font-size:11px;line-height:1.9}
-#jstudio .vt-hint svg{flex:none;width:17px;height:17px}
-#jstudio .vt-submit{width:100%}
-#jstudio .vt-docno{font-weight:700;color:#0e796f;white-space:nowrap}
-#jstudio .vt-detail-body{padding:20px}
-#jstudio .vt-document{color:#263b47;font-size:12px;line-height:1.85}
-#jstudio .vt-document-header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #e0e8eb;padding-bottom:14px}
-#jstudio .vt-document-header h2{font-size:20px!important;margin-top:5px}
-#jstudio .vt-document-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-block:15px}
-#jstudio .vt-document-meta dt{color:#627780;font-size:11px}
-#jstudio .vt-document-meta dd{font-weight:700;margin:3px 0 0;overflow-wrap:anywhere}
-#jstudio .vt-reason{padding:12px;background:#f6f9f9;border-radius:9px;margin-bottom:15px;white-space:pre-wrap;overflow-wrap:anywhere}
-#jstudio .vt-attachments{margin:16px 0}
-#jstudio .vt-print-page{max-width:850px;margin:25px auto;padding:25px;background:#fff;border:1px solid #e0e8eb;border-radius:12px;direction:rtl}
-#jstudio .vt-print-actions{display:flex;justify-content:space-between;gap:10px;padding-bottom:18px}
-#jstudio .vt-print-actions :is(a,button){padding:9px 14px;border:1px solid #dce6e7;border-radius:8px;color:#0e796f}
-@media(max-width:1050px){#jstudio .vt-grid{grid-template-columns:1fr}}
-@media(max-width:600px){#jstudio .vt-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#jstudio .vt-metric{padding:11px;gap:8px}#jstudio .vt-mark{width:34px;height:34px}#jstudio .vt-metric strong{font-size:18px}#jstudio .vt-detail-body{padding:12px}#jstudio .vt-tabs button{padding-inline:9px}#jstudio .vt-print-page{margin:0;padding:12px}}
-@media print{#jstudio .vt-print-actions{display:none!important}#jstudio .vt-print-page{max-width:none;margin:0;border:0;padding:0}#jstudio .vt-print-page .vt-scroll{overflow:visible}#jstudio .vt-print-page .vt-table{min-width:0}#jstudio .vt-print-page tr{break-inside:avoid}#jstudio .vt-print-page thead{display:table-header-group}}
+/* Minimal, responsive transfer archive and registration workflow. */
+#jstudio .v4-app .vt-workspace{display:grid;gap:16px;min-width:0}
+#jstudio .v4-app .vt-heading{margin:4px 0 2px;align-items:center;flex-wrap:wrap}
+#jstudio .v4-app .vt-heading h1{font-size:22px}
+#jstudio .v4-app .vt-heading p{font-size:11px;margin-top:5px}
+#jstudio .v4-app .vt-heading-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#jstudio .v4-app .vt-new-button{min-height:42px;padding-inline:17px}
+#jstudio .v4-app .vt-role{display:inline-flex;align-items:center;gap:7px;color:#52727a;background:#f7faf9;border:1px solid #e7efed;padding:8px 11px;border-radius:9px;font-size:11px}
+#jstudio .v4-app .vt-role svg{width:15px;height:15px}
+#jstudio .v4-app .vt-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#jstudio .v4-app .vt-metric{padding:15px 17px;display:flex;align-items:center;gap:12px;min-height:78px}
+#jstudio .v4-app .vt-metric p{margin:0;font-size:11px;color:#758991}
+#jstudio .v4-app .vt-metric strong{display:block;font-size:21px;color:#263f4a;margin-top:3px;font-weight:750}
+#jstudio .v4-app .vt-mark{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none}
+#jstudio .v4-app .vt-mark svg{width:19px;height:19px}
+#jstudio .v4-app .vt-blue{color:#527fc6;background:#edf3fc}
+#jstudio .v4-app .vt-teal{color:#128f84;background:#e8f6f2}
+#jstudio .v4-app .vt-purple{color:#9274c8;background:#f3effb}
+#jstudio .v4-app .vt-archive{overflow:hidden}
+#jstudio .v4-app .vt-archive-head{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;padding:17px 19px 0}
+#jstudio .v4-app .vt-archive-head h2{font-size:14px}
+#jstudio .v4-app .vt-archive-head p{font-size:10px;margin-top:3px}
+#jstudio .v4-app .vt-tabs{display:flex;align-items:center;gap:3px;padding:4px;background:#f4f7f7;border-radius:10px;flex-wrap:wrap}
+#jstudio .v4-app .vt-tabs button{min-height:34px;padding:7px 13px;border:0;border-radius:8px;background:transparent;color:#71848b;font-size:11px;white-space:nowrap}
+#jstudio .v4-app .vt-tabs button.is-active{background:#fff;color:#087e75;font-weight:700;box-shadow:0 1px 4px rgba(24,57,64,.08)}
+#jstudio .v4-app .vt-toolbar{display:grid;grid-template-columns:minmax(180px,1.35fr) repeat(2,minmax(140px,1fr)) auto;align-items:end;gap:10px;padding:16px 19px;border-bottom:1px solid #edf1f2}
+#jstudio .v4-app .vt-filter{display:grid;gap:5px;min-width:0;color:#647981;font-size:10px}
+#jstudio .v4-app .vt-filter>input,#jstudio .v4-app .vt-filter-control{height:39px;min-width:0;border:1px solid #e3eaeb;border-radius:9px;background:#fff;color:#2c4650}
+#jstudio .v4-app .vt-filter>input{width:100%;padding:8px 10px;font:inherit;font-size:11px}
+#jstudio .v4-app .vt-filter>input:focus,#jstudio .v4-app .vt-filter-control:focus-within{outline:0;border-color:#9bcfc8;box-shadow:0 0 0 3px #128f8410}
+#jstudio .v4-app .vt-filter-control{display:flex;align-items:center;gap:8px;padding-inline:10px;color:#8a9ba0}
+#jstudio .v4-app .vt-filter-control svg{width:16px;height:16px;flex:none}
+#jstudio .v4-app .vt-filter-control input{border:0;flex:1;min-width:0;width:100%;height:100%;padding:0;background:transparent;outline:0;font:inherit;font-size:11px;color:#2c4650}
+#jstudio .v4-app .vt-clear{min-height:39px;padding-inline:12px;font-size:10px}
+#jstudio .v4-app .vt-scroll{overflow-x:auto;max-width:100%}
+#jstudio .v4-app .vt-table{width:100%;border-collapse:collapse;text-align:right;font-size:11px;min-width:850px}
+#jstudio .v4-app .vt-table th{padding:11px 13px;font-size:10px;color:#82939a;background:#fafcfc;font-weight:600;white-space:nowrap}
+#jstudio .v4-app .vt-table td{padding:12px 13px;border-bottom:1px solid #eff2f3;vertical-align:middle;white-space:nowrap}
+#jstudio .v4-app .vt-table tbody tr:last-child td{border-bottom:0}
+#jstudio .v4-app .vt-table tbody tr:hover{background:#fbfdfd}
+#jstudio .v4-app .vt-docno{font-weight:750;color:#087e75;white-space:nowrap}
+#jstudio .v4-app .vt-type-pill{display:inline-flex;align-items:center;gap:5px;border-radius:7px;padding:5px 8px;font-size:10px;white-space:nowrap}
+#jstudio .v4-app .vt-type-pill svg{width:14px;height:14px}
+#jstudio .v4-app .vt-customer-type{color:#477eb6;background:#edf4fc}
+#jstudio .v4-app .vt-invoice-type{color:#8267b2;background:#f3effb}
+#jstudio .v4-app .vt-status{display:inline-flex;align-items:center;gap:4px;color:#20816b;background:#eaf7f1;border-radius:7px;padding:5px 8px;font-size:10px}
+#jstudio .v4-app .vt-status svg{width:13px;height:13px}
+#jstudio .v4-app .vt-view-button{min-height:30px;padding:4px 11px;font-size:10px}
+#jstudio .v4-app .vt-empty{text-align:center;padding:35px 15px!important;color:#89999f}
+#jstudio .v4-app .vt-pagination{padding:12px 17px}
+#jstudio .v4-app .vt-heading-actions .c360-button svg{width:16px;height:16px}
+#jstudio .v4-app .vt-detail{overflow:hidden}
+#jstudio .v4-app .vt-detail-body{padding:20px}
+#jstudio .v4-app .vt-document{color:#263b47;font-size:12px;line-height:1.85}
+#jstudio .v4-app .vt-document-header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #e0e8eb;padding-bottom:14px}
+#jstudio .v4-app .vt-document-header h2{font-size:20px!important;margin-top:5px}
+#jstudio .v4-app .vt-document-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-block:15px}
+#jstudio .v4-app .vt-document-meta dt{color:#627780;font-size:11px}
+#jstudio .v4-app .vt-document-meta dd{font-weight:700;margin:3px 0 0;overflow-wrap:anywhere}
+#jstudio .v4-app .vt-reason{padding:12px;background:#f6f9f9;border-radius:9px;margin-bottom:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+#jstudio .v4-app .vt-attachments{margin:16px 0}
+#jstudio .v4-app .vt-modal-backdrop{position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:20px;background:rgba(19,39,49,.48);backdrop-filter:blur(3px)}
+#jstudio .v4-app .vt-modal{width:min(760px,100%);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1px solid #e5ecec;border-radius:16px;box-shadow:0 22px 70px rgba(10,35,43,.23);direction:rtl}
+#jstudio .v4-app .vt-modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 19px;border-bottom:1px solid #edf1f2;flex:none}
+#jstudio .v4-app .vt-modal-header>div{display:flex;align-items:center;gap:11px;min-width:0}
+#jstudio .v4-app .vt-modal-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#eaf6f3;color:#128f84;flex:none}
+#jstudio .v4-app .vt-modal-icon svg{width:19px;height:19px}
+#jstudio .v4-app .vt-modal-header h2{font-size:15px;margin:0;color:#263f4a}
+#jstudio .v4-app .vt-modal-header p{font-size:10px;margin:3px 0 0;color:#82939a}
+#jstudio .v4-app .vt-modal-close{width:34px;height:34px;display:grid;place-items:center;border:1px solid #e7edef;border-radius:9px;background:#fff;color:#74878e;flex:none}
+#jstudio .v4-app .vt-modal-close:hover{background:#f6f9f9;color:#2c4650}
+#jstudio .v4-app .vt-modal-close svg{width:17px;height:17px}
+#jstudio .v4-app .vt-modal-form{display:flex;flex-direction:column;min-height:0}
+#jstudio .v4-app .vt-modal-body{padding:16px 19px;overflow-y:auto;display:grid;gap:13px;min-height:0}
+#jstudio .v4-app .vt-type-switch{display:flex;gap:7px;padding:3px;background:#f5f8f8;border-radius:10px}
+#jstudio .v4-app .vt-type-switch button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:37px;padding:7px 12px;border:1px solid transparent;border-radius:8px;background:transparent;color:#71848b;font-size:11px}
+#jstudio .v4-app .vt-type-switch button svg{width:15px;height:15px}
+#jstudio .v4-app .vt-type-switch button.is-active{background:#fff;border-color:#dcebe8;color:#087e75;font-weight:700;box-shadow:0 1px 4px rgba(24,57,64,.05)}
+#jstudio .v4-app .vt-modal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#jstudio .v4-app .vt-field{display:grid;gap:6px;min-width:0;color:#425a64;font-size:11px;font-weight:650}
+#jstudio .v4-app .vt-field :is(input,select,textarea){width:100%;min-width:0;min-height:39px;border:1px solid #e2e9eb;border-radius:9px;padding:8px 10px;background:#fff;color:#2c4650;font:inherit;font-weight:400;font-size:11px;outline:0}
+#jstudio .v4-app .vt-field :is(input,select,textarea):focus{border-color:#9bcfc8;box-shadow:0 0 0 3px #128f8410}
+#jstudio .v4-app .vt-field textarea{resize:vertical;line-height:1.8}
+#jstudio .v4-app .vt-modal-search{height:40px;display:flex;align-items:center;gap:8px;padding-inline:11px;border:1px solid #e2e9eb;border-radius:9px;color:#82939a}
+#jstudio .v4-app .vt-modal-search:focus-within{border-color:#9bcfc8;box-shadow:0 0 0 3px #128f8410}
+#jstudio .v4-app .vt-modal-search svg{width:16px;height:16px;flex:none}
+#jstudio .v4-app .vt-modal-search input{width:100%;min-width:0;height:100%;border:0;outline:0;background:transparent;color:#2c4650;font:inherit;font-size:11px}
+#jstudio .v4-app .vt-modal-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#jstudio .v4-app .vt-modal-section-head h3{margin:0;font-size:11px;color:#344d57}
+#jstudio .v4-app .vt-sub{display:block;font-size:10px;color:#87979d;margin-top:3px;line-height:1.7}
+#jstudio .v4-app .vt-selection-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#jstudio .v4-app .vt-selected-count{font-size:10px;color:#526b73}
+#jstudio .v4-app .vt-selected-count strong{color:#087e75;font-size:12px}
+#jstudio .v4-app .vt-link{padding:0;border:0;background:none;color:#087e75;font-weight:650;text-decoration:none;text-underline-offset:3px;font-size:10px}
+#jstudio .v4-app .vt-link:hover{text-decoration:underline}
+#jstudio .v4-app .vt-modal-results{max-height:235px;overflow:auto;border:1px solid #edf1f2;border-radius:10px}
+#jstudio .v4-app .vt-modal-results .vt-table{min-width:540px}
+#jstudio .v4-app .vt-modal-results .vt-table th{position:sticky;top:0;z-index:1}
+#jstudio .v4-app .vt-modal-results .vt-table th,#jstudio .v4-app .vt-modal-results .vt-table td{padding:9px 11px}
+#jstudio .v4-app .vt-modal-results .vt-table td:first-child{width:45px}
+#jstudio .v4-app .vt-modal-results input[type=checkbox]{width:16px;height:16px;accent-color:#128f84;cursor:pointer}
+#jstudio .v4-app .vt-modal-results tr.vt-selected td{background:#f0f8f5}
+#jstudio .v4-app .vt-modal-results strong{font-size:10px;color:#344d57}
+#jstudio .v4-app .vt-modal-pagination{padding:5px 0}
+#jstudio .v4-app .vt-selected-box{padding:11px 12px;border:1px solid #e8efed;border-radius:10px;background:#fbfdfc}
+#jstudio .v4-app .vt-selected-box .vt-modal-section-head>strong{font-size:11px;color:#087e75}
+#jstudio .v4-app .vt-selected-list{display:grid;gap:5px;margin-top:8px}
+#jstudio .v4-app .vt-selected-item{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 0;border-top:1px solid #eff3f1}
+#jstudio .v4-app .vt-selected-item>strong{font-size:10px;color:#344d57;white-space:nowrap}
+#jstudio .v4-app .vt-selected-item>.vt-sub{margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jstudio .v4-app .vt-selected-check{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:#e4f5ed;color:#21836d;flex:none}
+#jstudio .v4-app .vt-selected-check svg{width:13px;height:13px}
+#jstudio .v4-app .vt-remove-selected{width:25px;height:25px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#91a0a5;flex:none}
+#jstudio .v4-app .vt-remove-selected:hover{background:#f9eeee;color:#b85c62}
+#jstudio .v4-app .vt-remove-selected svg{width:14px;height:14px}
+#jstudio .v4-app .vt-error{font-size:10px;color:#b64e57;font-weight:500}
+#jstudio .v4-app .vt-upload{display:grid;gap:5px;justify-items:center;padding:13px 12px;border:1px dashed #b9d6d0;border-radius:10px;background:#f9fcfb;text-align:center;color:#376961;cursor:pointer}
+#jstudio .v4-app .vt-upload>svg{width:21px;height:21px;color:#168f83}
+#jstudio .v4-app .vt-upload strong{font-size:11px}
+#jstudio .v4-app .vt-upload span{font-size:10px;color:#82939a}
+#jstudio .v4-app .vt-upload input{max-width:100%;font-size:10px}
+#jstudio .v4-app .vt-file{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #edf1f2;font-size:11px}
+#jstudio .v4-app .vt-file>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#jstudio .v4-app .vt-file svg{width:15px;height:15px;flex:none}
+#jstudio .v4-app .vt-hint{display:flex;align-items:flex-start;gap:8px;padding:10px 11px;border-radius:9px;background:#f0f7f5;color:#476c64;font-size:10px;line-height:1.9}
+#jstudio .v4-app .vt-hint svg{width:16px;height:16px;flex:none;margin-top:2px}
+#jstudio .v4-app .vt-modal-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:12px 19px;border-top:1px solid #edf1f2;background:#fff;flex:none}
+#jstudio .v4-app .vt-modal-footer .c360-button{min-height:39px}
+#jstudio .v4-app .vt-submit{min-width:190px}
+#jstudio .v4-app .vt-submit span{font-size:10px;opacity:.85}
+#jstudio .v4-app .vt-print-page{max-width:850px;margin:25px auto;padding:25px;background:#fff;border:1px solid #e0e8eb;border-radius:12px;direction:rtl}
+#jstudio .v4-app .vt-print-actions{display:flex;justify-content:space-between;gap:10px;padding-bottom:18px}
+#jstudio .v4-app .vt-print-actions :is(a,button){padding:9px 14px;border:1px solid #dce6e7;border-radius:8px;color:#0e796f}
+@media(max-width:1050px){#jstudio .v4-app .vt-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#jstudio .v4-app .vt-clear{justify-self:start}}
+@media(max-width:700px){#jstudio .v4-app .vt-metrics{grid-template-columns:1fr}#jstudio .v4-app .vt-metric{min-height:65px;padding:11px 13px}#jstudio .v4-app .vt-mark{width:35px;height:35px}#jstudio .v4-app .vt-metric strong{font-size:18px}#jstudio .v4-app .vt-archive-head{align-items:flex-start;padding:14px 13px 0}#jstudio .v4-app .vt-toolbar{grid-template-columns:1fr;padding:13px}#jstudio .v4-app .vt-detail-body{padding:12px}#jstudio .v4-app .vt-modal-backdrop{padding:8px}#jstudio .v4-app .vt-modal{max-height:calc(100dvh - 16px);border-radius:13px}#jstudio .v4-app .vt-modal-header{padding:12px 13px}#jstudio .v4-app .vt-modal-body{padding:12px 13px;gap:11px}#jstudio .v4-app .vt-modal-fields{grid-template-columns:1fr}#jstudio .v4-app .vt-modal-footer{padding:10px 13px}#jstudio .v4-app .vt-submit{min-width:0;flex:1}#jstudio .v4-app .vt-modal-section-head{align-items:flex-start}#jstudio .v4-app .vt-selection-actions{gap:7px}}
+@media(max-width:420px){#jstudio .v4-app .vt-tabs{width:100%;justify-content:stretch}#jstudio .v4-app .vt-tabs button{flex:1;padding-inline:7px;font-size:10px}#jstudio .v4-app .vt-heading h1{font-size:19px}#jstudio .v4-app .vt-modal-header p{max-width:235px}}
+@media(prefers-reduced-motion:reduce){#jstudio .v4-app .vt-modal *{transition:none!important;animation:none!important;transform:none!important}}
+@media print{#jstudio .v4-app .vt-print-actions{display:none!important}#jstudio .v4-app .vt-print-page{max-width:none;margin:0;border:0;padding:0}#jstudio .v4-app .vt-print-page .vt-scroll{overflow:visible}#jstudio .v4-app .vt-print-page .vt-table{min-width:0}#jstudio .v4-app .vt-print-page tr{break-inside:avoid}#jstudio .v4-app .vt-print-page thead{display:table-header-group}}

@@ -2,6 +2,7 @@
 
 namespace Modules\Sales\Actions;
 
+use App\Support\ModuleAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -12,10 +13,11 @@ use Modules\Customers\Models\Customer;
 use Modules\Sales\Models\Sale;
 use Modules\Sales\Models\TransferDocument;
 use Morilog\Jalali\Jalalian;
+use Throwable;
 
 final class RecordTransfer
 {
-    public function handle(string $type, array $ids, int $targetId, string $reason): TransferDocument
+    public function handle(string $type, array $ids, int $targetId, string $reason, array $files = []): TransferDocument
     {
         WorkspaceAccess::check('Customers', 'customers.view');
         abort_unless(app(SalesResponsibilityAccess::class)->canTransfer(), 403);
@@ -35,52 +37,65 @@ final class RecordTransfer
 
         $ids = collect($ids)->map(fn ($id) => (int) $id)->sort()->values()->all();
 
-        return DB::transaction(function () use ($type, $ids, $targetId, $reason): TransferDocument {
-            $access = app(SalesResponsibilityAccess::class);
-            $actor = Employee::where('user_id', auth()->id())->lockForUpdate()->first();
-            abort_unless($actor && $access->isSalesManager($actor), 403);
+        if ($files !== []) {
+            abort_unless(app(ModuleAccess::class)->available('Sales'), 404);
+        }
+        $attachments = app(TransferAttachments::class);
+        $metadata = $attachments->stage($files);
 
-            $target = Employee::with('user')->lockForUpdate()->find($targetId);
-            if (! $target || ! $target->is_active || ! $access->isSeller($target) || ($target->user && ! $target->user->is_active)) {
-                throw ValidationException::withMessages(['targetId' => 'فروشنده مقصد فعال و معتبر نیست.']);
-            }
+        try {
+            return DB::transaction(function () use ($type, $ids, $targetId, $reason, $metadata): TransferDocument {
+                $access = app(SalesResponsibilityAccess::class);
+                $actor = Employee::where('user_id', auth()->id())->lockForUpdate()->first();
+                abort_unless($actor && $access->isSalesManager($actor), 403);
 
-            $customers = $type === TransferDocument::TYPE_CUSTOMERS;
-            $model = $customers ? Customer::class : Sale::class;
-            $records = $model::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
-            if ($records->count() !== count($ids)) {
-                throw ValidationException::withMessages(['ids' => 'یک یا چند مورد انتخاب‌شده دیگر در دسترس نیست.']);
-            }
+                $target = Employee::with('user')->lockForUpdate()->find($targetId);
+                if (! $target || ! $target->is_active || ! $access->isSeller($target) || ($target->user && ! $target->user->is_active)) {
+                    throw ValidationException::withMessages(['targetId' => 'فروشنده مقصد فعال و معتبر نیست.']);
+                }
 
-            if ($records->contains(fn ($record) => $record->assigned_employee_id === $target->id)) {
-                throw ValidationException::withMessages(['ids' => 'حداقل یک مورد از قبل به فروشنده مقصد اختصاص دارد.']);
-            }
+                $customers = $type === TransferDocument::TYPE_CUSTOMERS;
+                $model = $customers ? Customer::class : Sale::class;
+                $records = $model::query()->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+                if ($records->count() !== count($ids)) {
+                    throw ValidationException::withMessages(['ids' => 'یک یا چند مورد انتخاب‌شده دیگر در دسترس نیست.']);
+                }
 
-            $previousNames = Employee::whereIn('id', $records->pluck('assigned_employee_id')->filter()->unique()->values())
-                ->pluck('name', 'id');
+                if ($records->contains(fn ($record) => $record->assigned_employee_id === $target->id)) {
+                    throw ValidationException::withMessages(['ids' => 'حداقل یک مورد از قبل به فروشنده مقصد اختصاص دارد.']);
+                }
 
-            $document = TransferDocument::create([
-                'document_number' => $this->nextNumber(),
-                'type' => $type,
-                'to_employee_id' => $target->id,
-                'to_employee_name' => $target->name,
-                'created_by' => auth()->id(),
-                'reason' => $reason,
-            ]);
+                $previousNames = Employee::whereIn('id', $records->pluck('assigned_employee_id')->filter()->unique()->values())
+                    ->pluck('name', 'id');
 
-            foreach ($records as $record) {
-                $previous = $record->assigned_employee_id;
-                $document->{$customers ? 'customers' : 'sales'}()->create([
-                    ($customers ? 'customer_id' : 'sale_id') => $record->id,
-                    'from_employee_id' => $previous,
-                    'from_employee_name' => $previousNames->get($previous),
+                $document = TransferDocument::create([
+                    'document_number' => $this->nextNumber(),
+                    'type' => $type,
+                    'to_employee_id' => $target->id,
+                    'to_employee_name' => $target->name,
+                    'created_by' => auth()->id(),
+                    'reason' => $reason,
                 ]);
 
-                $record->forceFill(['assigned_employee_id' => $target->id])->save();
-            }
+                foreach ($records as $record) {
+                    $previous = $record->assigned_employee_id;
+                    $document->{$customers ? 'customers' : 'sales'}()->create([
+                        ($customers ? 'customer_id' : 'sale_id') => $record->id,
+                        'from_employee_id' => $previous,
+                        'from_employee_name' => $previousNames->get($previous),
+                    ]);
 
-            return $document;
-        }, 3);
+                    $record->forceFill(['assigned_employee_id' => $target->id])->save();
+                }
+
+                $document->attachments()->createMany($metadata);
+
+                return $document;
+            }, 3);
+        } catch (Throwable $exception) {
+            $attachments->discard($metadata);
+            throw $exception;
+        }
     }
 
     private function nextNumber(): string

@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        'transfer_documents' => [
+            'driver' => 'local',
+            'root' => storage_path('app/transfer-documents'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

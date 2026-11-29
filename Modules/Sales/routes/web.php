@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Sales\Http\Controllers\DownloadTransferAttachmentController;
 use Modules\Sales\Http\Controllers\ExportSalesReportController;
 use Modules\Sales\Livewire\ReportsPage;
 use Modules\Sales\Livewire\SalesPage;
@@ -13,3 +14,7 @@ Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Sales', 'ca
 Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Sales', 'can:sales.view'])
     ->get('/panel/sales', SalesPage::class)
     ->name('panel.sales');
+
+Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Sales', 'can:customers.view'])
+    ->get('/panel/customers/transfers/{documentId}/attachments/{attachmentId}', DownloadTransferAttachmentController::class)
+    ->whereNumber(['documentId', 'attachmentId'])->name('panel.transfers.attachments.download');

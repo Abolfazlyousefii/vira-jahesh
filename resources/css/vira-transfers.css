@@ -176,3 +176,60 @@
 @media(prefers-reduced-motion:reduce){
     #jstudio .v4-app .vt-result-row{transition:none}
 }
+
+
+/* Transfer modal polish: explicit field labels, stable scrolling and semantic colors. */
+#jstudio .v4-app .vt-modal-form{flex:1 1 auto;min-height:0;overflow:hidden}
+#jstudio .v4-app .vt-modal-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:13px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#b7c6d3 transparent}
+#jstudio .v4-app .vt-modal-body>*{flex:0 0 auto;min-width:0}
+#jstudio .v4-app .vt-field-label{display:flex;align-items:center;gap:4px;min-height:18px;line-height:1.6;color:#344d57}
+#jstudio .v4-app .vt-required{display:inline-block;color:#dc2626;font-size:14px;font-weight:800;line-height:1}
+#jstudio .v4-app .vt-field :is(input,select,textarea){font-family:inherit}
+#jstudio .v4-app .vt-result-list{flex:0 0 clamp(150px,28vh,250px);height:clamp(150px,28vh,250px);min-height:150px;max-height:250px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#9bb3c5 #f3f6f8;touch-action:pan-y}
+#jstudio .v4-app .vt-result-list:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+#jstudio .v4-app .vt-empty-state{height:100%;min-height:100%;box-sizing:border-box}
+#jstudio .v4-app .vt-result-row{min-height:62px}
+#jstudio .v4-app .vt-result-list::-webkit-scrollbar,#jstudio .v4-app .vt-modal-body::-webkit-scrollbar{width:8px}
+#jstudio .v4-app .vt-result-list::-webkit-scrollbar-track{background:#f3f6f8;border-radius:10px}
+#jstudio .v4-app .vt-result-list::-webkit-scrollbar-thumb,#jstudio .v4-app .vt-modal-body::-webkit-scrollbar-thumb{background:#b8c7d3;border:2px solid transparent;border-radius:10px;background-clip:content-box}
+#jstudio .v4-app .vt-result-list::-webkit-scrollbar-thumb:hover,#jstudio .v4-app .vt-modal-body::-webkit-scrollbar-thumb:hover{background:#8fa6b7;border:2px solid transparent;background-clip:content-box}
+#jstudio .v4-app .vt-modal--customers .vt-modal-icon{background:#eff6ff;color:#2563eb}
+#jstudio .v4-app .vt-modal--sales .vt-modal-icon{background:#f5f3ff;color:#7c3aed}
+#jstudio .v4-app .vt-modal--customers .vt-type-switch button:first-child.is-active{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+#jstudio .v4-app .vt-modal--sales .vt-type-switch button:last-child.is-active{background:#f5f3ff;border-color:#ddd6fe;color:#6d28d9}
+#jstudio .v4-app .vt-modal--customers .vt-field :is(input,select,textarea):focus{border-color:#93c5fd;box-shadow:0 0 0 3px #2563eb12}
+#jstudio .v4-app .vt-modal--sales .vt-field :is(input,select,textarea):focus{border-color:#c4b5fd;box-shadow:0 0 0 3px #7c3aed12}
+#jstudio .v4-app .vt-modal--customers .vt-modal-search:focus-within{border-color:#93c5fd;box-shadow:0 0 0 3px #2563eb12;color:#2563eb}
+#jstudio .v4-app .vt-modal--sales .vt-modal-search:focus-within{border-color:#c4b5fd;box-shadow:0 0 0 3px #7c3aed12;color:#7c3aed}
+#jstudio .v4-app .vt-modal--customers .vt-result-list{border-color:#dbeafe}
+#jstudio .v4-app .vt-modal--sales .vt-result-list{border-color:#e9d5ff}
+#jstudio .v4-app .vt-modal--customers .vt-result-row:hover{background:#f8fbff}
+#jstudio .v4-app .vt-modal--sales .vt-result-row:hover{background:#fbfaff}
+#jstudio .v4-app .vt-modal--customers .vt-result-row:has(input:checked){background:#eff6ff}
+#jstudio .v4-app .vt-modal--sales .vt-result-row:has(input:checked){background:#f5f3ff}
+#jstudio .v4-app .vt-modal--customers .vt-result-row input{accent-color:#2563eb}
+#jstudio .v4-app .vt-modal--sales .vt-result-row input{accent-color:#7c3aed}
+#jstudio .v4-app .vt-modal--customers .vt-selected-count strong,#jstudio .v4-app .vt-modal--customers .vt-link{color:#2563eb}
+#jstudio .v4-app .vt-modal--sales .vt-selected-count strong,#jstudio .v4-app .vt-modal--sales .vt-link{color:#7c3aed}
+#jstudio .v4-app .vt-modal--customers .vt-selected-summary{border-color:#dbeafe;background:#f8fbff}
+#jstudio .v4-app .vt-modal--sales .vt-selected-summary{border-color:#e9d5ff;background:#fbfaff}
+#jstudio .v4-app .vt-modal--customers .vt-selected-summary-head>strong{color:#1d4ed8}
+#jstudio .v4-app .vt-modal--sales .vt-selected-summary-head>strong{color:#6d28d9}
+#jstudio .v4-app .vt-modal--customers .vt-selected-chip{border-color:#dbeafe}
+#jstudio .v4-app .vt-modal--sales .vt-selected-chip{border-color:#e9d5ff}
+#jstudio .v4-app .vt-modal--customers .vt-hint{background:#eff6ff;color:#49627e}
+#jstudio .v4-app .vt-modal--customers .vt-hint svg{color:#2563eb}
+#jstudio .v4-app .vt-modal--sales .vt-hint{background:#f5f3ff;color:#62547e}
+#jstudio .v4-app .vt-modal--sales .vt-hint svg{color:#7c3aed}
+#jstudio .v4-app .vt-modal--customers .vt-result-main>strong{color:#263f59}
+#jstudio .v4-app .vt-modal--sales .vt-result-main>strong{color:#493a69}
+@media(max-width:700px){
+    #jstudio .v4-app .vt-result-list{flex-basis:clamp(150px,25vh,205px);height:clamp(150px,25vh,205px);max-height:205px}
+    #jstudio .v4-app .vt-modal-body{gap:11px}
+}
+@media(max-height:650px){
+    #jstudio .v4-app .vt-result-list{flex-basis:150px;height:150px;min-height:150px}
+}
+@media(prefers-reduced-motion:reduce){
+    #jstudio .v4-app .vt-result-row{transition:none}
+}

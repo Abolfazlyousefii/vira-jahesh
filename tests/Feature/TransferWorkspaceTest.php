@@ -61,6 +61,22 @@ class TransferWorkspaceTest extends TestCase
             ->assertSet('tab', 'documents');
     }
 
+    public function test_transfer_modal_has_clear_required_labels_and_separate_customer_invoice_styles(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $this->actingAs($manager->user);
+
+        Livewire::test(TransfersPage::class)
+            ->call('openTransferModal', 'customers')
+            ->assertSee('vt-modal--customers', false)
+            ->assertSee('class="vt-field-label"', false)
+            ->assertSee('class="vt-required"', false)
+            ->assertSee('vt-modal-scroll-region', false)
+            ->call('openTransferModal', 'sales')
+            ->assertSee('vt-modal--sales', false);
+    }
+
     public function test_manager_can_submit_group_transfer_without_an_attachment(): void
     {
         $this->seed();

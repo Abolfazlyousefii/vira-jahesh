@@ -165,7 +165,6 @@ class FollowUpsPage extends WorkspacePage
     public function closeForm(): void
     {
         $this->showForm = false;
-        $this->showCustomerResults = false;
     }
 
     public function save(): void
@@ -176,7 +175,6 @@ class FollowUpsPage extends WorkspacePage
         }
         app(SaveFollowUp::class)->handle($this->form, $this->editingId);
         $this->showForm = false;
-        $this->showCustomerResults = false;
         $this->customerSearch = '';
         $this->bucket = 'all';
         $this->selectedDate = null;

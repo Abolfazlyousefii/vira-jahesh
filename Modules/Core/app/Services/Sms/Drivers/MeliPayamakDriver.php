@@ -41,7 +41,13 @@ class MeliPayamakDriver implements SmsGateway
             $value = is_numeric($body) ? $body : null;
         }
 
-        if (! is_numeric($value) || (int) $value <= 0) {
+        // MeliPayamak returns a long numeric receipt ID on success. Its API
+        // also uses short positive integers for errors (for example 2, 7, 10).
+        // Accepting any positive number would silently report failed sends as
+        // successful OTP deliveries.
+        $receipt = is_scalar($value) ? trim((string) $value) : '';
+
+        if (preg_match('/^[0-9]{16,}$/D', $receipt) !== 1) {
             throw new RuntimeException('The SMS provider rejected the pattern message.');
         }
     }

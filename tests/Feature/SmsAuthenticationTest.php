@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Modules\Core\Models\LoginOtp;
 use Modules\Core\Models\SmsSetting;
+use Modules\Core\Services\SmsGatewayManager;
 use Tests\TestCase;
 
 class SmsAuthenticationTest extends TestCase
@@ -92,7 +93,7 @@ class SmsAuthenticationTest extends TestCase
         try {
             app(SmsGatewayManager::class)->sendOtp($settings, '09121234567', '123456');
             $this->fail('A positive provider error code must not be accepted as a message receipt.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertSame('The SMS provider rejected the pattern message.', $exception->getMessage());
         }
     }
@@ -108,7 +109,7 @@ class SmsAuthenticationTest extends TestCase
         try {
             app(SmsGatewayManager::class)->sendOtp($settings, '09121234567', '123456');
             $this->fail('A short numeric value must not be accepted as a message receipt.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertSame('The SMS provider rejected the pattern message.', $exception->getMessage());
         }
     }

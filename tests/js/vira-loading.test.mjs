@@ -44,6 +44,7 @@ function harness({ ready = 'complete', present = true } = {}) {
     return {
         emit, click,
         visible: () => attributes.get('data-active') === 'true',
+        ariaHidden: () => attributes.get('aria-hidden'),
         advance(ms) {
             const end = clock + ms;
             while (true) {
@@ -64,8 +65,10 @@ test('initial loading appears only after 180 ms and clears when DOM is ready', (
     assert.equal(page.visible(), false);
     page.advance(1);
     assert.equal(page.visible(), true);
+    assert.equal(page.ariaHidden(), 'false');
     page.emit('DOMContentLoaded');
     assert.equal(page.visible(), false);
+    assert.equal(page.ariaHidden(), 'true');
 });
 
 test('fast navigation does not flash the loading screen', () => {
@@ -139,4 +142,11 @@ test('native form navigation shows the loader but Livewire submissions do not', 
     page.emit('submit', { target: form });
     page.advance(180);
     assert.equal(page.visible(), true);
+});
+
+test('a cancelled Livewire navigation does not show the loading screen', () => {
+    const page = harness();
+    page.emit('livewire:navigate', { defaultPrevented: true });
+    page.advance(300);
+    assert.equal(page.visible(), false);
 });

@@ -16,7 +16,7 @@
 }
 #vira-loading-screen[data-active='true'] {
     opacity: 1;
-    visibility: visible;
+    visibility: visible !important;
     transition: opacity 100ms ease;
 }
 .vira-loading-content {

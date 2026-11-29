@@ -31,42 +31,45 @@
                                     <button type="button" wire:click="clearSelectedCustomer">تغییر مشتری</button>
                                 </div>
                             @else
-                                <div class="crm-customer-search-wrap">
-                                    <i class="crm-customer-search-icon" data-lucide="search" aria-hidden="true"></i>
-                                    <input
-                                        id="crm-customer-search"
-                                        type="search"
-                                        wire:model.live.debounce.300ms="customerSearch"
-                                        placeholder="جست‌وجوی نام، شماره موبایل یا شناسه مشتری"
-                                        autocomplete="off"
-                                        maxlength="120"
-                                        role="combobox"
-                                        aria-autocomplete="list"
-                                        aria-controls="crm-customer-search-results"
-                                        aria-expanded="{{ $showCustomerResults ? 'true' : 'false' }}"
-                                        x-init="$nextTick(() => $el.focus())"
-                                    >
-                                    @if($customerSearch !== '')
-                                        <button type="button" class="crm-customer-search-clear" wire:click="clearCustomerSearch" aria-label="پاک کردن جست‌وجو"><i data-lucide="x"></i></button>
-                                    @endif
-                                    <span class="crm-customer-search-loading" wire:loading wire:target="customerSearch"><i data-lucide="loader-circle"></i></span>
-                                </div>
-                                @if($showCustomerResults && mb_strlen(trim($customerSearch)) >= 2)
-                                    <div class="crm-customer-search-results" id="crm-customer-search-results" role="listbox" aria-label="نتایج جست‌وجوی مشتری">
-                                        @forelse($customerOptions as $customer)
-                                            <button type="button" class="crm-customer-option" wire:key="crm-customer-option-{{ $customer->id }}" wire:click="selectCustomer({{ $customer->id }})" role="option">
-                                                <span class="crm-customer-option-icon"><i data-lucide="user-round"></i></span>
-                                                <span class="crm-customer-option-copy">
-                                                    <strong>{{ $customer->name }}</strong>
-                                                    <small><bdi>{{ $customer->mobile }}</bdi></small>
-                                                </span>
-                                                <span class="crm-customer-option-code">شناسه {{ number_format($customer->id) }}</span>
-                                            </button>
-                                        @empty
-                                            <div class="crm-customer-search-empty"><i data-lucide="search-x"></i><span>مشتری‌ای با این مشخصات پیدا نشد.</span></div>
-                                        @endforelse
+                                <div class="crm-customer-picker">
+                                    <div class="crm-customer-search-wrap">
+                                        <i class="crm-customer-search-icon" data-lucide="search" aria-hidden="true"></i>
+                                        <input
+                                            id="crm-customer-search"
+                                            type="text"
+                                            wire:model.live.debounce.300ms="customerSearch"
+                                            placeholder="جست‌وجوی نام، شماره موبایل یا شناسه مشتری"
+                                            autocomplete="off"
+                                            maxlength="120"
+                                            role="combobox"
+                                            aria-autocomplete="list"
+                                            aria-controls="crm-customer-search-results"
+                                            aria-expanded="{{ $showCustomerResults ? 'true' : 'false' }}"
+                                            x-init="$nextTick(() => $el.focus())"
+                                        >
+                                        @if($customerSearch !== '')
+                                            <button type="button" class="crm-customer-search-clear" wire:click="clearCustomerSearch" aria-label="پاک کردن جست‌وجو"><i data-lucide="x"></i></button>
+                                        @endif
+                                        <span class="crm-customer-search-loading" wire:loading wire:target="customerSearch"><i data-lucide="loader-circle"></i></span>
                                     </div>
-                                @elseif(mb_strlen(trim($customerSearch)) < 2)
+                                    @if($showCustomerResults && mb_strlen(trim($customerSearch)) >= 2)
+                                        <div class="crm-customer-search-results" id="crm-customer-search-results" role="listbox" aria-label="نتایج جست‌وجوی مشتری">
+                                            @forelse($customerOptions as $customer)
+                                                <button type="button" class="crm-customer-option" wire:key="crm-customer-option-{{ $customer->id }}" wire:click="selectCustomer({{ $customer->id }})" role="option">
+                                                    <span class="crm-customer-option-icon"><i data-lucide="user-round"></i></span>
+                                                    <span class="crm-customer-option-copy">
+                                                        <strong>{{ $customer->name }}</strong>
+                                                        <small><bdi>{{ $customer->mobile }}</bdi></small>
+                                                    </span>
+                                                    <span class="crm-customer-option-code">شناسه {{ number_format($customer->id) }}</span>
+                                                </button>
+                                            @empty
+                                                <div class="crm-customer-search-empty"><i data-lucide="search-x"></i><span>مشتری‌ای با این مشخصات پیدا نشد.</span></div>
+                                            @endforelse
+                                        </div>
+                                    @endif
+                                </div>
+                                @if(!$showCustomerResults && mb_strlen(trim($customerSearch)) < 2)
                                     <small class="crm-followup-field-hint">برای جست‌وجو، حداقل دو حرف یا رقم وارد کنید.</small>
                                 @endif
                             @endif

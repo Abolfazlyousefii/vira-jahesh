@@ -132,7 +132,7 @@
 .v-crm-followups .crm-followup-field input[dir="ltr"]{text-align:left;font-variant-numeric:tabular-nums}
 .v-crm-followups .crm-followup-field-hint{color:#91a0a8;font-size:9px;line-height:1.8}
 .v-crm-followups .crm-followup-field-error{color:#c84854;font-size:10px}
-.v-crm-followups .crm-customer-search-wrap{position:relative;display:flex;align-items:center}
+.v-crm-followups .crm-customer-picker{position:relative;min-width:0}\n.v-crm-followups .crm-customer-search-wrap{position:relative;display:flex;align-items:center}
 .v-crm-followups .crm-customer-search-wrap>input{padding-right:39px;padding-left:37px}
 .v-crm-followups .crm-customer-search-icon{position:absolute;right:13px;z-index:1;width:16px;height:16px;color:#8297a1;pointer-events:none}
 .v-crm-followups .crm-customer-search-clear{position:absolute;left:8px;z-index:1;width:25px;height:25px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#8798a1}

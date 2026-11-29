@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Customers\Models\Customer;
+use Modules\Sales\Models\Sale;
 
 class Employee extends Model
 {
@@ -54,5 +56,15 @@ class Employee extends Model
     public function managedUnits(): HasMany
     {
         return $this->hasMany(OrganizationUnit::class, 'manager_employee_id');
+    }
+
+    public function assignedCustomers(): HasMany
+    {
+        return $this->hasMany(Customer::class, 'assigned_employee_id');
+    }
+
+    public function assignedSales(): HasMany
+    {
+        return $this->hasMany(Sale::class, 'assigned_employee_id');
     }
 }

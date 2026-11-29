@@ -14,7 +14,6 @@ use Modules\Customers\Actions\CustomerDirectory;
 use Modules\Sales\Actions\RecordTransfer;
 use Modules\Sales\Actions\TransferDocumentDirectory;
 use Modules\Sales\Models\Sale;
-use Modules\Sales\Models\TransferDocument;
 
 class TransfersPage extends WorkspacePage
 {
@@ -91,7 +90,7 @@ class TransfersPage extends WorkspacePage
         }
         $this->tab = $tab;
         $this->reset('search', 'sourceId', 'targetId', 'reason', 'files', 'selected', 'documentId', 'documentType', 'documentSource', 'documentTarget');
-        $this->uploadKey++;
+        $this->uploadKey += 1;
         $this->resetValidation();
         $this->resetPage();
     }
@@ -164,7 +163,7 @@ class TransfersPage extends WorkspacePage
     {
         $this->guardTransfer();
         $ids = $this->records()->paginate(20)->pluck('id')->all();
-        $selection = array_values(array_unique([...$this->selected, ...$ids]));
+        $selection = array_values(array_unique(array_merge($this->selected, $ids)));
         if (count($selection) > 500) {
             throw ValidationException::withMessages(['ids' => 'حداکثر ۵۰۰ مورد در یک سند مجاز است.']);
         }

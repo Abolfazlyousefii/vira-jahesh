@@ -6,11 +6,14 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Core\Models\Employee;
 use Modules\Customers\Models\Customer;
+use Modules\Inventory\Models\Warehouse;
 use Modules\Sales\Actions\RecordTransfer;
 use Modules\Sales\Livewire\TransfersPage;
+use Modules\Sales\Models\Sale;
 use Tests\TestCase;
 
 class TransferWorkspaceTest extends TestCase
@@ -119,5 +122,62 @@ class TransferWorkspaceTest extends TestCase
         $manager = $this->staff('مدیر فروش');
         config(['vira.modules.Sales.enabled' => false]);
         $this->actingAs($manager->user)->get(route('panel.customers.transfers'))->assertNotFound();
+    }
+
+    public function test_invoice_tab_changes_only_the_invoice_responsibility(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $target = $this->staff('فروشنده', $manager);
+        $customer = $this->customer('مشتری فاکتور', '09120000001', $source);
+        $warehouse = Warehouse::create(['name' => 'انبار انتقال']);
+        $sale = Sale::create([
+            'request_token' => (string) Str::uuid(),
+            'request_hash' => str_repeat('a', 64),
+            'customer_id' => $customer->id,
+            'customer_name' => $customer->name,
+            'warehouse_id' => $warehouse->id,
+            'user_id' => $source->user_id,
+            'channel' => 'direct',
+            'payment_method' => 'cash',
+            'total_toman' => 100000,
+        ]);
+        $sale->forceFill(['assigned_employee_id' => $source->id])->save();
+        $this->actingAs($manager->user);
+
+        Livewire::test(TransfersPage::class)
+            ->call('setTab', 'sales')
+            ->call('toggleRecord', $sale->id)
+            ->set('targetId', (string) $target->id)
+            ->set('reason', 'تغییر مسئول فاکتور')
+            ->call('submitTransfer')
+            ->assertHasNoErrors()
+            ->assertSee('سند انتقال ثبت شد');
+
+        $this->assertSame($source->id, $customer->fresh()->assigned_employee_id);
+        $this->assertSame($target->id, $sale->fresh()->assigned_employee_id);
+        $this->assertSame($source->user_id, $sale->fresh()->user_id);
+        $this->assertSame(100000, $sale->fresh()->total_toman);
+    }
+
+    public function test_selection_remains_across_filters_but_is_reset_when_switching_tabs(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $first = $this->customer('آریا', '09120000001', $source);
+        $second = $this->customer('پارس', '09120000002', $source);
+        $this->actingAs($manager->user);
+
+        Livewire::test(TransfersPage::class)
+            ->set('search', 'آریا')
+            ->call('selectPage')
+            ->assertSet('selected', [$first->id])
+            ->set('search', 'پارس')
+            ->call('selectPage')
+            ->assertSet('selected', [$first->id, $second->id])
+            ->call('setTab', 'sales')
+            ->assertSet('selected', []);
     }
 }

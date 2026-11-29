@@ -5,6 +5,8 @@ namespace App\Livewire;
 use App\Support\ModuleAccess;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Modules\Crm\Actions\DailyFollowUpReminder;
 use Livewire\Component;
 use Modules\Core\Dashboard\WidgetRegistry;
 use Modules\Core\Models\DashboardWidgetPreference;
@@ -13,6 +15,14 @@ use Modules\Core\Models\DashboardWidgetPreference;
 class FoundationDashboard extends Component
 {
     public bool $editing = false;
+
+    #[Locked]
+    public ?array $dailyFollowUpReminder = null;
+
+    public function mount(): void
+    {
+        $this->dailyFollowUpReminder = app(DailyFollowUpReminder::class)->claim();
+    }
 
     public function toggleWidget(string $key): void
     {
@@ -116,6 +126,7 @@ class FoundationDashboard extends Component
 
         return view('livewire.foundation-dashboard', [
             'widgets' => $widgets,
+            'dailyFollowUpReminder' => $this->dailyFollowUpReminder,
         ]);
     }
 }

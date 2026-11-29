@@ -80,3 +80,40 @@
         </details>
     @endif
 </div>
+
+
+@if($dailyFollowUpReminder)
+    <div class="v4-followup-reminder" x-data="{ open: true }" x-show="open" x-transition.opacity x-cloak @keydown.escape.window="open = false" @click.self="open = false" role="presentation">
+        <section class="v4-followup-reminder-dialog" role="dialog" aria-modal="true" aria-labelledby="daily-followup-reminder-title" @click.stop x-init="$nextTick(() => $refs.reminderClose.focus())">
+            <header class="v4-followup-reminder-head">
+                <span class="v4-followup-reminder-icon"><i data-lucide="calendar-days"></i></span>
+                <div class="v4-followup-reminder-copy">
+                    <span class="v4-followup-reminder-eyebrow">یادآوری شروع روز کاری</span>
+                    <h2 id="daily-followup-reminder-title">سلام {{ auth()->user()->name }}، امروز {{ number_format($dailyFollowUpReminder['total_count']) }} پیگیری داری</h2>
+                    <p>این فهرست فقط پیگیری‌های باز خودت را نشان می‌دهد.</p>
+                </div>
+                <button type="button" class="v4-followup-reminder-close" x-ref="reminderClose" @click="open = false" aria-label="بستن یادآوری"><i data-lucide="x"></i></button>
+            </header>
+            <div class="v4-followup-reminder-body">
+                <div class="v4-followup-reminder-stats">
+                    <div class="v4-followup-reminder-stat"><span>پیگیری امروز</span><strong>{{ number_format($dailyFollowUpReminder['today_count']) }}</strong></div>
+                    <div class="v4-followup-reminder-stat is-overdue"><span>عقب‌افتاده</span><strong>{{ number_format($dailyFollowUpReminder['overdue_count']) }}</strong></div>
+                </div>
+                <h3 class="v4-followup-reminder-list-title">کارهایی که باید بررسی کنی</h3>
+                @foreach($dailyFollowUpReminder['items'] as $item)
+                    <div class="v4-followup-reminder-item">
+                        <div><strong>{{ $item['title'] }}</strong><small>{{ $item['customer'] }} · {{ $item['date'] }}</small></div>
+                        <span class="v4-followup-reminder-tag {{ $item['is_overdue'] ? 'is-overdue' : '' }}">{{ $item['is_overdue'] ? 'عقب‌افتاده' : 'امروز' }}</span>
+                    </div>
+                @endforeach
+                @if($dailyFollowUpReminder['total_count'] > count($dailyFollowUpReminder['items']))
+                    <p class="v4-followup-reminder-more">و {{ number_format($dailyFollowUpReminder['total_count'] - count($dailyFollowUpReminder['items'])) }} پیگیری دیگر…</p>
+                @endif
+            </div>
+            <footer class="v4-followup-reminder-foot">
+                <button type="button" class="s-btn" @click="open = false">بعداً</button>
+                <a class="s-btn s-mainbtn" href="{{ route('panel.crm', ['bucket' => 'today']) }}">مشاهده پیگیری‌های امروز <i data-lucide="arrow-left"></i></a>
+            </footer>
+        </section>
+    </div>
+@endif

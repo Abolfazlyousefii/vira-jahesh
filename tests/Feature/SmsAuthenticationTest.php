@@ -47,7 +47,7 @@ class SmsAuthenticationTest extends TestCase
                 $data = $request->data();
                 $code = (string) ($data['text'] ?? '');
 
-                return Http::response(['Value' => 123456], 200);
+                return Http::response(['Value' => '1234567890123456'], 200);
             },
         ]);
 
@@ -79,6 +79,38 @@ class SmsAuthenticationTest extends TestCase
         $this->post('/logout');
         $this->post('/login/otp/verify', ['code' => $code])
             ->assertSessionHasErrors('code');
+    }
+
+    public function test_melipayamak_numeric_error_codes_are_not_treated_as_successful_receipts(): void
+    {
+        $settings = $this->smsSettings();
+
+        Http::fake([
+            'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber' => Http::response(['Value' => 2], 200),
+        ]);
+
+        try {
+            app(SmsGatewayManager::class)->sendOtp($settings, '09121234567', '123456');
+            $this->fail('A positive provider error code must not be accepted as a message receipt.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertSame('The SMS provider rejected the pattern message.', $exception->getMessage());
+        }
+    }
+
+    public function test_melipayamak_short_numeric_values_are_not_treated_as_message_receipts(): void
+    {
+        $settings = $this->smsSettings();
+
+        Http::fake([
+            'https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber' => Http::response(['Value' => 123456], 200),
+        ]);
+
+        try {
+            app(SmsGatewayManager::class)->sendOtp($settings, '09121234567', '123456');
+            $this->fail('A short numeric value must not be accepted as a message receipt.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertSame('The SMS provider rejected the pattern message.', $exception->getMessage());
+        }
     }
 
     public function test_unknown_phone_gets_the_same_response_without_sending_a_message(): void

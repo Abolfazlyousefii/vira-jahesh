@@ -14,6 +14,8 @@
     @stack('head')
 </head>
 <body>
+    <x-loading-screen />
+    <script src="{{ asset('js/vira-loading.js') }}?v=1" data-navigate-once></script>
     <div id="jstudio" x-data="workspace" data-mode="light">
         {{ $slot }}
     </div>

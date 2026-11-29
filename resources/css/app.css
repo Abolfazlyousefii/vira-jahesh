@@ -3,6 +3,7 @@
 @import '@fontsource/vazir/700.css';
 @import './vira-public-landing.css';
 @import './website-admin.css';
+@import './vira-loading.css';
 @source '../../Modules/**/*.blade.php';
 @source '../views/**/*.blade.php';
 

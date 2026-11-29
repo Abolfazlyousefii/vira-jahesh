@@ -136,3 +136,43 @@
 @media(max-width:420px){#jstudio .v4-app .vt-tabs{width:100%;justify-content:stretch}#jstudio .v4-app .vt-tabs button{flex:1;padding-inline:7px;font-size:10px}#jstudio .v4-app .vt-heading h1{font-size:19px}#jstudio .v4-app .vt-modal-header p{max-width:235px}}
 @media(prefers-reduced-motion:reduce){#jstudio .v4-app .vt-modal *{transition:none!important;animation:none!important;transform:none!important}}
 @media print{#jstudio .v4-app .vt-print-actions{display:none!important}#jstudio .v4-app .vt-print-page{max-width:none;margin:0;border:0;padding:0}#jstudio .v4-app .vt-print-page .vt-scroll{overflow:visible}#jstudio .v4-app .vt-print-page .vt-table{min-width:0}#jstudio .v4-app .vt-print-page tr{break-inside:avoid}#jstudio .v4-app .vt-print-page thead{display:table-header-group}}
+
+
+/* Compact search-first transfer form. */
+#jstudio .v4-app .vt-modal-fields{gap:10px}
+#jstudio .v4-app .vt-modal-search:has(input:disabled){background:#f8faf9;opacity:.7}
+#jstudio .v4-app .vt-result-list{max-height:255px;overflow-y:auto;border:1px solid #e9efef;border-radius:10px;background:#fff}
+#jstudio .v4-app .vt-result-row{display:flex;align-items:center;gap:11px;min-width:0;padding:11px 12px;border-bottom:1px solid #eff3f3;cursor:pointer;transition:background .15s ease}
+#jstudio .v4-app .vt-result-row:last-child{border-bottom:0}
+#jstudio .v4-app .vt-result-row:hover{background:#f8fbfa}
+#jstudio .v4-app .vt-result-row:has(input:checked){background:#f0f8f5}
+#jstudio .v4-app .vt-result-row input{width:16px;height:16px;accent-color:#128f84;flex:none;cursor:pointer}
+#jstudio .v4-app .vt-result-main{display:grid;gap:3px;min-width:0;flex:1}
+#jstudio .v4-app .vt-result-main>strong{font-size:11px;color:#344d57;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jstudio .v4-app .vt-result-main>small{font-size:10px;color:#82939a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#jstudio .v4-app .vt-result-owner{display:grid;gap:2px;justify-items:end;max-width:155px;min-width:0}
+#jstudio .v4-app .vt-result-owner>small{font-size:9px;color:#93a1a5}
+#jstudio .v4-app .vt-result-owner>strong{font-size:10px;color:#526c73;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#jstudio .v4-app .vt-empty-state{min-height:116px;display:grid;justify-items:center;align-content:center;gap:5px;padding:18px;text-align:center;color:#84969b}
+#jstudio .v4-app .vt-empty-state>svg{width:21px;height:21px;color:#80aaa3;margin-bottom:2px}
+#jstudio .v4-app .vt-empty-state>strong{font-size:11px;color:#526c73}
+#jstudio .v4-app .vt-empty-state>span{font-size:10px;line-height:1.8}
+#jstudio .v4-app .vt-selected-summary{display:grid;gap:7px;padding:10px 12px;border:1px solid #e6efeb;border-radius:9px;background:#fbfdfc}
+#jstudio .v4-app .vt-selected-summary-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#jstudio .v4-app .vt-selected-summary-head>strong{font-size:10px;color:#237d6d}
+#jstudio .v4-app .vt-selected-summary-head>span{font-size:9px;color:#82939a}
+#jstudio .v4-app .vt-selected-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#jstudio .v4-app .vt-selected-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 7px;border:1px solid #e8efed;border-radius:7px;background:#fff;color:#526c73;font-size:9px}
+#jstudio .v4-app .vt-selected-chip button{width:17px;height:17px;display:grid;place-items:center;border:0;border-radius:5px;background:transparent;color:#8a9b9e}
+#jstudio .v4-app .vt-selected-chip button:hover{background:#f8eeee;color:#b85c62}
+#jstudio .v4-app .vt-selected-chip svg{width:11px;height:11px}
+#jstudio .v4-app .vt-reason-field textarea{min-height:64px}
+#jstudio .v4-app .vt-modal-footer .vt-submit:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:700px){
+    #jstudio .v4-app .vt-result-row{gap:8px;padding:10px}
+    #jstudio .v4-app .vt-result-owner{max-width:105px}
+    #jstudio .v4-app .vt-selected-summary-head{align-items:flex-start;flex-direction:column;gap:2px}
+}
+@media(prefers-reduced-motion:reduce){
+    #jstudio .v4-app .vt-result-row{transition:none}
+}

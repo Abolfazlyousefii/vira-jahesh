@@ -57,7 +57,7 @@ class TransferWorkspaceTest extends TestCase
             ->call('openTransferModal', 'customers')
             ->assertSet('modalOpen', true)
             ->assertSet('tab', 'customers')
-            ->assertSee('موارد انتخاب‌شده')
+            ->assertSee('مسئول مبدأ')
             ->call('closeTransferModal')
             ->assertSet('modalOpen', false)
             ->assertSet('tab', 'documents');
@@ -66,7 +66,6 @@ class TransferWorkspaceTest extends TestCase
     public function test_manager_can_open_workspace_and_submit_group_transfer_with_attachment(): void
     {
         $this->seed();
-        Storage::fake('transfer_documents');
         $manager = $this->staff('مدیر فروش');
         $source = $this->staff('فروشنده', $manager);
         $target = $this->staff('فروشنده', $manager);
@@ -76,10 +75,11 @@ class TransferWorkspaceTest extends TestCase
 
         Livewire::test(TransfersPage::class)
             ->call('openTransferModal', 'customers')
-            ->call('selectPage')
+            ->set('sourceId', (string) $source->id)
+            ->set('recordSearch', 'مشتری')
+            ->call('selectSearchResults')
             ->set('targetId', (string) $target->id)
             ->set('reason', 'توزیع مشتریان')
-            ->set('files', [UploadedFile::fake()->image('proof.png', 20, 20)])
             ->call('submitTransfer')
             ->assertHasNoErrors()
             ->assertSet('tab', 'documents')
@@ -88,7 +88,7 @@ class TransferWorkspaceTest extends TestCase
         $this->assertSame($target->id, $first->fresh()->assigned_employee_id);
         $this->assertSame($target->id, $second->fresh()->assigned_employee_id);
         $this->assertDatabaseCount('transfer_documents', 1);
-        $this->assertDatabaseCount('transfer_document_attachments', 1);
+        $this->assertDatabaseCount('transfer_document_attachments', 0);
     }
 
     public function test_read_only_manager_and_seller_cannot_submit_through_livewire(): void
@@ -116,10 +116,9 @@ class TransferWorkspaceTest extends TestCase
         $this->seed();
         $manager = $this->staff('مدیر فروش');
         $source = $this->staff('فروشنده', $manager);
-        $other = $this->staff('فروشنده', $manager);
         $target = $this->staff('فروشنده', $manager);
         $first = $this->customer('مشتری اول', '09120000001', $source);
-        $second = $this->customer('مشتری دوم', '09120000002', $other);
+        $second = $this->customer('مشتری دوم', '09120000002', $source);
         $this->actingAs($manager->user);
         $document = app(RecordTransfer::class)->handle('customers', [$first->id, $second->id], $target->id, 'واگذاری');
 
@@ -195,10 +194,12 @@ class TransferWorkspaceTest extends TestCase
         Livewire::test(TransfersPage::class)
             ->call('openTransferModal', 'customers')
             ->set('search', 'آریا')
-            ->call('selectPage')
+            ->set('sourceId', (string) $source->id)
+            ->set('recordSearch', 'آریا')
+            ->call('selectSearchResults')
             ->assertSet('selected', [$first->id])
-            ->set('search', 'پارس')
-            ->call('selectPage')
+            ->set('recordSearch', 'پارس')
+            ->call('selectSearchResults')
             ->assertSet('selected', [$first->id, $second->id])
             ->call('openTransferModal', 'sales')
             ->assertSet('selected', []);
@@ -245,12 +246,6 @@ class TransferWorkspaceTest extends TestCase
         $this->assertSame($target->id, $first->fresh()->assigned_employee_id);
         $this->assertSame($target->id, $second->fresh()->assigned_employee_id);
         $this->assertDatabaseCount('transfer_documents', 1);
-
-        $document = TransferDocument::query()->firstOrFail();
-        $attachment = $document->attachments()->firstOrFail();
-        $this->get(route('panel.transfers.attachments.download', [$document->id, $attachment->id]))
-            ->assertOk()
-            ->assertDownload('owner-proof.png');
 
         Livewire::test(TransfersPage::class)
             ->call('openDocument', $document->id)

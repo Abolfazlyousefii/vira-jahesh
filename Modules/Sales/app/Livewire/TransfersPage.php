@@ -3,9 +3,9 @@
 namespace Modules\Sales\Livewire;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
-use Livewire\WithFileUploads;
 use Modules\Core\Livewire\WorkspacePage;
 use Modules\Core\Models\Employee;
 use Modules\Core\Support\SalesResponsibilityAccess;
@@ -17,8 +17,6 @@ use Modules\Sales\Models\Sale;
 
 class TransfersPage extends WorkspacePage
 {
-    use WithFileUploads;
-
     protected string $module = 'Customers';
 
     protected string $permission = 'customers.view';
@@ -41,16 +39,13 @@ class TransfersPage extends WorkspacePage
 
     public string $reason = '';
 
-    public array $files = [];
+    public string $recordSearch = '';
 
     public string $documentType = '';
 
     public string $documentSource = '';
 
     public string $documentTarget = '';
-
-    #[Locked]
-    public int $uploadKey = 0;
 
     public function mount(): void
     {
@@ -101,8 +96,7 @@ class TransfersPage extends WorkspacePage
 
         $this->tab = $type;
         $this->modalOpen = true;
-        $this->reset('search', 'sourceId', 'targetId', 'reason', 'files', 'selected', 'documentId');
-        $this->uploadKey += 1;
+        $this->reset('recordSearch', 'sourceId', 'targetId', 'reason', 'selected', 'documentId');
         $this->resetValidation();
         $this->resetPage();
     }
@@ -112,8 +106,7 @@ class TransfersPage extends WorkspacePage
         $this->guard();
         $this->modalOpen = false;
         $this->tab = 'documents';
-        $this->reset('search', 'sourceId', 'targetId', 'reason', 'files', 'selected');
-        $this->uploadKey += 1;
+        $this->reset('recordSearch', 'sourceId', 'targetId', 'reason', 'selected');
         $this->resetValidation();
         $this->resetPage();
     }
@@ -134,81 +127,113 @@ class TransfersPage extends WorkspacePage
     {
         $this->guard();
         $this->reset('search', 'documentType', 'documentSource', 'documentTarget');
-        $this->resetPage();
+        $this->resetPage('documentsPage');
     }
 
     public function updatedSearch(): void
     {
         $this->guard();
-        $this->resetPage();
+        $this->resetPage('documentsPage');
     }
 
     public function updatedSourceId(): void
     {
         $this->guardTransfer();
-        $this->resetPage();
+        $this->selected = [];
+        $this->recordSearch = '';
+        $this->resetValidation();
+    }
+
+    public function updatedRecordSearch(): void
+    {
+        $this->guardTransfer();
     }
 
     public function updatedDocumentType(): void
     {
         $this->guard();
-        $this->resetPage();
+        $this->resetPage('documentsPage');
     }
 
     public function updatedDocumentSource(): void
     {
         $this->guard();
-        $this->resetPage();
+        $this->resetPage('documentsPage');
     }
 
     public function updatedDocumentTarget(): void
     {
         $this->guard();
-        $this->resetPage();
+        $this->resetPage('documentsPage');
     }
 
-    private function records(): Builder
+    private function records(): Collection
     {
         $this->guardTransfer();
-        $term = str_replace(['%', '_'], '', mb_substr(WorkspaceAccess::digits($this->search), 0, 120));
-        $query = $this->tab === 'customers'
-            ? app(CustomerDirectory::class)->search($term)
-            : Sale::visible()->when($term !== '', fn ($q) => $q->where(fn ($filter) => $filter
-                ->where('customer_name', 'like', '%'.$term.'%')
-                ->when(ctype_digit($term) && strlen($term) <= 18, fn ($number) => $number->orWhere('id', (int) $term))))->latest('id');
+
+        if ($this->sourceId === '') {
+            return collect();
+        }
+
+        $term = str_replace(['%', '_'], '', mb_substr(WorkspaceAccess::digits($this->recordSearch), 0, 120));
+        if ($term === '') {
+            return collect();
+        }
+
+        if ($this->sourceId !== 'unassigned') {
+            $source = Employee::with('manager')->find((int) $this->sourceId);
+            if (! $source || ! app(SalesResponsibilityAccess::class)->isSeller($source)) {
+                return collect();
+            }
+        }
+
+        if ($this->tab === 'customers') {
+            $query = app(CustomerDirectory::class)->search($term);
+        } else {
+            $number = ltrim(trim($term), '#');
+            if (! ctype_digit($number) || strlen($number) > 18) {
+                return collect();
+            }
+
+            // Until a separate invoice-number sequence is introduced, the current invoice ID is its searchable number.
+            $query = Sale::visible()->whereKey((int) $number);
+        }
 
         if ($this->sourceId === 'unassigned') {
             $query->whereNull('assigned_employee_id');
-        } elseif ($this->sourceId !== '') {
+        } else {
             $query->where('assigned_employee_id', (int) $this->sourceId);
         }
 
-        return $query->with('assignedEmployee:id,name');
+        return $query->with('assignedEmployee:id,name')->limit(30)->get();
     }
 
     public function toggleRecord(int $id): void
     {
         $this->guardTransfer();
-        $this->records()->findOrFail($id);
         if (in_array($id, $this->selected, true)) {
             $this->selected = array_values(array_diff($this->selected, [$id]));
 
             return;
         }
+
+        abort_unless($this->records()->contains('id', $id), 404);
         if (count($this->selected) >= 500) {
             throw ValidationException::withMessages(['ids' => 'حداکثر ۵۰۰ مورد در یک سند مجاز است.']);
         }
+
         $this->selected[] = $id;
     }
 
-    public function selectPage(): void
+    public function selectSearchResults(): void
     {
         $this->guardTransfer();
-        $ids = $this->records()->paginate(20)->pluck('id')->all();
+        $ids = $this->records()->pluck('id')->all();
         $selection = array_values(array_unique(array_merge($this->selected, $ids)));
         if (count($selection) > 500) {
             throw ValidationException::withMessages(['ids' => 'حداکثر ۵۰۰ مورد در یک سند مجاز است.']);
         }
+
         $this->selected = $selection;
     }
 
@@ -218,41 +243,38 @@ class TransfersPage extends WorkspacePage
         $this->selected = [];
     }
 
-    public function removeFile(int $index): void
-    {
-        $this->guardTransfer();
-        unset($this->files[$index]);
-        $this->files = array_values($this->files);
-    }
-
     public function submitTransfer(): void
     {
         $this->guardTransfer();
         $this->validate([
+            'sourceId' => 'required|string',
             'targetId' => 'required|integer|min:1',
             'reason' => 'required|string|max:2000',
             'selected' => 'required|array|min:1|max:500',
-            'files' => 'array|max:5',
-            'files.*' => 'required|file|max:5120',
-        ], [], ['targetId' => 'فروشنده مقصد', 'reason' => 'علت انتقال', 'selected' => 'موارد انتقال', 'files' => 'پیوست‌ها', 'files.*' => 'فایل پیوست']);
+        ], [], [
+            'sourceId' => 'مسئول مبدأ',
+            'targetId' => 'مسئول مقصد',
+            'reason' => 'علت انتقال',
+            'selected' => 'موارد انتقال',
+        ]);
 
-        $document = app(RecordTransfer::class)->handle($this->tab, $this->selected, (int) $this->targetId, $this->reason, $this->files);
+        if ($this->sourceId !== 'unassigned' && (! ctype_digit($this->sourceId) || (int) $this->sourceId < 1)) {
+            throw ValidationException::withMessages(['sourceId' => 'مسئول مبدأ معتبر نیست.']);
+        }
+
+        $sourceId = $this->sourceId === 'unassigned' ? 0 : (int) $this->sourceId;
+        $document = app(RecordTransfer::class)->handle(
+            $this->tab,
+            $this->selected,
+            (int) $this->targetId,
+            $this->reason,
+            [],
+            $sourceId,
+        );
+
         $this->closeTransferModal();
         $this->documentId = $document->id;
         $this->notice = 'سند انتقال ثبت شد: '.$document->document_number;
-    }
-
-    public function openDocument(int $id): void
-    {
-        $this->guard();
-        app(TransferDocumentDirectory::class)->find($id);
-        $this->documentId = $id;
-    }
-
-    public function closeDocument(): void
-    {
-        $this->guard();
-        $this->documentId = null;
     }
 
     private function documents(): Builder
@@ -292,22 +314,23 @@ class TransfersPage extends WorkspacePage
         $this->guard();
         $canTransfer = $this->canTransfer();
         $canSales = auth()->user()->can('sales.view');
-        $records = null;
-        $employees = collect();
+        $records = collect();
+        $sourceEmployees = collect();
         $sellers = collect();
         $selectedRecords = collect();
 
         if ($this->modalOpen) {
             $this->guardTransfer();
-            $records = $this->records()->paginate(20);
+            $records = $this->records();
             $employees = Employee::with(['manager', 'user'])->orderBy('name')->get();
-            $sellers = $employees->filter(fn ($employee) => $employee->is_active
-                && app(SalesResponsibilityAccess::class)->isSeller($employee)
+            $access = app(SalesResponsibilityAccess::class);
+            $sourceEmployees = $employees->filter(fn ($employee) => $access->isSeller($employee));
+            $sellers = $sourceEmployees->filter(fn ($employee) => $employee->is_active
                 && (! $employee->user || $employee->user->is_active));
             $selectedRecords = $this->selectedRecords();
         }
 
-        $documents = $this->documents()->paginate(20);
+        $documents = $this->documents()->paginate(20, ['*'], 'documentsPage');
         $documentQuery = app(TransferDocumentDirectory::class)->query();
 
         return view('sales::livewire.transfers', [
@@ -315,7 +338,7 @@ class TransfersPage extends WorkspacePage
             'canSales' => $canSales,
             'records' => $records,
             'documents' => $documents,
-            'employees' => $employees,
+            'sourceEmployees' => $sourceEmployees,
             'sellers' => $sellers,
             'selectedRecords' => $selectedRecords,
             'detail' => $this->documentId ? app(TransferDocumentDirectory::class)->find($this->documentId) : null,

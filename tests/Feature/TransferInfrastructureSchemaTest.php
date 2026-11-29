@@ -1,19 +1,19 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
-use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Schema;
-use Modules\\Core\\Models\\Employee;
-use Modules\\Customers\\Models\\Customer;
-use Modules\\Sales\\Models\\Sale;
-use Modules\\Sales\\Models\\TransferDocument;
-use Modules\\Sales\\Models\\TransferDocumentAttachment;
-use Modules\\Sales\\Models\\TransferDocumentCustomer;
-use Modules\\Sales\\Models\\TransferDocumentSale;
-use Tests\\TestCase;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Modules\Core\Models\Employee;
+use Modules\Customers\Models\Customer;
+use Modules\Sales\Models\Sale;
+use Modules\Sales\Models\TransferDocument;
+use Modules\Sales\Models\TransferDocumentAttachment;
+use Modules\Sales\Models\TransferDocumentCustomer;
+use Modules\Sales\Models\TransferDocumentSale;
+use Tests\TestCase;
 
 class TransferInfrastructureSchemaTest extends TestCase
 {

@@ -126,7 +126,7 @@
 
     @if($modalOpen)
         <div class="vt-modal-backdrop" wire:click.self="closeTransferModal" wire:keydown.escape.window="closeTransferModal">
-            <section class="vt-modal" role="dialog" aria-modal="true" aria-labelledby="vt-modal-title">
+            <section @class(['vt-modal', 'vt-modal--customers' => $tab === 'customers', 'vt-modal--sales' => $tab === 'sales']) role="dialog" aria-modal="true" aria-labelledby="vt-modal-title">
                 <header class="vt-modal-header">
                     <div>
                         <span class="vt-modal-icon"><i data-lucide="arrow-left-right"></i></span>
@@ -153,7 +153,7 @@
 
                         <div class="vt-modal-fields">
                             <label class="vt-field">
-                                مسئول مبدأ <span aria-hidden="true">*</span>
+                                <span class="vt-field-label">مسئول مبدأ <span class="vt-required" aria-hidden="true">*</span></span>
                                 <select wire:model.live="sourceId" required aria-label="مسئول مبدأ">
                                     <option value="">انتخاب مسئول مبدأ</option>
                                     <option value="unassigned">بدون مسئول</option>
@@ -164,7 +164,7 @@
                                 @error('sourceId')<small class="vt-error">{{ $message }}</small>@enderror
                             </label>
                             <label class="vt-field">
-                                مسئول مقصد <span aria-hidden="true">*</span>
+                                <span class="vt-field-label">مسئول مقصد <span class="vt-required" aria-hidden="true">*</span></span>
                                 <select wire:model="targetId" required aria-label="مسئول مقصد">
                                     <option value="">انتخاب مسئول مقصد</option>
                                     @foreach($sellers as $seller)
@@ -179,7 +179,7 @@
                             <p class="vt-error">مسئول مبدأ و مقصد نمی‌توانند یکسان باشند.</p>
                         @endif
 
-                        <label class="vt-modal-search">
+                        <label @class(['vt-modal-search', 'vt-modal-search--customer' => $tab === 'customers', 'vt-modal-search--invoice' => $tab === 'sales'])>
                             <i data-lucide="{{ $tab === 'customers' ? 'search' : 'receipt' }}"></i>
                             <input type="search" wire:model.live.debounce.350ms="recordSearch" maxlength="120"
                                 placeholder="{{ $tab === 'customers' ? 'نام، کد مشتری یا شماره تماس را جست‌وجو کنید...' : 'شماره فاکتور را وارد کنید...' }}"
@@ -211,7 +211,7 @@
                             </div>
                         </div>
 
-                        <div class="vt-result-list" aria-live="polite">
+                        <div class="vt-result-list vt-modal-scroll-region" wire:key="vt-results-{{ $tab }}-{{ $sourceId !== '' ? $sourceId : 'none' }}" role="region" aria-label="نتایج جست‌وجو" tabindex="0" aria-live="polite">
                             @if($sourceId === '')
                                 <div class="vt-empty-state">
                                     <i data-lucide="users"></i>
@@ -232,7 +232,7 @@
                                 </div>
                             @else
                                 @foreach($records as $record)
-                                    <label class="vt-result-row" wire:key="result-{{ $tab }}-{{ $record->id }}">
+                                    <label @class(['vt-result-row', 'vt-result-customer' => $tab === 'customers', 'vt-result-invoice' => $tab === 'sales']) wire:key="result-{{ $tab }}-{{ $record->id }}">
                                         <input type="checkbox" wire:click="toggleRecord({{ $record->id }})" wire:loading.attr="disabled" @checked(in_array($record->id, $selected, true)) aria-label="انتخاب مورد {{ $record->id }}">
                                         <span class="vt-result-main">
                                             @if($tab === 'customers')
@@ -253,7 +253,7 @@
                         </div>
 
                         @if(count($selected) > 0)
-                            <div class="vt-selected-summary" aria-live="polite">
+                            <div @class(['vt-selected-summary', 'vt-selected-summary--customer' => $tab === 'customers', 'vt-selected-summary--invoice' => $tab === 'sales']) aria-live="polite">
                                 <div class="vt-selected-summary-head">
                                     <strong>{{ number_format(count($selected)) }} مورد برای انتقال انتخاب شده</strong>
                                     <span>با یک سند ثبت می‌شوند</span>
@@ -273,7 +273,7 @@
                         @endif
 
                         <label class="vt-field vt-reason-field">
-                            علت انتقال <span aria-hidden="true">*</span>
+                            <span class="vt-field-label">علت انتقال <span class="vt-required" aria-hidden="true">*</span></span>
                             <textarea wire:model="reason" maxlength="2000" rows="2" required placeholder="علت تغییر مسئولیت را بنویسید..."></textarea>
                             @error('reason')<small class="vt-error">{{ $message }}</small>@enderror
                         </label>

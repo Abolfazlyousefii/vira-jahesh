@@ -69,12 +69,12 @@ class TransferWorkspaceTest extends TestCase
 
         Livewire::test(TransfersPage::class)
             ->call('openTransferModal', 'customers')
-            ->assertSee('class="vt-modal--customers"', false)
+            ->assertSee('vt-modal--customers', false)
             ->assertSee('class="vt-field-label"', false)
             ->assertSee('class="vt-required"', false)
-            ->assertSee('class="vt-result-list"', false)
+            ->assertSee('vt-modal-scroll-region', false)
             ->call('openTransferModal', 'sales')
-            ->assertSee('class="vt-modal--sales"', false);
+            ->assertSee('vt-modal--sales', false);
     }
 
     public function test_manager_can_submit_group_transfer_without_an_attachment(): void

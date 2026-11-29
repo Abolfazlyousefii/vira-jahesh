@@ -41,9 +41,18 @@ final class SalesResponsibilityAccess
 
     public function canTransfer(): bool
     {
+        $user = auth()->user();
+        if (! $user?->is_active) {
+            return false;
+        }
+
+        if ($user->hasRole('owner')) {
+            return true;
+        }
+
         $employee = $this->employee();
 
-        return auth()->user()?->is_active === true && $employee !== null && $this->isSalesManager($employee);
+        return $employee !== null && $this->isSalesManager($employee);
     }
 
     public function initialAssigneeId(): ?int
@@ -57,6 +66,10 @@ final class SalesResponsibilityAccess
     {
         if (! auth()->user()?->is_active) {
             return $query->whereRaw('1 = 0');
+        }
+
+        if (auth()->user()->hasRole('owner')) {
+            return $query;
         }
 
         $employee = $this->employee();

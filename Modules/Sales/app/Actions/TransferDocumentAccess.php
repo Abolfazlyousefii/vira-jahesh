@@ -18,11 +18,15 @@ final class TransferDocumentAccess
         }
         abort_unless(in_array($document->type, [TransferDocument::TYPE_CUSTOMERS, TransferDocument::TYPE_SALES], true), 404);
 
+        if (auth()->user()->hasRole('owner')) {
+            return;
+        }
+
         $access = app(SalesResponsibilityAccess::class);
         $employee = $access->employee();
         abort_if($employee && ! $employee->is_active, 403);
 
-        if (auth()->user()->hasRole('owner') || ($employee && $access->isManagement($employee))) {
+        if ($employee && $access->isManagement($employee)) {
             return;
         }
 

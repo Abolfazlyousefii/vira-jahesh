@@ -233,5 +233,4 @@ class TransferWorkspaceTest extends TestCase
             ->call('openDocument', $document->id)
             ->assertSee('مشتری دوم');
     }
-
 }

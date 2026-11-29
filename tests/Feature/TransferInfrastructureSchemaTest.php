@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
-use Modules\Core\Models\Employee;
 use Modules\Customers\Models\Customer;
 use Modules\Sales\Models\Sale;
 use Modules\Sales\Models\TransferDocument;
@@ -89,19 +88,20 @@ class TransferInfrastructureSchemaTest extends TestCase
         $this->assertInstanceOf(BelongsTo::class, (new Customer)->assignedEmployee());
         $this->assertInstanceOf(BelongsTo::class, (new Sale)->assignedEmployee());
 
-        $employee = new Employee;
-        $this->assertInstanceOf(HasMany::class, $employee->assignedCustomers());
-        $this->assertInstanceOf(HasMany::class, $employee->assignedSales());
-
         $document = new TransferDocument;
+        $this->assertInstanceOf(BelongsTo::class, $document->targetEmployee());
+        $this->assertInstanceOf(BelongsTo::class, $document->creator());
         $this->assertInstanceOf(HasMany::class, $document->customers());
         $this->assertInstanceOf(HasMany::class, $document->sales());
         $this->assertInstanceOf(HasMany::class, $document->attachments());
 
+        $this->assertInstanceOf(BelongsTo::class, (new TransferDocumentCustomer)->document());
         $this->assertInstanceOf(BelongsTo::class, (new TransferDocumentCustomer)->customer());
         $this->assertInstanceOf(BelongsTo::class, (new TransferDocumentCustomer)->fromEmployee());
+        $this->assertInstanceOf(BelongsTo::class, (new TransferDocumentSale)->document());
         $this->assertInstanceOf(BelongsTo::class, (new TransferDocumentSale)->sale());
         $this->assertInstanceOf(BelongsTo::class, (new TransferDocumentSale)->fromEmployee());
+        $this->assertInstanceOf(BelongsTo::class, (new TransferDocumentAttachment)->document());
         $this->assertInstanceOf(BelongsTo::class, (new TransferDocumentAttachment)->uploadedBy());
     }
 

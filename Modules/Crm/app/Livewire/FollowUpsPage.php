@@ -24,6 +24,7 @@ class FollowUpsPage extends WorkspacePage
     #[Locked]
     public ?int $editingId = null;
 
+    #[Locked]
     public bool $showForm = false;
 
     #[Url(as: 'status', except: 'open')]
@@ -36,6 +37,9 @@ class FollowUpsPage extends WorkspacePage
     public string $bucket = 'all';
 
     public string $customerSearch = '';
+
+    #[Locked]
+    public bool $showCustomerResults = false;
 
     public int $calendarYear = 1405;
 
@@ -116,7 +120,7 @@ class FollowUpsPage extends WorkspacePage
     public function create(): void
     {
         $this->guard('crm.manage');
-        $this->reset('editingId', 'form', 'notice');
+        $this->reset('editingId', 'form', 'notice', 'customerSearch', 'showCustomerResults');
         $this->form['due_date'] = Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d');
         $this->resetValidation();
         $this->showForm = true;
@@ -129,8 +133,46 @@ class FollowUpsPage extends WorkspacePage
         $this->editingId = $id;
         $this->form = $followup->only(['customer_id', 'title', 'note']);
         $this->form['due_date'] = Jalalian::fromCarbon($followup->due_at->timezone('Asia/Tehran'))->format('Y/m/d');
+        $this->customerSearch = $followup->customer->name;
+        $this->showCustomerResults = false;
         $this->resetValidation();
         $this->showForm = true;
+    }
+
+    public function updatedCustomerSearch(): void
+    {
+        $this->form['customer_id'] = '';
+        $this->showCustomerResults = mb_strlen(trim($this->customerSearch)) >= 2;
+        $this->resetValidation('form.customer_id');
+    }
+
+    public function selectCustomer(int $customerId): void
+    {
+        $this->guard('crm.manage');
+        $customer = app(CustomerDirectory::class)->find($customerId);
+        $this->form['customer_id'] = (string) $customer->id;
+        $this->customerSearch = $customer->name;
+        $this->showCustomerResults = false;
+        $this->resetValidation('form.customer_id');
+    }
+
+    public function clearCustomerSearch(): void
+    {
+        $this->customerSearch = '';
+        $this->form['customer_id'] = '';
+        $this->showCustomerResults = false;
+        $this->resetValidation('form.customer_id');
+    }
+
+    public function clearSelectedCustomer(): void
+    {
+        $this->clearCustomerSearch();
+    }
+
+    public function closeForm(): void
+    {
+        $this->showForm = false;
+        $this->showCustomerResults = false;
     }
 
     public function save(): void
@@ -141,6 +183,8 @@ class FollowUpsPage extends WorkspacePage
         }
         app(SaveFollowUp::class)->handle($this->form, $this->editingId);
         $this->showForm = false;
+        $this->showCustomerResults = false;
+        $this->customerSearch = '';
         $this->bucket = 'all';
         $this->selectedDate = null;
         $this->filter = 'open';
@@ -229,6 +273,21 @@ class FollowUpsPage extends WorkspacePage
     public function render()
     {
         $this->guard();
+        abort_if($this->showForm && ! auth()->user()->can('crm.manage'), 403);
+
+        $customerOptions = collect();
+        $selectedCustomer = null;
+        if ($this->showForm) {
+            $customerDirectory = app(CustomerDirectory::class);
+            $selectedCustomerId = (int) ($this->form['customer_id'] ?? 0);
+            if ($selectedCustomerId > 0) {
+                $selectedCustomer = $customerDirectory->find($selectedCustomerId);
+            }
+            if ($this->showCustomerResults && mb_strlen(trim($this->customerSearch)) >= 2) {
+                $customerOptions = $customerDirectory->options($this->customerSearch);
+            }
+        }
+
         $availableScopes = $this->availableScopes();
         abort_unless(in_array($this->scope, $availableScopes, true), 403);
         abort_unless(in_array($this->filter, ['open', 'done', 'all'], true), 422);
@@ -309,7 +368,8 @@ class FollowUpsPage extends WorkspacePage
             'metrics' => $metrics, 'availableScopes' => $availableScopes, 'calendarDays' => $days,
             'calendarLabel' => sprintf('%04d/%02d', $this->calendarYear, $this->calendarMonth),
             'calendarWeekdays' => ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'],
-            'customers' => auth()->user()->can('crm.manage') ? app(CustomerDirectory::class)->options($this->customerSearch, (int) ($this->form['customer_id'] ?? 0) ?: null) : collect(),
+            'customerOptions' => $customerOptions,
+            'selectedCustomer' => $selectedCustomer,
         ])->layoutData(['title' => 'پیگیری مشتریان']);
     }
 }

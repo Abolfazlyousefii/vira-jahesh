@@ -13,6 +13,7 @@ import '../css/vira-catalog-v2.css';
 import '../css/vira-feedback.css';
 import '../css/vira-login.css';
 import '../css/vira-customer-workspace.css';
+import '../css/vira-transfers.css';
 import { chartShape, chartIsEmpty } from './vira-sales-chart.js';
 import { createCustomerInfiniteScroll } from './customer-infinite-scroll.js';
 import {

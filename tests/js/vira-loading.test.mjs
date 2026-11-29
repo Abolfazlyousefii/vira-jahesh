@@ -123,3 +123,20 @@ test('pages without a loader are unaffected', () => {
     page.advance(300);
     assert.equal(page.visible(), false);
 });
+
+test('native form navigation shows the loader but Livewire submissions do not', () => {
+    const page = harness();
+    const form = {
+        tagName: 'FORM',
+        action: 'http://localhost:8000/login',
+        closest: () => null,
+        getAttribute: () => null,
+        getAttributeNames: () => ['method', 'action'],
+    };
+    page.emit('submit', { target: { ...form, getAttributeNames: () => ['wire:submit'] } });
+    page.advance(200);
+    assert.equal(page.visible(), false);
+    page.emit('submit', { target: form });
+    page.advance(180);
+    assert.equal(page.visible(), true);
+});

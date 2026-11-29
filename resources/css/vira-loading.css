@@ -1,0 +1,73 @@
+/* Shared Vira page navigation loader; never blocks interaction if recovery is needed. */
+#vira-loading-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: grid;
+    place-items: center;
+    background: #f7f9fa;
+    color: #152d3b;
+    direction: rtl;
+    color-scheme: light;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 140ms ease, visibility 0s linear 140ms;
+}
+#vira-loading-screen[data-active='true'] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 100ms ease;
+}
+.vira-loading-content {
+    display: grid;
+    justify-items: center;
+    gap: 15px;
+    text-align: center;
+}
+.vira-loading-mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 82px;
+    height: 82px;
+}
+.vira-loading-ring {
+    position: absolute;
+    inset: 0;
+    border: 2px solid #e0eaea;
+    border-top-color: #147d80;
+    border-right-color: #147d80;
+    border-radius: 50%;
+}
+#vira-loading-screen[data-active='true'] .vira-loading-ring {
+    animation: vira-loading-spin 950ms linear infinite;
+}
+.vira-loading-mark img {
+    width: 42px;
+    height: 42px;
+}
+.vira-loading-brand {
+    font: 700 12px Arial, sans-serif;
+    letter-spacing: 4px;
+    direction: ltr;
+}
+.vira-loading-label {
+    color: #647b85;
+    font: 400 12px/1.8 Vazir, Tahoma, sans-serif;
+}
+@keyframes vira-loading-spin {
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    #vira-loading-screen,
+    #vira-loading-screen[data-active='true'] {
+        transition: none;
+    }
+    #vira-loading-screen[data-active='true'] .vira-loading-ring {
+        animation: none;
+    }
+}
+@media print {
+    #vira-loading-screen { display: none !important; }
+}

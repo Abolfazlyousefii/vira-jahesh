@@ -227,7 +227,7 @@ class TransfersPage extends WorkspacePage
             ->when($source !== '', fn ($q) => $q->where(fn ($match) => $match
                 ->whereHas('customers', fn ($items) => $items->where('from_employee_name', 'like', '%'.$source.'%'))
                 ->orWhereHas('sales', fn ($items) => $items->where('from_employee_name', 'like', '%'.$source.'%'))))
-            ->with('creator:id,name')->withCount(['customers', 'sales', 'attachments'])->latest('id');
+            ->with(['creator:id,name', 'customers:id,transfer_document_id,from_employee_name', 'sales:id,transfer_document_id,from_employee_name'])->withCount(['customers', 'sales', 'attachments'])->latest('id');
     }
 
     public function render()

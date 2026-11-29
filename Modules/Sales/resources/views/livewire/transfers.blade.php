@@ -53,7 +53,7 @@
                                 @endif
                             </td>
                             <td>{{ $record->assignedEmployee?->name ?? 'بدون مسئول' }}</td>
-                            @if($tab === 'sales')<td><bdi>{{ number_format($record->total_toman) }}</bdi></td>@else<td>{{ $record->customer_type === 'legal' ? 'حقوقی' : 'حقیقی' }}</td>@endif
+                            @if($tab === 'sales')<td><bdi>{{ number_format($record->total_toman) }}</bdi></td>@else<td>{{ $record->customer_type === 'business' ? 'حقوقی' : 'حقیقی' }}</td>@endif
                         </tr>
                     @empty
                         <tr><td colspan="4" class="vt-empty">موردی مطابق جست‌وجو پیدا نشد.</td></tr>
@@ -97,12 +97,14 @@
                 <input type="search" wire:model.live.debounce.350ms="documentTarget" maxlength="120" placeholder="نام مسئول مقصد" aria-label="مسئول مقصد">
             </div>
             <div class="vt-scroll"><table class="vt-table">
-                <thead><tr><th scope="col">شماره سند</th><th scope="col">نوع</th><th scope="col">مقصد</th><th scope="col">تعداد</th><th scope="col">تاریخ</th><th scope="col">ثبت‌کننده</th><th scope="col">پیوست</th><th scope="col">جزئیات</th></tr></thead>
+                <thead><tr><th scope="col">شماره سند</th><th scope="col">نوع</th><th scope="col">مبدأ</th><th scope="col">مقصد</th><th scope="col">تعداد</th><th scope="col">تاریخ</th><th scope="col">ثبت‌کننده</th><th scope="col">پیوست</th><th scope="col">جزئیات</th></tr></thead>
                 <tbody>
                 @forelse($documents as $document)
                     <tr wire:key="document-{{ $document->id }}">
                         <td><bdi class="vt-docno">{{ $document->document_number }}</bdi></td>
                         <td>{{ $document->type === 'customers' ? 'مشتری' : 'فاکتور' }}</td>
+                        @php($sources = ($document->type === 'customers' ? $document->customers : $document->sales)->map(fn ($item) => $item->from_employee_name ?? 'بدون مسئول')->unique()->values())
+                        <td>{{ $sources->count() > 1 ? 'چند مسئول ('.$sources->count().')' : ($sources->first() ?? '—') }}</td>
                         <td>{{ $document->to_employee_name }}</td>
                         <td>{{ number_format($document->customers_count + $document->sales_count) }}</td>
                         <td><bdi>{{ \Morilog\Jalali\Jalalian::fromCarbon($document->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d') }}</bdi></td>
@@ -111,7 +113,7 @@
                         <td><button type="button" class="c360-button c360-button-outline" wire:click="openDocument({{ $document->id }})">مشاهده</button></td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="vt-empty">سند قابل مشاهده‌ای یافت نشد.</td></tr>
+                    <tr><td colspan="9" class="vt-empty">سند قابل مشاهده‌ای یافت نشد.</td></tr>
                 @endforelse
                 </tbody>
             </table></div>

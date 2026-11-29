@@ -268,13 +268,16 @@ class FollowUpsPage extends WorkspacePage
 
         $customerOptions = collect();
         $selectedCustomer = null;
+        $customerSearchTerm = trim($this->customerSearch);
+        $normalizedCustomerSearch = WorkspaceAccess::digits($customerSearchTerm);
+        $canSearchCustomers = mb_strlen($customerSearchTerm) >= 2 || ctype_digit($normalizedCustomerSearch);
         if ($this->showForm) {
             $customerDirectory = app(CustomerDirectory::class);
             $selectedCustomerId = (int) ($this->form['customer_id'] ?? 0);
             if ($selectedCustomerId > 0) {
                 $selectedCustomer = $customerDirectory->find($selectedCustomerId);
             }
-            if ($selectedCustomerId === 0 && mb_strlen(trim($this->customerSearch)) >= 2) {
+            if ($selectedCustomerId === 0 && $canSearchCustomers) {
                 $customerOptions = $customerDirectory->options($this->customerSearch);
             }
         }
@@ -361,6 +364,7 @@ class FollowUpsPage extends WorkspacePage
             'calendarWeekdays' => ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'],
             'customerOptions' => $customerOptions,
             'selectedCustomer' => $selectedCustomer,
+            'canSearchCustomers' => $canSearchCustomers,
         ])->layoutData(['title' => 'پیگیری مشتریان']);
     }
 }

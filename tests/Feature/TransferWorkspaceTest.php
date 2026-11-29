@@ -308,9 +308,9 @@ class TransferWorkspaceTest extends TestCase
             ->call('openTransferModal', 'sales')
             ->set('sourceId', (string) $source->id)
             ->set('recordSearch', (string) $sale->id)
-            ->assertSee('فاکتور #')
+            ->assertSee('#'.$sale->id)
             ->set('recordSearch', $customer->name)
-            ->assertDontSee('فاکتور #');
+            ->assertDontSee('#'.$sale->id);
     }
 
     public function test_transfer_requires_a_source_seller_and_the_new_form_has_no_attachment_or_pagination_controls(): void

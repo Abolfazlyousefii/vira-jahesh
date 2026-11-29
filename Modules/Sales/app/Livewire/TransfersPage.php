@@ -98,7 +98,6 @@ class TransfersPage extends WorkspacePage
         $this->modalOpen = true;
         $this->reset('recordSearch', 'sourceId', 'targetId', 'reason', 'selected', 'documentId');
         $this->resetValidation();
-        $this->resetPage();
     }
 
     public function closeTransferModal(): void

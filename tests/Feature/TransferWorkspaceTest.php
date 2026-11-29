@@ -256,4 +256,113 @@ class TransferWorkspaceTest extends TestCase
             ->call('openDocument', $document->id)
             ->assertSee('مشتری دوم');
     }
+
+    public function test_customer_transfer_search_matches_customer_code_name_and_phone_for_the_selected_source(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $other = $this->staff('فروشنده', $manager);
+        $byCode = $this->customer('مشتری کددار', '09120000011', $source);
+        $byPhone = $this->customer('مشتری تلفنی', '09120000012', $source);
+        $byName = $this->customer('مشتری نامی', '09120000013', $source);
+        $foreign = $this->customer('مشتری فروشنده دیگر', '09120000014', $other);
+        $this->actingAs($manager->user);
+
+        $page = Livewire::test(TransfersPage::class)
+            ->call('openTransferModal', 'customers')
+            ->set('sourceId', (string) $source->id)
+            ->set('recordSearch', (string) $byCode->id)
+            ->assertSee('مشتری کددار')
+            ->assertDontSee('مشتری فروشنده دیگر')
+            ->set('recordSearch', '09120000012')
+            ->assertSee('مشتری تلفنی')
+            ->set('recordSearch', 'مشتری نامی')
+            ->assertSee('مشتری نامی');
+
+        $this->assertNotSame($byPhone->id, $byName->id);
+        $this->assertNotSame($foreign->id, $byCode->id);
+        $page->assertDontSee('بارگذاری فایل')
+            ->assertDontSee('انتخاب همین صفحه')
+            ->assertDontSee('قبلی')
+            ->assertDontSee('بعدی');
+    }
+
+    public function test_invoice_transfer_search_uses_the_invoice_number_not_the_customer_name(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $target = $this->staff('فروشنده', $manager);
+        $customer = $this->customer('مشتری فاکتور', '09120000021', $source);
+        $warehouse = Warehouse::create(['name' => 'انبار جست‌وجوی فاکتور']);
+        $sale = Sale::create([
+            'request_token' => (string) Str::uuid(),
+            'request_hash' => str_repeat('b', 64),
+            'customer_id' => $customer->id,
+            'customer_name' => $customer->name,
+            'warehouse_id' => $warehouse->id,
+            'user_id' => $source->user_id,
+            'channel' => 'direct',
+            'payment_method' => 'cash',
+            'total_toman' => 250000,
+        ]);
+        $sale->forceFill(['assigned_employee_id' => $source->id])->save();
+        $this->actingAs($manager->user);
+
+        Livewire::test(TransfersPage::class)
+            ->call('openTransferModal', 'sales')
+            ->set('sourceId', (string) $source->id)
+            ->set('recordSearch', (string) $sale->id)
+            ->assertSee('فاکتور #'.$sale->id)
+            ->set('recordSearch', $customer->name)
+            ->assertDontSee('فاکتور #'.$sale->id);
+    }
+
+    public function test_transfer_requires_a_source_seller_and_the_new_form_has_no_attachment_or_pagination_controls(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $target = $this->staff('فروشنده', $manager);
+        $this->actingAs($manager->user);
+
+        Livewire::test(TransfersPage::class)
+            ->call('openTransferModal', 'customers')
+            ->assertDontSee('بارگذاری فایل')
+            ->assertDontSee('انتخاب همین صفحه')
+            ->assertDontSee('قبلی')
+            ->assertDontSee('بعدی')
+            ->set('targetId', (string) $target->id)
+            ->set('reason', 'تغییر مسئولیت')
+            ->call('submitTransfer')
+            ->assertHasErrors(['sourceId']);
+        
+        $this->assertDatabaseCount('transfer_documents', 0);
+    }
+
+    public function test_transfer_rejects_a_customer_that_no_longer_belongs_to_the_selected_source(): void
+    {
+        $this->seed();
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $other = $this->staff('فروشنده', $manager);
+        $target = $this->staff('فروشنده', $manager);
+        $customer = $this->customer('مشتری تغییر مسئول داده‌شده', '09120000031', $source);
+        $this->actingAs($manager->user);
+
+        $page = Livewire::test(TransfersPage::class)
+            ->call('openTransferModal', 'customers')
+            ->set('sourceId', (string) $source->id)
+            ->set('recordSearch', 'مشتری تغییر مسئول داده‌شده')
+            ->assertSee('مشتری تغییر مسئول داده‌شده')
+            ->call('toggleRecord', $customer->id)
+            ->set('targetId', (string) $target->id)
+            ->set('reason', 'تغییر مسئولیت');
+
+        $customer->forceFill(['assigned_employee_id' => $other->id])->save();
+
+        $page->call('submitTransfer')->assertHasErrors(['sourceId']);
+        $this->assertSame($other->id, $customer->fresh()->assigned_employee_id);
+        $this->assertDatabaseCount('transfer_documents', 0);
+    }
 }

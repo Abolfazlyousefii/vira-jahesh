@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use Modules\Crm\Actions\DailyFollowUpReminder;
 use Modules\Core\Dashboard\WidgetRegistry;
 use Modules\Core\Models\DashboardWidgetPreference;
+use Modules\Crm\Actions\DailyFollowUpReminder;
 
 #[Layout('components.layouts.panel')]
 class FoundationDashboard extends Component

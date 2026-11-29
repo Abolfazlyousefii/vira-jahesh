@@ -38,9 +38,6 @@ class FollowUpsPage extends WorkspacePage
 
     public string $customerSearch = '';
 
-    #[Locked]
-    public bool $showCustomerResults = false;
-
     public int $calendarYear = 1405;
 
     public int $calendarMonth = 1;
@@ -120,7 +117,7 @@ class FollowUpsPage extends WorkspacePage
     public function create(): void
     {
         $this->guard('crm.manage');
-        $this->reset('editingId', 'form', 'notice', 'customerSearch', 'showCustomerResults');
+        $this->reset('editingId', 'form', 'notice', 'customerSearch');
         $this->form['due_date'] = Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d');
         $this->resetValidation();
         $this->showForm = true;
@@ -134,7 +131,6 @@ class FollowUpsPage extends WorkspacePage
         $this->form = $followup->only(['customer_id', 'title', 'note']);
         $this->form['due_date'] = Jalalian::fromCarbon($followup->due_at->timezone('Asia/Tehran'))->format('Y/m/d');
         $this->customerSearch = $followup->customer->name;
-        $this->showCustomerResults = false;
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -142,7 +138,6 @@ class FollowUpsPage extends WorkspacePage
     public function updatedCustomerSearch(): void
     {
         $this->form['customer_id'] = '';
-        $this->showCustomerResults = mb_strlen(trim($this->customerSearch)) >= 2;
         $this->resetValidation('form.customer_id');
     }
 
@@ -152,7 +147,6 @@ class FollowUpsPage extends WorkspacePage
         $customer = app(CustomerDirectory::class)->find($customerId);
         $this->form['customer_id'] = (string) $customer->id;
         $this->customerSearch = $customer->name;
-        $this->showCustomerResults = false;
         $this->resetValidation('form.customer_id');
     }
 
@@ -160,7 +154,6 @@ class FollowUpsPage extends WorkspacePage
     {
         $this->customerSearch = '';
         $this->form['customer_id'] = '';
-        $this->showCustomerResults = false;
         $this->resetValidation('form.customer_id');
     }
 
@@ -283,7 +276,7 @@ class FollowUpsPage extends WorkspacePage
             if ($selectedCustomerId > 0) {
                 $selectedCustomer = $customerDirectory->find($selectedCustomerId);
             }
-            if ($this->showCustomerResults && mb_strlen(trim($this->customerSearch)) >= 2) {
+            if ($selectedCustomerId === 0 && mb_strlen(trim($this->customerSearch)) >= 2) {
                 $customerOptions = $customerDirectory->options($this->customerSearch);
             }
         }

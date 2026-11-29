@@ -26,8 +26,6 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: npm ci && npm run test:ui && npm run build
       - run: composer validate --strict
-      - name: Diagnose Pint import order
-        run: vendor/bin/pint app/Livewire/FoundationDashboard.php && git diff -- app/Livewire/FoundationDashboard.php
       - run: composer check
       - run: php artisan view:cache && php artisan route:cache
       - name: Verify isolated demo fixtures and idempotent seeding

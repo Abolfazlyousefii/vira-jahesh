@@ -44,7 +44,7 @@
                                             role="combobox"
                                             aria-autocomplete="list"
                                             aria-controls="crm-customer-search-results"
-                                            aria-expanded="{{ $showCustomerResults ? 'true' : 'false' }}"
+                                            aria-expanded="{{ mb_strlen(trim($customerSearch)) >= 2 && !$selectedCustomer ? 'true' : 'false' }}"
                                             x-init="$nextTick(() => $el.focus())"
                                         >
                                         @if($customerSearch !== '')
@@ -52,7 +52,7 @@
                                         @endif
                                         <span class="crm-customer-search-loading" wire:loading wire:target="customerSearch"><i data-lucide="loader-circle"></i></span>
                                     </div>
-                                    @if($showCustomerResults && mb_strlen(trim($customerSearch)) >= 2)
+                                    @if(mb_strlen(trim($customerSearch)) >= 2)
                                         <div class="crm-customer-search-results" id="crm-customer-search-results" role="listbox" aria-label="نتایج جست‌وجوی مشتری">
                                             @forelse($customerOptions as $customer)
                                                 <button type="button" class="crm-customer-option" wire:key="crm-customer-option-{{ $customer->id }}" wire:click="selectCustomer({{ $customer->id }})" role="option">
@@ -69,7 +69,7 @@
                                         </div>
                                     @endif
                                 </div>
-                                @if(!$showCustomerResults && mb_strlen(trim($customerSearch)) < 2)
+                                @if(mb_strlen(trim($customerSearch)) < 2)
                                     <small class="crm-followup-field-hint">برای جست‌وجو، حداقل دو حرف یا رقم وارد کنید.</small>
                                 @endif
                             @endif

@@ -155,6 +155,13 @@ return [
     'uuid' => ':attribute باید شناسهٔ معتبر باشد.',
 
     'attributes' => [
+        'returnQuantity' => 'تعداد مرجوعی',
+        'returnReason' => 'دلیل مرجوعی',
+        'refundMethod' => 'روش بازپرداخت',
+        'refundConfirmed' => 'تأیید دریافت کالا و بازپرداخت',
+        'invoiceNote' => 'توضیحات فاکتور', 'paymentTerms' => 'شرایط پرداخت', 'paymentConfirmed' => 'تأیید دریافت کامل وجه',
+        'visitName' => 'نام محل مراجعه', 'visitAddress' => 'نشانی محل مراجعه', 'visitLatitude' => 'عرض جغرافیایی', 'visitLongitude' => 'طول جغرافیایی',
+        'sort' => 'ترتیب کالاها', 'category' => 'دسته کالا',
         'name' => 'نام',
         'email' => 'ایمیل',
         'password' => 'رمز عبور',

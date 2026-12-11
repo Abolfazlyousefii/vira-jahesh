@@ -4,12 +4,12 @@ namespace App\Livewire;
 
 use App\Support\ModuleAccess;
 use Illuminate\Support\Facades\DB;
-use Livewire\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
-use Modules\Crm\Actions\DailyFollowUpReminder;
+use Livewire\Component;
 use Modules\Core\Dashboard\WidgetRegistry;
 use Modules\Core\Models\DashboardWidgetPreference;
+use Modules\Crm\Actions\DailyFollowUpReminder;
 
 #[Layout('components.layouts.panel')]
 class FoundationDashboard extends Component

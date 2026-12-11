@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Modules\Catalog\Models\Product;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Pos\Livewire\PosPage;
 use Modules\Sales\Livewire\SalesPage;
@@ -81,6 +82,48 @@ class SalesDirectoryExperienceTest extends TestCase
         $page = Livewire::actingAs($owner)->test(SalesPage::class)->call('newSale');
         config(['vira.modules.Sales.enabled' => false]);
         $page->call('cancelSale')->assertNotFound();
+    }
+
+    public function test_archive_filters_sort_counts_and_reset_use_real_visible_records(): void
+    {
+        $this->seed();
+        $owner = User::factory()->create();
+        $owner->assignRole('owner');
+        $this->actingAs($owner);
+        $warehouse = Warehouse::create(['name' => 'انبار آزمون']);
+        $old = $this->sale($owner, $warehouse, 'قدیمی', 'direct');
+        $old->forceFill(['created_at' => now()->subDays(40)])->save();
+        $recent = $this->sale($owner, $warehouse, 'جدید', 'pos');
+        $recent->update(['payment_method' => 'card']);
+        $product = Product::create(['name' => 'آزمون', 'sku' => '999', 'price_toman' => 100000, 'is_active' => true]);
+        $line = $recent->items()->create(['product_id' => $product->id, 'name' => $product->name, 'sku' => $product->sku, 'quantity' => 1, 'unit_price_toman' => 100000]);
+        $line->forceFill(['returned_quantity' => 1])->save();
+
+        Livewire::test(SalesPage::class)
+            ->assertViewHas('archiveStats', ['count' => 2, 'returned' => 1, 'pos' => 1])
+            ->set('invoicePayment', 'card')->assertViewHas('sales', fn ($sales) => $sales->total() === 1 && $sales->first()->id === $recent->id)
+            ->set('invoiceReturns', 'none')->assertViewHas('sales', fn ($sales) => $sales->total() === 0)
+            ->call('resetInvoiceFilters')->set('invoicePeriod', '7')->assertViewHas('sales', fn ($sales) => $sales->total() === 1)
+            ->set('invoicePeriod', '')->set('invoiceSort', 'oldest')->assertViewHas('sales', fn ($sales) => $sales->first()->id === $old->id)
+            ->call('setPage', 2)->set('invoiceReturns', 'with')->assertSet('paginators.page', 1)
+            ->assertViewHas('archiveStats', ['count' => 1, 'returned' => 1, 'pos' => 1])
+            ->call('resetInvoiceFilters')->assertSet('invoiceReturns', '')->assertSet('invoicePayment', '')->assertSet('invoiceSort', 'newest')
+            ->set('invoicePayment', 'unbuilt-credit')->assertViewHas('sales', fn ($sales) => $sales->total() === 0);
+    }
+
+    public function test_archive_counts_do_not_leak_other_cashiers_sales_and_filters_remain_guarded(): void
+    {
+        $this->seed();
+        $cashier = User::factory()->create();
+        $cashier->givePermissionTo(['panel.access', 'pos.view']);
+        $other = User::factory()->create();
+        $warehouse = Warehouse::create(['name' => 'انبار آزمون']);
+        $this->sale($other, $warehouse, 'پنهان', 'pos');
+        $page = Livewire::actingAs($cashier)->test(PosPage::class)
+            ->set('invoicePeriod', '30')->set('invoicePayment', 'cash')
+            ->assertViewHas('archiveStats', ['count' => 0, 'returned' => 0, 'pos' => 0]);
+        config(['vira.modules.Sales.enabled' => false]);
+        $page->call('resetInvoiceFilters')->assertNotFound();
     }
 
     private function sale(User $user, Warehouse $warehouse, string $name, string $channel): Sale

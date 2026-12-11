@@ -15,5 +15,8 @@
     "Server Error": "مشکلی در سامانه پیش آمد.",
     "Service Unavailable": "سامانه موقتاً در دسترس نیست.",
     "Whoops!": "مشکلی پیش آمد.",
-    "Something went wrong.": "در انجام این درخواست مشکلی پیش آمد."
+    "Something went wrong.": "در انجام این درخواست مشکلی پیش آمد.",
+    "The provided two factor authentication code was invalid.": "کد رمزساز صحیح نیست یا قبلاً استفاده شده؛ کد تازه برنامه را وارد کنید.",
+    "The provided two factor recovery code was invalid.": "کد بازیابی صحیح نیست یا قبلاً استفاده شده است.",
+    "The provided password was incorrect.": "رمز فعلی حساب صحیح نیست."
 }

@@ -1,0 +1,40 @@
+# Apache 2.4 example ONLY. Replace all paths/domain/certificates and syntax-test.
+<VirtualHost *:80>
+    ServerName vira.example.com
+    RewriteEngine On
+    RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+    RewriteRule ^ - [F,END]
+    RewriteRule ^ https://vira.example.com%{REQUEST_URI} [R=308,END,NE]
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName vira.example.com
+    DocumentRoot /srv/vira/current/public
+    SSLEngine On
+    SSLCertificateFile /etc/ssl/vira/fullchain.pem
+    SSLCertificateKeyFile /etc/ssl/vira/privkey.pem
+    SSLProtocol -all +TLSv1.2 +TLSv1.3
+    Header onsuccess unset Strict-Transport-Security
+    Header always set Strict-Transport-Security "max-age=86400"
+    TraceEnable Off
+
+    <Directory /srv/vira/current>
+        Require all denied
+    </Directory>
+    <Directory /srv/vira/current/public>
+        Require all granted
+        Options -Indexes -ExecCGI +FollowSymLinks
+        AllowOverride None
+        RewriteEngine On
+        RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,END,NC]
+        RewriteRule ^(vendor|database|config|bootstrap|storage/(app|logs|framework))(/|$) - [F,END,NC]
+        RewriteRule ^storage/.*\.(php[0-9]?|phtml|phar)(/|$) - [F,END,NC]
+        RewriteCond %{REQUEST_FILENAME} !-f
+        RewriteCond %{REQUEST_FILENAME} !-d
+        RewriteRule ^ index.php [END]
+        <FilesMatch "(?i)^(?!index\.php$).*\.(php[0-9]?|phtml|phar)$">
+            Require all denied
+        </FilesMatch>
+    </Directory>
+    # Configure the host's supported PHP-FPM handler; never use artisan serve here.
+</VirtualHost>

@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Modules\Core\Support\CredentialStamp;
 
 final class OriginalShopController extends Controller
 {
@@ -18,7 +19,9 @@ final class OriginalShopController extends Controller
 
     public function enter(Request $request)
     {
+        abort_if(app()->environment('production'), 404);
         abort_unless(config('vira.original_shop.enabled'), 404);
+        abort_unless($request->user()?->is_active, 403);
         abort_unless($request->user()->can('website.manage') || $request->user()->can('storefront.manage'), 403);
         $section = $request->query('section', 'information');
         $section = ['general' => 'information', 'branding' => 'information', 'seo' => 'others'][$section] ?? $section;
@@ -29,6 +32,7 @@ final class OriginalShopController extends Controller
         file_put_contents($directory.'/'.$ticket.'.json', json_encode([
             'user_id' => $request->user()->id, 'session_id' => $request->session()->getId(),
             'created_at' => time(), 'section' => $section,
+            'credential_stamp' => CredentialStamp::for($request->user()),
         ], JSON_THROW_ON_ERROR), LOCK_EX);
 
         return redirect()->away('http://127.0.0.1:8029/_vira/enter?ticket='.$ticket)->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
@@ -50,7 +54,9 @@ final class OriginalShopController extends Controller
             ->where('id', $grant['session_id'])->where('user_id', $grant['user_id'])
             ->where('last_activity', '>=', time() - (int) config('session.lifetime', 120) * 60)->exists();
         $actor = User::find($grant['user_id']);
-        abort_unless($session && $actor && app(ModuleAccess::class)->available('WebsiteAdmin') && app(ModuleAccess::class)->available('Storefront')
+        abort_unless($session && $actor?->is_active
+            && hash_equals(CredentialStamp::for($actor), (string) ($grant['credential_stamp'] ?? ''))
+            && app(ModuleAccess::class)->available('WebsiteAdmin') && app(ModuleAccess::class)->available('Storefront')
             && ($actor->can('website.manage') || $actor->can('storefront.manage'))
             && ($actor->can('website.access') || $actor->can('storefront.manage')), 403);
 

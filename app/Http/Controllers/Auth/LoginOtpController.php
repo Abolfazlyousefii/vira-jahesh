@@ -14,6 +14,7 @@ use Modules\Core\Models\LoginOtp;
 use Modules\Core\Models\SmsSetting;
 use Modules\Core\Services\SmsGatewayManager;
 use Modules\Core\Support\IranianMobile;
+use Modules\Core\Support\PendingTwoFactor;
 use Modules\Core\Support\WorkspaceAccess;
 use Throwable;
 
@@ -137,6 +138,13 @@ class LoginOtpController extends Controller
 
         if (! $user) {
             return back()->withErrors(['code' => 'کد واردشده معتبر نیست یا مهلت آن پایان یافته است.']);
+        }
+
+        $request->session()->forget(['auth.otp.challenge_id', 'auth.otp.phone']);
+        if ($user->two_factor_secret && $user->two_factor_confirmed_at) {
+            PendingTwoFactor::start($request, $user);
+
+            return redirect()->route('two-factor.login');
         }
 
         Auth::login($user);

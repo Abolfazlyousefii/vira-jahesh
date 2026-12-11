@@ -2,16 +2,21 @@
 
 namespace Modules\Sales\Livewire;
 
+use App\Models\User;
+use App\Support\ModuleAccess;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Catalog\Actions\ProductDirectory;
 use Modules\Core\Livewire\WorkspacePage;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Customers\Actions\CustomerDirectory;
 use Modules\Inventory\Actions\StockLedger;
+use Modules\Sales\Actions\InvoiceArchiveQuery;
 use Modules\Sales\Actions\RecordReturn;
 use Modules\Sales\Actions\RecordSale;
 use Modules\Sales\Models\Sale;
+use Morilog\Jalali\Jalalian;
 
 class SalesPage extends WorkspacePage
 {
@@ -35,9 +40,40 @@ class SalesPage extends WorkspacePage
     #[Locked]
     public array $quotedPrices = [];
 
+    #[Locked]
+    public int $invoiceLimit = 20;
+
     public string $invoiceSearch = '';
 
     public string $invoiceChannel = '';
+
+    public string $invoicePayment = '';
+
+    public string $invoiceReturns = '';
+
+    public string $invoicePeriod = '';
+
+    public string $invoiceSort = 'newest';
+
+    public string $invoiceFrom = '';
+
+    public string $invoiceTo = '';
+
+    #[Locked]
+    public string $invoiceCalendarField = '';
+
+    #[Locked]
+    public int $invoiceCalendarYear = 1405;
+
+    #[Locked]
+    public int $invoiceCalendarMonth = 1;
+
+    #[Locked]
+    public string $invoiceCustomerId = '';
+
+    public string $invoiceCustomerSearch = '';
+
+    public string $invoiceSellerId = '';
 
     public bool $showForm = false;
 
@@ -102,6 +138,10 @@ class SalesPage extends WorkspacePage
         $this->requestToken = (string) Str::uuid();
         $this->warehouseId = (string) (app(StockLedger::class)->warehouses()->first()?->id ?? '');
         $this->showForm = $this->channel === 'pos';
+        if (static::class === self::class && $this->channel === 'direct' && request()->filled('invoice')) {
+            $this->selectSale((int) request('invoice'));
+            $this->redirectRoute('panel.sales.show', ['saleId' => $this->selectedSaleId]);
+        }
     }
 
     public function newSale(): void
@@ -164,7 +204,7 @@ class SalesPage extends WorkspacePage
         $this->selectedSaleId = $sale->id;
         $this->completed = true;
         $this->showForm = false;
-        $this->notice = 'فروش ثبت شد؛ شمارهٔ فاکتور: '.$sale->id;
+        $this->notice = 'فروش ثبت شد؛ شمارهٔ فاکتور: '.$sale->invoice_number;
     }
 
     public function refreshPrices(): void
@@ -193,39 +233,197 @@ class SalesPage extends WorkspacePage
 
     public function updatedInvoiceSearch(): void
     {
+        $this->invoiceLimit = 20;
         $this->resetPage();
     }
 
     public function updatedInvoiceChannel(): void
     {
+        $this->invoiceLimit = 20;
         $this->resetPage();
+    }
+
+    public function updatedInvoicePayment(): void
+    {
+        $this->invoiceLimit = 20;
+        $this->resetPage();
+    }
+
+    public function updatedInvoiceReturns(): void
+    {
+        $this->invoiceLimit = 20;
+        $this->resetPage();
+    }
+
+    public function updatedInvoicePeriod(): void
+    {
+        $this->invoiceLimit = 20;
+        $this->resetPage();
+    }
+
+    public function updatedInvoiceSort(): void
+    {
+        $this->invoiceLimit = 20;
+        $this->resetPage();
+    }
+
+    public function sortInvoices(string $column): void
+    {
+        $this->guard();
+        abort_unless(in_array($column, ['number', 'date', 'customer', 'seller', 'amount'], true), 422);
+        $current = app(InvoiceArchiveQuery::class)->sortSelection($this->invoiceSort);
+        $direction = $current['column'] === $column && $current['direction'] === 'asc' ? 'desc' : 'asc';
+        $this->invoiceSort = $column === 'date' ? ($direction === 'asc' ? 'oldest' : 'newest') : $column.'_'.$direction;
+        $this->updatedInvoiceSort();
     }
 
     public function resetInvoiceFilters(): void
     {
         $this->guard();
-        $this->reset('invoiceSearch', 'invoiceChannel');
+        $this->reset('invoiceSearch', 'invoiceChannel', 'invoicePayment', 'invoiceReturns', 'invoicePeriod', 'invoiceSort', 'invoiceFrom', 'invoiceTo', 'invoiceCustomerId', 'invoiceCustomerSearch', 'invoiceSellerId');
+        $this->invoiceCalendarField = '';
+        $this->resetValidation(['invoiceFrom', 'invoiceTo', 'invoiceSellerId', 'invoiceCustomerId']);
+        $this->invoiceLimit = 20;
         $this->resetPage();
+    }
+
+    public function loadMoreInvoices(): void
+    {
+        $this->guard();
+        $this->invoiceLimit = min(1000, $this->invoiceLimit + 20);
     }
 
     protected function invoiceQuery()
     {
-        $query = $this->saleQuery();
-        $term = trim(mb_substr($this->invoiceSearch, 0, 160));
-        if ($term !== '') {
-            $number = WorkspaceAccess::digits(ltrim($term, '#'));
-            $query->where(function ($query) use ($term, $number) {
-                $query->where('customer_name', 'like', '%'.$term.'%');
-                if (ctype_digit($number) && strlen($number) <= 18) {
-                    $query->orWhere('id', (int) $number);
-                }
-            });
-        }
-        if ($this->invoiceChannel !== '') {
-            $query->where('channel', in_array($this->invoiceChannel, ['direct', 'pos'], true) ? $this->invoiceChannel : '__invalid__');
-        }
+        $this->resetValidation(['invoiceFrom', 'invoiceTo', 'invoiceSellerId', 'invoiceCustomerId']);
+        try {
+            return app(InvoiceArchiveQuery::class)->apply($this->saleQuery(), [
+                'invoiceSearch' => $this->invoiceSearch, 'invoiceChannel' => $this->invoiceChannel,
+                'invoicePayment' => $this->invoicePayment, 'invoiceReturns' => $this->invoiceReturns,
+                'invoicePeriod' => $this->invoicePeriod,
+                'invoiceFrom' => $this->invoiceFrom, 'invoiceTo' => $this->invoiceTo,
+                'invoiceCustomerId' => $this->invoiceCustomerId, 'invoiceSellerId' => $this->invoiceSellerId,
+            ]);
+        } catch (ValidationException $exception) {
+            foreach ($exception->errors() as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
 
-        return $query;
+            return $this->saleQuery()->whereRaw('1 = 0');
+        }
+    }
+
+    public function updatedInvoiceFrom(): void
+    {
+        $this->updatedInvoicePeriod();
+    }
+
+    public function openInvoiceCalendar(string $field): void
+    {
+        $this->guard();
+        abort_unless(in_array($field, ['invoiceFrom', 'invoiceTo'], true), 422);
+        $date = WorkspaceAccess::digits($this->{$field});
+        $today = Jalalian::fromCarbon(now('Asia/Tehran'));
+        $this->invoiceCalendarYear = $today->getYear();
+        $this->invoiceCalendarMonth = $today->getMonth();
+        if (preg_match('/^(1[34][0-9]{2})\/(0[1-9]|1[0-2])\/[0-9]{2}$/', $date, $matches)) {
+            $this->invoiceCalendarYear = (int) $matches[1];
+            $this->invoiceCalendarMonth = (int) $matches[2];
+        }
+        $this->invoiceCalendarField = $field;
+    }
+
+    public function closeInvoiceCalendar(): void
+    {
+        $this->guard();
+        $field = $this->invoiceCalendarField;
+        $this->invoiceCalendarField = '';
+        $this->dispatch('invoice-date-picked', field: $field);
+    }
+
+    public function changeInvoiceCalendar(int $year, int $month): void
+    {
+        $this->guard();
+        abort_unless($this->invoiceCalendarField !== '' && $year >= 1300 && $year <= 1499 && $month >= 1 && $month <= 12, 422);
+        $this->invoiceCalendarYear = $year;
+        $this->invoiceCalendarMonth = $month;
+    }
+
+    public function moveInvoiceCalendar(int $direction): void
+    {
+        $this->guard();
+        abort_unless(in_array($direction, [-1, 1], true), 422);
+        $date = new Jalalian($this->invoiceCalendarYear, $this->invoiceCalendarMonth, 1);
+        $date = $direction === 1 ? $date->addMonths() : $date->subMonths();
+        $this->changeInvoiceCalendar($date->getYear(), $date->getMonth());
+    }
+
+    public function chooseInvoiceDate(int $day): void
+    {
+        $this->guard();
+        abort_unless(in_array($this->invoiceCalendarField, ['invoiceFrom', 'invoiceTo'], true), 422);
+        $date = new Jalalian($this->invoiceCalendarYear, $this->invoiceCalendarMonth, 1);
+        abort_unless($day >= 1 && $day <= $date->getMonthDays(), 422);
+        $this->{$this->invoiceCalendarField} = sprintf('%04d/%02d/%02d', $this->invoiceCalendarYear, $this->invoiceCalendarMonth, $day);
+        $this->invoicePeriod = '';
+        $this->updatedInvoicePeriod();
+        $this->closeInvoiceCalendar();
+    }
+
+    public function chooseInvoiceToday(): void
+    {
+        $this->guard();
+        $today = Jalalian::fromCarbon(now('Asia/Tehran'));
+        $this->changeInvoiceCalendar($today->getYear(), $today->getMonth());
+        $this->chooseInvoiceDate($today->getDay());
+    }
+
+    public function clearInvoiceDate(): void
+    {
+        $this->guard();
+        abort_unless(in_array($this->invoiceCalendarField, ['invoiceFrom', 'invoiceTo'], true), 422);
+        $this->{$this->invoiceCalendarField} = '';
+        $this->updatedInvoicePeriod();
+        $this->closeInvoiceCalendar();
+    }
+
+    public function updatedInvoiceTo(): void
+    {
+        $this->updatedInvoicePeriod();
+    }
+
+    public function updatedInvoiceSellerId(): void
+    {
+        $this->updatedInvoicePeriod();
+    }
+
+    public function quickInvoiceRange(int $days): void
+    {
+        $this->guard();
+        abort_unless(in_array($days, [0, 1, 7, 30], true), 422);
+        $this->invoicePeriod = '';
+        $this->invoiceFrom = $days ? Jalalian::fromCarbon(now('Asia/Tehran')->subDays($days - 1))->format('Y/m/d') : '';
+        $this->invoiceTo = $days ? Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d') : '';
+        $this->updatedInvoicePeriod();
+    }
+
+    public function selectInvoiceCustomer(int $id): void
+    {
+        $this->guard();
+        WorkspaceAccess::check('Customers', 'customers.view');
+        $this->invoiceCustomerId = (string) app(CustomerDirectory::class)->find($id)->id;
+        $this->invoiceCustomerSearch = '';
+        $this->updatedInvoicePeriod();
+        $this->dispatch('invoice-customer-selected');
+    }
+
+    public function clearInvoiceCustomer(): void
+    {
+        $this->guard();
+        $this->invoiceCustomerId = '';
+        $this->invoiceCustomerSearch = '';
+        $this->updatedInvoicePeriod();
+        $this->dispatch('invoice-customer-cleared');
     }
 
     protected function saleQuery()
@@ -248,6 +446,15 @@ class SalesPage extends WorkspacePage
             }
         }
 
+        $archive = $this->invoiceQuery();
+        $canFilterCustomers = auth()->user()->can('customers.view') && app(ModuleAccess::class)->available('Customers');
+        $invoiceCustomerDirectory = $canFilterCustomers ? app(CustomerDirectory::class) : null;
+        $archiveStats = [
+            'count' => (clone $archive)->count(),
+            'returned' => (clone $archive)->whereHas('items', fn ($items) => $items->where('returned_quantity', '>', 0))->count(),
+            'pos' => (clone $archive)->where('channel', 'pos')->count(),
+        ];
+
         return view('sales::livewire.sales', [
             'isPos' => $this->channel === 'pos', 'canWrite' => $canWrite,
             'products' => $products,
@@ -255,7 +462,23 @@ class SalesPage extends WorkspacePage
             'customers' => $canWrite ? app(CustomerDirectory::class)->options($this->customerSearch, (int) $this->customerId ?: null) : collect(),
             'warehouses' => $canWrite ? app(StockLedger::class)->warehouses() : collect(),
             'cartProducts' => $cartProducts, 'total' => $total,
-            'sales' => $this->invoiceQuery()->latest('id')->paginate(12),
+            'archiveStats' => $archiveStats,
+            'invoiceOrder' => app(InvoiceArchiveQuery::class)->sortSelection($this->invoiceSort),
+            'invoiceCalendar' => $this->invoiceCalendarField !== '' ? [
+                'year' => $this->invoiceCalendarYear, 'month' => $this->invoiceCalendarMonth,
+                'days' => (new Jalalian($this->invoiceCalendarYear, $this->invoiceCalendarMonth, 1))->getMonthDays(),
+                'offset' => (new Jalalian($this->invoiceCalendarYear, $this->invoiceCalendarMonth, 1))->getDayOfWeek(),
+                'today' => Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d'),
+            ] : null,
+            'canFilterCustomers' => $canFilterCustomers,
+            'invoiceCustomerOptions' => $invoiceCustomerDirectory && trim($this->invoiceCustomerSearch) !== ''
+                ? $invoiceCustomerDirectory->search($this->invoiceCustomerSearch)->select('customers.id', 'customers.name', 'customers.mobile')->limit(8)->get() : collect(),
+            'invoiceSelectedCustomer' => $invoiceCustomerDirectory && $this->invoiceCustomerId !== ''
+                ? $invoiceCustomerDirectory->visible()->select('id', 'name', 'mobile')->find($this->invoiceCustomerId) : null,
+            'invoiceSellers' => User::query()->select('id', 'name', 'is_active')->whereIn('id', $this->saleQuery()->select('user_id'))->orderBy('name')->get(),
+            'sales' => app(InvoiceArchiveQuery::class)->order($archive, $this->invoiceSort)
+                ->with('issuer:id,name')->withSum('returns as refunded_toman', 'refund_toman')->withCount('items')->withExists(['items as has_returns' => fn ($items) => $items->where('returned_quantity', '>', 0)])
+                ->paginate($this->channel === 'pos' ? 12 : $this->invoiceLimit, ['*'], 'page', $this->channel === 'pos' ? null : 1),
             'selectedSale' => $this->selectedSaleId ? $this->saleQuery()->with('items.returns.user')->findOrFail($this->selectedSaleId) : null,
         ])->layoutData(['title' => $this->channel === 'pos' ? 'صندوق فروش' : 'فروش و فاکتورها']);
     }

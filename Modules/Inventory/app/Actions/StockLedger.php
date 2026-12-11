@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Actions;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +25,13 @@ final class StockLedger
     public function quantities(int $warehouseId, array $productIds): array
     {
         return StockBalance::where('warehouse_id', $warehouseId)->whereIn('product_id', $productIds)->pluck('quantity', 'product_id')->all();
+    }
+
+    public function availableProductIds(int $warehouseId): Builder
+    {
+        WorkspaceAccess::check('Sales', 'sales.manage');
+
+        return StockBalance::where('warehouse_id', $warehouseId)->where('quantity', '>', 0)->select('product_id')->toBase();
     }
 
     public function adjust(int $warehouseId, int $productId, int $delta, string $reason): void

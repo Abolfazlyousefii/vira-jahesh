@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Modules\Core\Support\CredentialStamp;
 use Tests\TestCase;
 
 class OriginalShopEntryTest extends TestCase
@@ -50,11 +51,17 @@ class OriginalShopEntryTest extends TestCase
         $secret = bin2hex(random_bytes(32));
         $lease = bin2hex(random_bytes(32));
         file_put_contents($directory.'/secret', $secret);
-        file_put_contents($directory.'/leases/'.$lease.'.json', json_encode(['user_id' => $owner->id, 'session_id' => 'isolated-test-session', 'created_at' => time()]));
+        file_put_contents($directory.'/leases/'.$lease.'.json', json_encode(['credential_stamp' => CredentialStamp::for($owner), 'user_id' => $owner->id, 'session_id' => 'isolated-test-session', 'created_at' => time()]));
         try {
             config(['vira.original_shop.enabled' => true, 'vira.original_shop.bridge_path' => $directory, 'session.driver' => 'database']);
             DB::table('sessions')->insert(['id' => 'isolated-test-session', 'user_id' => $owner->id, 'payload' => '', 'last_activity' => time()]);
             $this->withHeaders(['X-Vira-Bridge' => $secret, 'X-Vira-Lease' => $lease])->get('/internal/original-shop-session')->assertOk()->assertJson(['id' => $owner->id, 'owner' => true]);
+            $owner->update(['password' => 'Rotated-bridge-test-password-123!']);
+            // Even a concurrent stale request restoring the old session cannot revive its grant.
+            DB::table('sessions')->insert(['id' => 'isolated-test-session', 'user_id' => $owner->id, 'payload' => '', 'last_activity' => time()]);
+            $this->get('/internal/original-shop-session')->assertForbidden();
+            file_put_contents($directory.'/leases/'.$lease.'.json', json_encode(['credential_stamp' => CredentialStamp::for($owner), 'user_id' => $owner->id, 'session_id' => 'isolated-test-session', 'created_at' => time()]));
+            $this->get('/internal/original-shop-session')->assertOk();
             config(['vira.modules.Storefront.enabled' => false]);
             $this->get('/internal/original-shop-session')->assertForbidden();
             config(['vira.modules.Storefront.enabled' => true]);

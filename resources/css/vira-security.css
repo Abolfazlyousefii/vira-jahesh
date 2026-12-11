@@ -1,0 +1,10 @@
+#jstudio .vira-security .workspace-select-card { text-align: start; }
+#jstudio .vira-security .s-field { margin-block: 20px; }
+#jstudio .vira-security details { margin-block: 24px; padding-block-start: 16px; border-block-start: 1px solid #dce5eb; }
+#jstudio .vira-security summary { cursor: pointer; min-height: 44px; display: list-item; padding-block: 10px; font-weight: 700; }
+#jstudio .vira-security summary:focus-visible { outline: 2px solid #147d80; outline-offset: 4px; }
+#jstudio .vira-security .v-mfa-qr { width: fit-content; max-width: 100%; margin: 24px auto; padding: 20px; background: #fff; }
+#jstudio .vira-security .v-mfa-qr svg { display: block; width: min(192px, 100%); height: auto; }
+#jstudio .vira-security code { overflow-wrap: anywhere; user-select: all; }
+#jstudio .vira-security li { padding-block: 6px; }
+#jstudio .vira-security p { line-height: 1.9; }

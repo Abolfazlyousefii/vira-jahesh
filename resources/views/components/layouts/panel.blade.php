@@ -53,7 +53,7 @@
         $searchItems[] = ['title' => 'مدیریت سایت', 'route' => 'website.dashboard', 'icon' => 'globe'];
     }
     $quickActions = array_values(array_filter([
-        ['module' => 'Sales', 'permission' => 'sales.manage', 'route' => 'panel.sales', 'title' => 'شروع فروش', 'icon' => 'receipt-text'],
+        ['module' => 'Sales', 'permission' => 'sales.manage', 'route' => 'panel.sales.create', 'title' => 'صدور فاکتور', 'icon' => 'receipt-text'],
         ['module' => 'Customers', 'permission' => 'customers.manage', 'route' => 'panel.customers', 'title' => 'ثبت مشتری', 'icon' => 'user-plus'],
         ['module' => 'Catalog', 'permission' => 'catalog.manage', 'route' => 'panel.catalog.create', 'title' => 'تعریف کالای جدید', 'icon' => 'package-plus'],
         ['module' => 'Crm', 'permission' => 'crm.manage', 'route' => 'panel.crm', 'title' => 'ثبت پیگیری', 'icon' => 'calendar-plus'],

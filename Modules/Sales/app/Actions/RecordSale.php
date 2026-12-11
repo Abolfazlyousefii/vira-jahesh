@@ -15,7 +15,7 @@ use Modules\Sales\Models\Sale;
 
 final class RecordSale
 {
-    public function handle(string $token, int $warehouseId, ?int $customerId, array $items, string $channel, string $paymentMethod = 'cash', ?array $expectedPrices = null): Sale
+    public function handle(string $token, int $warehouseId, ?int $customerId, array $items, string $channel, string $paymentMethod = 'cash', ?array $expectedPrices = null, array $details = []): Sale
     {
         abort_unless(in_array($channel, ['direct', 'pos'], true), 422);
         WorkspaceAccess::check($channel === 'pos' ? 'Pos' : 'Sales', $channel === 'pos' ? 'pos.manage' : 'sales.manage');
@@ -24,16 +24,28 @@ final class RecordSale
             'items' => 'required|array|min:1|max:100', 'items.*.product_id' => 'required|integer|distinct|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1|max:1000000', 'paymentMethod' => 'required|in:cash,card',
         ], ['items.required' => 'ابتدا یک کالا به فاکتور اضافه کنید.', 'items.*.quantity.*' => 'تعداد کالا باید عدد صحیح و بیشتر از صفر باشد.'])->validate();
+        $details = Validator::make($details, [
+            'note' => 'nullable|string|max:2000',
+            'visit' => 'nullable|array:name,address,latitude,longitude',
+            'visit.name' => 'nullable|string|max:100', 'visit.address' => 'nullable|string|max:500',
+            'visit.latitude' => ['required_with:visit', 'regex:/^-?\d{1,2}(?:\.\d{1,6})?$/', 'numeric', 'between:-85,85'],
+            'visit.longitude' => ['required_with:visit', 'regex:/^-?\d{1,3}(?:\.\d{1,6})?$/', 'numeric', 'between:-180,180'],
+        ], [], ['note' => 'توضیحات فاکتور', 'visit' => 'محل مراجعه', 'visit.name' => 'نام محل', 'visit.address' => 'نشانی محل', 'visit.latitude' => 'عرض جغرافیایی', 'visit.longitude' => 'طول جغرافیایی'])->validate();
         $normalized = collect($items)->map(fn ($item) => ['product_id' => (int) $item['product_id'], 'quantity' => (int) $item['quantity']])->sortBy('product_id')->values()->all();
-        $hash = hash('sha256', json_encode([$warehouseId, $customerId, $normalized, $channel, $paymentMethod]));
+        $payload = [$warehouseId, $customerId, $normalized, $channel, $paymentMethod];
+        if ($details !== []) {
+            $payload[] = $details;
+        }
+        $hash = hash('sha256', json_encode($payload));
         if ($existing = Sale::where('request_token', $token)->first()) {
             return $this->repeated($existing, $hash);
         }
         try {
-            return DB::transaction(function () use ($token, $warehouseId, $customerId, $normalized, $channel, $paymentMethod, $hash, $expectedPrices): Sale {
+            return DB::transaction(function () use ($token, $warehouseId, $customerId, $normalized, $channel, $paymentMethod, $hash, $expectedPrices, $details): Sale {
                 $sale = Sale::create([
                     'request_token' => $token, 'request_hash' => $hash, 'warehouse_id' => $warehouseId, 'customer_id' => $customerId,
                     'customer_name' => $customerId ? app(CustomerDirectory::class)->find($customerId)->name : 'مشتری گذری',
+                    'invoice_note' => $details['note'] ?? null, 'visit_location' => $details['visit'] ?? null,
                     'user_id' => auth()->id(), 'channel' => $channel, 'payment_method' => $paymentMethod, 'total_toman' => 0,
                 ]);
                 $sale->assigned_employee_id = app(SalesResponsibilityAccess::class)->initialAssigneeId();

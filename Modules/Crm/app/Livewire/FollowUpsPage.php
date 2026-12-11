@@ -265,8 +265,8 @@ class FollowUpsPage extends WorkspacePage
                 $start = Carbon::createFromFormat('!Y-m-d', $jalali->toCarbon()->format('Y-m-d'), 'Asia/Tehran');
                 $query->where('due_at', '>=', $start->copy()->utc())->where('due_at', '<', $start->copy()->addDay()->utc());
             } catch (\Throwable) {
-            abort(422);
-        }
+                abort(422);
+            }
         }
 
         $search = str_replace(['%', '_'], '', WorkspaceAccess::digits(mb_substr(trim($this->search), 0, 160)));

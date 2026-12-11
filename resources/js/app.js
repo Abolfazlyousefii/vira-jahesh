@@ -1,3 +1,8 @@
+import '../css/vira-invoice-workspace.css';
+import '../css/vira-invoice-archive.css';
+import '../css/vira-invoice-detail.css';
+import { createInvoiceVisitMap } from './invoice-visit-map.js';
+import { createInvoiceArchive, createInvoiceActions } from './invoice-archive.js';
 import './bootstrap';
 import { localizePersianDigits, observePersianDigits } from './persian-digits.js';
 import '../css/vira-phase1.css';
@@ -31,6 +36,7 @@ import {
     ContactRound,
     Boxes,
     ReceiptText,
+    Undo2,
     ScanLine,
     Store,
     Blocks,
@@ -70,6 +76,9 @@ import {
     Clock,
     ClockAlert,
     CalendarDays,
+    ArrowUp,
+    ArrowDown,
+    ArrowUpDown,
     UsersRound,
     SearchX,
     Pencil,
@@ -79,6 +88,7 @@ import {
     MessageCircle,
     Settings,
     SlidersHorizontal,
+    Printer,
     CalendarRange,
     LoaderCircle,
     ChevronRight,
@@ -87,6 +97,7 @@ import {
 } from 'lucide';
 
 const iconSet = {
+    Printer,
     ArrowLeftRight,
     LayoutDashboard,
     LayoutTemplate,
@@ -95,6 +106,7 @@ const iconSet = {
     ContactRound,
     Boxes,
     ReceiptText,
+    Undo2,
     ScanLine,
     Store,
     Blocks,
@@ -134,6 +146,9 @@ const iconSet = {
     Clock,
     ClockAlert,
     CalendarDays,
+    ArrowUp,
+    ArrowDown,
+    ArrowUpDown,
     UsersRound,
     SearchX,
     Pencil,
@@ -203,6 +218,9 @@ const refreshAppUi = () => {
 document.addEventListener('livewire:navigated', refreshAppUi);
 document.addEventListener('DOMContentLoaded', refreshAppUi);
 Livewire.hook('morphed', refreshAppUi);
+Alpine.data('invoiceVisitMap', createInvoiceVisitMap);
+Alpine.data('invoiceArchive', createInvoiceArchive);
+Alpine.data('invoiceActions', createInvoiceActions);
 Livewire.start();
 refreshAppUi();
 

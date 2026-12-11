@@ -18,5 +18,6 @@
                 <button class="s-btn s-mainbtn" type="submit">تغییر رمز ورود</button>
             </form>
         </section>
+        <section class="s-panel"><h2>امنیت حساب</h2><p class="s-muted">ورود دومرحله‌ای با رمزساز و کدهای بازیابی: {{ $user->two_factor_confirmed_at ? 'فعال' : 'غیرفعال' }}</p><a class="s-btn" href="{{ route('account.security') }}">مدیریت ورود دومرحله‌ای</a></section>
     </div>
 </x-layouts.panel>

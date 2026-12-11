@@ -3,12 +3,19 @@
 use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\OwnProfileController;
 use App\Http\Controllers\WorkspaceSelectorController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Modules\WebsiteAdmin\Http\Controllers\OriginalShopController;
 
 Route::get('/internal/original-shop-session', [OriginalShopController::class, 'verify']);
 
 Route::middleware('guest')->group(function (): void {
+    Route::post('/login/two-factor/cancel', function (Request $request) {
+        $request->session()->forget('login');
+        $request->session()->regenerate();
+
+        return redirect()->route('login');
+    })->name('login.two-factor.cancel');
     Route::post('/login/otp/request', [LoginOtpController::class, 'requestCode'])
         ->middleware('throttle:otp-request')
         ->name('login.otp.request');

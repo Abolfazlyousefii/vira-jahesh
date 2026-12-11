@@ -16,6 +16,7 @@ use Modules\Inventory\Models\Supplier;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Sales\Actions\RecordReturn;
 use Modules\Sales\Actions\RecordSale;
+use Modules\Sales\Livewire\InvoiceDetail;
 use Modules\Sales\Livewire\SalesPage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -173,7 +174,7 @@ class StockDocumentsAndReturnsTest extends TestCase
     {
         [$product, $source] = $this->setupStock();
         $sale = app(RecordSale::class)->handle((string) Str::uuid(), $source->id, null, [['product_id' => $product->id, 'quantity' => 2]], 'direct');
-        Livewire::test(SalesPage::class)->call('selectSale', $sale->id)->call('beginReturn', $sale->items()->first()->id)
+        Livewire::test(InvoiceDetail::class, ['saleId' => $sale->id])->call('beginReturn', $sale->items()->first()->id)
             ->set('returnQuantity', '۱')->set('returnReason', 'انصراف')->set('refundConfirmed', true)->call('saveReturn')
             ->assertHasNoErrors()->assertSee('125,000')->assertSee('مرجوعی #1')->call('saveReturn')->assertHasNoErrors();
         $this->assertDatabaseCount('sale_returns', 1);
@@ -183,7 +184,7 @@ class StockDocumentsAndReturnsTest extends TestCase
     {
         [$product, $source] = $this->setupStock();
         $sale = app(RecordSale::class)->handle((string) Str::uuid(), $source->id, null, [['product_id' => $product->id, 'quantity' => 1]], 'direct');
-        $page = Livewire::test(SalesPage::class)->call('selectSale', $sale->id)->call('beginReturn', $sale->items()->first()->id)->set('returnQuantity', '1');
+        $page = Livewire::test(InvoiceDetail::class, ['saleId' => $sale->id])->call('beginReturn', $sale->items()->first()->id)->set('returnQuantity', '1');
         config(['vira.modules.Inventory.enabled' => false]);
         $page->call('saveReturn')->assertNotFound();
         $this->assertDatabaseCount('sale_returns', 0);

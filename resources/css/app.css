@@ -4,6 +4,7 @@
 @import './vira-public-landing.css';
 @import './website-admin.css';
 @import './vira-loading.css';
+@import './vira-security.css';
 @source '../../Modules/**/*.blade.php';
 @source '../views/**/*.blade.php';
 

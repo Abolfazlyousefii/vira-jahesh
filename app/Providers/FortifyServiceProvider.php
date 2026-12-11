@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
-use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Fortify;
+use Modules\Core\Actions\ChallengeTwoFactorLogin;
 use Modules\Core\Support\IranianMobile;
 use Modules\Core\Support\WorkspaceAccess;
 
@@ -34,6 +34,7 @@ class FortifyServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Fortify::loginView(fn () => view('auth.login'));
+        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
         Fortify::authenticateUsing(function (Request $request): ?User {
             $identifier = $this->loginIdentifier($request);
             $query = User::query()->where('is_active', true);
@@ -53,7 +54,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
         Fortify::updateUserPasswordsUsing(UpdateUserPassword::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
-        Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
+        Fortify::redirectUserForTwoFactorAuthenticationUsing(ChallengeTwoFactorLogin::class);
 
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate($this->loginIdentifier($request).'|'.$request->ip());

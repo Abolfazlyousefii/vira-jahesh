@@ -161,5 +161,5 @@ return [
     |
     */
 
-    'features' => [],
+    'features' => [Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true])],
 ];

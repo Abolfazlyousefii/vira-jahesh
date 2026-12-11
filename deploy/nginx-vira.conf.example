@@ -1,0 +1,39 @@
+# Example ONLY: replace domain, root, certificate and FPM socket; run nginx -t.
+# Keep the project, database, storage/app/private and .env OUTSIDE the web root.
+server {
+    listen 80;
+    server_name vira.example.com;
+    if ($request_method !~ ^(GET|HEAD)$) { return 403; }
+    return 308 https://vira.example.com$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name vira.example.com;
+    root /srv/vira/current/public;
+    index index.php;
+    autoindex off;
+    server_tokens off;
+    ssl_certificate /etc/ssl/vira/fullchain.pem;
+    ssl_certificate_key /etc/ssl/vira/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 12m;
+
+    # One day at first. No preload / includeSubDomains until separately reviewed.
+    add_header Strict-Transport-Security "max-age=86400" always;
+
+    location ~ (^|/)\.(?!well-known(?:/|$)) { return 404; }
+    location ~* ^/(vendor|database|config|bootstrap|storage/(app|logs|framework))(/|$) { return 404; }
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $realpath_root/index.php;
+        fastcgi_param DOCUMENT_ROOT $realpath_root;
+        fastcgi_param HTTPS on;
+        fastcgi_pass unix:/run/php/vira-fpm.sock;
+        fastcgi_hide_header X-Powered-By;
+        fastcgi_hide_header Strict-Transport-Security;
+    }
+    # No uploaded/arbitrary PHP execution, including below /storage.
+    location ~ \.php(?:/|$) { return 404; }
+}

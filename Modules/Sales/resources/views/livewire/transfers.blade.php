@@ -1,23 +1,17 @@
-<div class="c360 vt-workspace">
-    <header class="c360-heading vt-heading">
-        <div>
-            <div class="c360-crumb"><a href="{{ route('panel.customers') }}">مشتریان</a> / انتقالات</div>
-            <h1>مدیریت انتقالات</h1>
-            <p>آرشیو و ثبت انتقال مسئولیت مشتریان و فاکتورها</p>
-        </div>
-        <div class="vt-heading-actions">
+<div class="commerce-surface c360 vt-workspace">
+    <x-commerce.heading title="مدیریت انتقالات" description="آرشیو و ثبت انتقال مسئولیت مشتریان و فاکتورها" icon="arrow-left-right">
             @if($canTransfer)
-                <button type="button" class="c360-button c360-button-primary vt-new-button" wire:click="openTransferModal('customers')">
+                <button type="button" class="c360-button c360-button-primary vt-new-button" wire:click="openTransferModal('{{ $canTransferCustomers ? 'customers' : 'sales' }}')">
                     <i data-lucide="plus"></i>
                     ثبت انتقال جدید
                 </button>
             @else
                 <span class="vt-role"><i data-lucide="list"></i> دسترسی مشاهده</span>
             @endif
-        </div>
-    </header>
+    </x-commerce.heading>
 
     <x-workspace.feedback :notice="$notice" />
+    <x-commerce.loading target="search,documentSource,documentTarget,documentType,setDocumentType,clearDocumentFilters,openDocument" />
 
     <div class="vt-metrics">
         <section class="c360-panel vt-metric">
@@ -99,7 +93,7 @@
                             <td>{{ $document->to_employee_name }}</td>
                             <td>{{ number_format($document->customers_count + $document->sales_count) }}</td>
                             <td>{{ number_format($document->attachments_count) }}</td>
-                            <td><span class="vt-status"><i data-lucide="check"></i> ثبت‌شده</span></td>
+                            <td><x-commerce.badge tone="success" icon="check">ثبت‌شده</x-commerce.badge></td>
                             <td><button type="button" class="c360-button c360-button-outline vt-view-button" wire:click="openDocument({{ $document->id }})">مشاهده</button></td>
                         </tr>
                     @empty
@@ -125,8 +119,8 @@
     @endif
 
     @if($modalOpen)
-        <div class="vt-modal-backdrop" wire:click.self="closeTransferModal" wire:keydown.escape.window="closeTransferModal">
-            <section @class(['vt-modal', 'vt-modal--customers' => $tab === 'customers', 'vt-modal--sales' => $tab === 'sales']) role="dialog" aria-modal="true" aria-labelledby="vt-modal-title">
+        <div x-data="{ opener: document.activeElement, destroy() { if(this.opener?.isConnected) this.opener.focus(); } }" x-init="$nextTick(() => $refs.transfer.showModal())">
+            <dialog data-commerce-dialog @class(['vt-modal', 'vt-modal--customers' => $tab === 'customers', 'vt-modal--sales' => $tab === 'sales']) wire:ignore.self x-ref="transfer" aria-labelledby="vt-modal-title" @close="$wire.closeTransferModal(); if(opener?.isConnected) opener.focus()" @click="if ($event.target === $el) $el.close()">
                 <header class="vt-modal-header">
                     <div>
                         <span class="vt-modal-icon"><i data-lucide="arrow-left-right"></i></span>
@@ -135,16 +129,17 @@
                             <p>مشتری یا فاکتور را بین مسئولان جابه‌جا کنید.</p>
                         </div>
                     </div>
-                    <button type="button" class="vt-modal-close" wire:click="closeTransferModal" aria-label="بستن پنجره"><i data-lucide="x"></i></button>
+                    <button type="button" class="vt-modal-close" @click="$refs.transfer.close()" aria-label="بستن پنجره"><i data-lucide="x"></i></button>
                 </header>
 
                 <form wire:submit="submitTransfer" wire:confirm="مسئولیت موارد انتخاب‌شده تغییر می‌کند و سند انتقال ثبت خواهد شد. ادامه می‌دهید؟" class="vt-modal-form">
                     <div class="vt-modal-body">
+                    @if($errors->any())<p class="crm-cycle-error" data-commerce-dialog-error tabindex="-1" role="alert">{{ $errors->first() }}</p>@endif
                         <div class="vt-type-switch" role="group" aria-label="نوع انتقال">
-                            <button type="button" wire:click="setTab('customers')" @class(['is-active' => $tab === 'customers']) aria-pressed="{{ $tab === 'customers' ? 'true' : 'false' }}">
+                            @if($canTransferCustomers)<button type="button" wire:click="setTab('customers')" @class(['is-active' => $tab === 'customers']) aria-pressed="{{ $tab === 'customers' ? 'true' : 'false' }}">
                                 <i data-lucide="users"></i> انتقال مشتری
-                            </button>
-                            @if($canSales)
+                            </button>@endif
+                            @if($canTransferSales)
                                 <button type="button" wire:click="setTab('sales')" @class(['is-active' => $tab === 'sales']) aria-pressed="{{ $tab === 'sales' ? 'true' : 'false' }}">
                                     <i data-lucide="receipt-text"></i> انتقال فاکتور
                                 </button>
@@ -156,7 +151,7 @@
                                 <span class="vt-field-label">مسئول مبدأ <span class="vt-required" aria-hidden="true">*</span></span>
                                 <select wire:model.live="sourceId" required aria-label="مسئول مبدأ">
                                     <option value="">انتخاب مسئول مبدأ</option>
-                                    <option value="unassigned">بدون مسئول</option>
+                                    @if($canUseUnassigned)<option value="unassigned">بدون مسئول</option>@endif
                                     @foreach($sourceEmployees as $sourceEmployee)
                                         <option value="{{ $sourceEmployee->id }}">{{ $sourceEmployee->name }}{{ $sourceEmployee->is_active && (!$sourceEmployee->user || $sourceEmployee->user->is_active) ? '' : ' · غیرفعال' }}</option>
                                     @endforeach
@@ -172,6 +167,7 @@
                                     @endforeach
                                 </select>
                                 @error('targetId')<small class="vt-error">{{ $message }}</small>@enderror
+                                @if($sellers->isEmpty())<small class="vt-error">فروشندهٔ مقصد فعالی در محدودهٔ شما تعریف نشده است.</small>@endif
                             </label>
                         </div>
 
@@ -239,7 +235,7 @@
                                                 <strong>{{ $record->name }}</strong>
                                                 <small>کد مشتری: <bdi>{{ number_format($record->id) }}</bdi> <span aria-hidden="true">·</span> {{ $record->mobile ?: 'بدون شماره تماس' }}</small>
                                             @else
-                                                <strong>فاکتور <bdi>#{{ number_format($record->id) }}</bdi></strong>
+                                                <strong>فاکتور <bdi>#{{ number_format((int) $record->invoice_number) }}</bdi></strong>
                                                 <small>{{ $record->customer_name ?: 'فروش بدون مشتری' }} <span aria-hidden="true">·</span> <bdi>{{ number_format($record->total_toman) }}</bdi> تومان</small>
                                             @endif
                                         </span>
@@ -261,7 +257,7 @@
                                 <div class="vt-selected-chips">
                                     @foreach($selectedRecords as $selectedRecord)
                                         <span class="vt-selected-chip" wire:key="selected-{{ $selectedRecord->id }}">
-                                            {{ $tab === 'customers' ? $selectedRecord->name : 'فاکتور #'.$selectedRecord->id }}
+                                            {{ $tab === 'customers' ? $selectedRecord->name : 'فاکتور #'.$selectedRecord->invoice_number }}
                                             <button type="button" wire:click="toggleRecord({{ $selectedRecord->id }})" aria-label="حذف از انتخاب‌ها"><i data-lucide="x"></i></button>
                                         </span>
                                     @endforeach
@@ -272,6 +268,22 @@
                             </div>
                         @endif
 
+                        @if($tab === 'customers' && count($selected) > 0)
+                            <fieldset class="crm-transfer-choice">
+                                <legend>پیگیری‌های باز مشتریان انتخاب‌شده</legend>
+                                @if($followUpPreview['blocked'])
+                                    <p class="crm-cycle-error" role="alert">{{ $followUpPreview['blocked'] }}</p>
+                                @elseif($followUpPreview['count'] > 0)
+                                    <p>{{ number_format($followUpPreview['count']) }} پیگیری باز؛ کارهای انجام‌شده تغییر نمی‌کنند.</p>
+                                    <label><input type="radio" wire:model="followUpPolicy" value="transfer"><span>واگذاری به مسئول جدید مشتری<small>همهٔ پیگیری‌های باز به صف کار مقصد منتقل شوند.</small></span></label>
+                                    <label><input type="radio" wire:model="followUpPolicy" value="retain"><span>ادامه توسط مسئول فعلی پیگیری<small>دسترسی محدود به همان کار؛ بدون باز شدن پرونده و اطلاعات مالی مشتری.</small></span></label>
+                                @else
+                                    <p>پیگیری بازی برای این انتخاب وجود ندارد.</p>
+                                @endif
+                                @error('followUpPolicy')<small class="crm-cycle-error">{{ $message }}</small>@enderror
+                            </fieldset>
+                        @endif
+
                         <label class="vt-field vt-reason-field">
                             <span class="vt-field-label">علت انتقال <span class="vt-required" aria-hidden="true">*</span></span>
                             <textarea wire:model="reason" maxlength="2000" rows="2" required placeholder="علت تغییر مسئولیت را بنویسید..."></textarea>
@@ -280,12 +292,12 @@
 
                         <div class="vt-hint">
                             <i data-lucide="shield-check"></i>
-                            <span>{{ $tab === 'customers' ? 'فقط مسئول فروش مشتری تغییر می‌کند؛ اطلاعات، سوابق خرید و پیگیری‌ها حفظ می‌شوند.' : 'فقط مسئول فاکتور تغییر می‌کند؛ مبلغ، مشتری، اقلام و پرداخت‌ها بدون تغییر می‌مانند.' }}</span>
+                            <span>{{ $tab === 'customers' ? 'مسئول مشتری و تکلیف پیگیری‌های باز طبق انتخاب شما ثبت می‌شود؛ فاکتورهای گذشته تغییر نمی‌کنند.' : 'فقط مسئول فاکتور تغییر می‌کند؛ مبلغ، مشتری، اقلام و پرداخت‌ها بدون تغییر می‌مانند.' }}</span>
                         </div>
                     </div>
 
                     <footer class="vt-modal-footer">
-                        <button type="button" class="c360-button c360-button-outline" wire:click="closeTransferModal">انصراف</button>
+                        <button type="button" class="c360-button c360-button-outline" @click="$refs.transfer.close()">انصراف</button>
                         <button class="c360-button c360-button-primary vt-submit" type="submit" wire:loading.attr="disabled" @disabled(count($selected) === 0 || $sourceId === '' || $targetId === '' || ($sourceId !== 'unassigned' && $sourceId === $targetId))>
                             <i data-lucide="check"></i>
                             ثبت سند و انتقال
@@ -293,7 +305,7 @@
                         </button>
                     </footer>
                 </form>
-            </section>
+            </dialog>
         </div>
     @endif
 </div>

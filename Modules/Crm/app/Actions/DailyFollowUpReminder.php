@@ -20,7 +20,7 @@ final class DailyFollowUpReminder
         $today = Carbon::now('Asia/Tehran')->startOfDay();
         $todayUtc = $today->copy()->utc();
         $tomorrowUtc = $today->copy()->addDay()->utc();
-        $query = FollowUp::visible()->where('user_id', $user->id)->where('status', 'open')->where('due_at', '<', $tomorrowUtc);
+        $query = FollowUp::visible()->where('assigned_user_id', $user->id)->where('status', 'open')->where('due_at', '<', $tomorrowUtc);
         $overdue = (clone $query)->where('due_at', '<', $todayUtc)->count();
         $todayCount = (clone $query)->where('due_at', '>=', $todayUtc)->count();
 

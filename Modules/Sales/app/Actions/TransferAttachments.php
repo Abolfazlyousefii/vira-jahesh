@@ -22,6 +22,17 @@ final class TransferAttachments
         'image/webp' => ['webp'],
     ];
 
+    public function fingerprints(array $files): array
+    {
+        Validator::make(['attachments' => $files], ['attachments' => 'array|max:5', 'attachments.*' => 'required|file|max:5120'], [], ['attachments' => 'پیوست‌ها', 'attachments.*' => 'فایل پیوست'])->validate();
+
+        return array_map(function (UploadedFile $file): array {
+            $metadata = $this->metadata($file);
+
+            return [$metadata['original_name'], $metadata['mime_type'], $metadata['size_bytes'], hash_file('sha256', $file->getRealPath())];
+        }, array_values($files));
+    }
+
     public function stage(array $files): array
     {
         Validator::make(['attachments' => $files], [

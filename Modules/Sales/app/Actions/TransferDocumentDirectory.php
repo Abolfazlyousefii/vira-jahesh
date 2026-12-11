@@ -44,21 +44,7 @@ final class TransferDocumentDirectory
             $query->where('type', TransferDocument::TYPE_CUSTOMERS);
         }
 
-        $access = app(SalesResponsibilityAccess::class);
-        $employee = $access->employee();
-        if (auth()->user()->hasRole('owner') || ($employee && $access->isManagement($employee))) {
-            return $query;
-        }
-
-        $id = $employee->id;
-        $foreign = fn ($items) => $items->where(fn ($row) => $row->whereNull('from_employee_id')->orWhere('from_employee_id', '!=', $id));
-
-        // The same whole-document privacy boundary as attachment downloads.
-        return $query->where(fn ($visible) => $visible->where('to_employee_id', $id)
-            ->orWhere(fn ($source) => $source->where('type', TransferDocument::TYPE_CUSTOMERS)
-                ->whereHas('customers')->whereDoesntHave('customers', $foreign))
-            ->orWhere(fn ($source) => $source->where('type', TransferDocument::TYPE_SALES)
-                ->whereHas('sales')->whereDoesntHave('sales', $foreign)));
+        return app(TransferDocumentAccess::class)->scope($query);
     }
 
     public function find(int $id): TransferDocument

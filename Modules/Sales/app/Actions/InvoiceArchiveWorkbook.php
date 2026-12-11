@@ -19,8 +19,8 @@ final class InvoiceArchiveWorkbook
         $opened = false;
         try {
             $stream = fopen($sheet, 'wb');
-            fwrite($stream, '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="3" width="23" customWidth="1"/><col min="4" max="5" width="30" customWidth="1"/><col min="6" max="11" width="24" customWidth="1"/></cols><sheetData>');
-            fwrite($stream, $this->row(1, ['شماره فاکتور', 'شناسه سابق', 'تاریخ تهران', 'مشتری', 'ثبت‌کننده', 'کانال', 'وضعیت', 'مبلغ کل ـ تومان', 'دریافت اولیه ـ تومان', 'مانده ـ تومان', 'بازپرداخت مرجوعی ـ تومان']));
+            fwrite($stream, '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="3" width="23" customWidth="1"/><col min="4" max="5" width="30" customWidth="1"/><col min="6" max="14" width="24" customWidth="1"/></cols><sheetData>');
+            fwrite($stream, $this->row(1, ['شماره فاکتور', 'شناسه سابق', 'تاریخ تهران', 'مشتری', 'ثبت‌کننده', 'کانال', 'وضعیت', 'مبلغ کل ـ تومان', 'دریافت اولیه ـ تومان', 'مانده ـ تومان', 'بازپرداخت مرجوعی ـ تومان', 'فروشنده زمان صدور', 'تیم زمان صدور', 'مسئول جاری']));
             $index = 1;
             foreach ($query->lazy(200) as $sale) {
                 if (++$index > 1048576) {
@@ -28,10 +28,10 @@ final class InvoiceArchiveWorkbook
                 }
                 fwrite($stream, $this->row($index, [$sale->invoice_number, (string) $sale->id,
                     Jalalian::fromCarbon($sale->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i'),
-                    $sale->customer_name, $sale->issuer?->name ?? 'کاربر حذف‌شده', $sale->channel === 'pos' ? 'صندوق' : 'مستقیم', 'قطعی ـ تسویه‌شده',
-                    (int) $sale->total_toman, (int) $sale->total_toman, 0, (int) ($sale->refunded_toman ?? 0)]));
+                    $sale->customer_name, $sale->issuer?->name ?? 'کاربر حذف‌شده', $sale->channel === 'pos' ? 'صندوق' : 'مستقیم', $sale->balance_toman > 0 ? 'قطعی ـ شرایطی' : 'قطعی ـ تسویه‌شده',
+                    (int) $sale->total_toman, $sale->received_toman, $sale->balance_toman, (int) ($sale->refunded_toman ?? 0), $sale->issuance_seller_name, $sale->issuance_attribution['organization_unit_name'] ?? 'ثبت نشده', $sale->assignedEmployee?->name ?? 'بدون مسئول']));
             }
-            fwrite($stream, '</sheetData><autoFilter ref="A1:K'.$index.'"/><pageSetup paperSize="9" orientation="landscape"/></worksheet>');
+            fwrite($stream, '</sheetData><autoFilter ref="A1:N'.$index.'"/><pageSetup paperSize="9" orientation="landscape"/></worksheet>');
             fclose($stream);
             $stream = null;
             if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {

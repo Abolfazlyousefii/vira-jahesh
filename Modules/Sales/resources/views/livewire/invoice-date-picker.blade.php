@@ -9,7 +9,8 @@
     @php($year = $invoiceCalendar['year'])
     @php($month = $invoiceCalendar['month'])
     @php($selectedDay = substr($dateValue, 0, 7) === sprintf('%04d/%02d', $year, $month) ? (int) substr($dateValue, 8, 2) : 1)
-    <div id="{{ $field }}-calendar" class="va-calendar" popover="manual" role="group" aria-label="تقویم شمسی {{ $label }}" wire:key="calendar-{{ $field }}-{{ $year }}-{{ $month }}"
+    {{-- Alpine owns the popover position; preserve it when repeated clicks morph the same calendar. --}}
+    <div id="{{ $field }}-calendar" class="va-calendar" popover="manual" role="group" aria-label="تقویم شمسی {{ $label }}" wire:ignore.self wire:key="calendar-{{ $field }}-{{ $year }}-{{ $month }}"
         x-data="{ focused: {{ max(1, min($invoiceCalendar['days'], $selectedDay)) }}, position() { const r = document.getElementById('{{ $field }}-trigger').getBoundingClientRect(); this.$root.style.left = Math.max(12, Math.min(r.right - this.$root.offsetWidth, innerWidth - this.$root.offsetWidth - 12)) + 'px'; this.$root.style.top = Math.max(12, r.bottom + this.$root.offsetHeight + 8 > innerHeight ? r.top - this.$root.offsetHeight - 8 : r.bottom + 8) + 'px'; }, focusDay(day) { this.focused = Math.max(1, Math.min({{ $invoiceCalendar['days'] }}, day)); this.$nextTick(() => this.$root.querySelector('[data-calendar-day=&quot;' + this.focused + '&quot;]')?.focus()); } }"
         x-init="$nextTick(() => { $el.showPopover(); position(); focusDay(focused); })" @resize.window="position()" @scroll.window.capture="position()"
         @click.outside="if (!$event.target.closest('.va-date-trigger')) $wire.closeInvoiceCalendar()"

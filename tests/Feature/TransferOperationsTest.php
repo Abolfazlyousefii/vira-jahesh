@@ -67,9 +67,9 @@ class TransferOperationsTest extends TestCase
         $this->get('/panel/customers/'.$foreign->id)->assertNotFound();
 
         $this->actingAs($manager->user);
-        $this->assertCount(3, $directory->search()->get());
+        $this->assertCount(2, $directory->search()->get());
         $this->actingAs($director->user);
-        $this->assertCount(3, $directory->search()->get());
+        $this->assertCount(2, $directory->search()->get());
     }
 
     public function test_sales_manager_can_transfer_multiple_customers_in_one_document(): void
@@ -79,7 +79,7 @@ class TransferOperationsTest extends TestCase
         $source = $this->staff('فروشنده', $manager);
         $target = $this->staff('فروشنده', $manager);
         $first = $this->customer('09120000001', $source);
-        $second = $this->customer('09120000002');
+        $second = $this->customer('09120000002', $source);
         $phone = $first->phoneNumbers()->create(['type' => 'work', 'number_normalized' => '02112345678']);
         $this->actingAs($manager->user);
 
@@ -90,7 +90,7 @@ class TransferOperationsTest extends TestCase
         $this->assertMatchesRegularExpression('/^TR-14[0-9]{2}-[0-9]{6}$/', $document->document_number);
         $this->assertDatabaseCount('transfer_documents', 1);
         $this->assertDatabaseHas('transfer_document_customers', ['transfer_document_id' => $document->id, 'customer_id' => $first->id, 'from_employee_id' => $source->id]);
-        $this->assertDatabaseHas('transfer_document_customers', ['transfer_document_id' => $document->id, 'customer_id' => $second->id, 'from_employee_id' => null]);
+        $this->assertDatabaseHas('transfer_document_customers', ['transfer_document_id' => $document->id, 'customer_id' => $second->id, 'from_employee_id' => $source->id]);
         $this->assertDatabaseHas('customer_phone_numbers', ['id' => $phone->id, 'customer_id' => $first->id]);
 
         $this->actingAs($source->user);

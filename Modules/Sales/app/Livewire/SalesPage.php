@@ -109,6 +109,9 @@ class SalesPage extends WorkspacePage
         $this->guard();
         WorkspaceAccess::check('Sales', 'sales.manage');
         $sale = $this->saleQuery()->findOrFail($this->selectedSaleId);
+        if ($sale->payment_method === 'terms') {
+            throw ValidationException::withMessages(['returnQuantity' => 'مرجوعی فاکتور شرایطی نیازمند گردش اصلاح بدهی در بخش مالی است.']);
+        }
         $sale->items()->whereKey($itemId)->firstOrFail();
         $this->reset('returnQuantity', 'returnReason', 'refundMethod', 'refundConfirmed', 'returnCompleted');
         $this->resetValidation();
@@ -477,7 +480,7 @@ class SalesPage extends WorkspacePage
                 ? $invoiceCustomerDirectory->visible()->select('id', 'name', 'mobile')->find($this->invoiceCustomerId) : null,
             'invoiceSellers' => User::query()->select('id', 'name', 'is_active')->whereIn('id', $this->saleQuery()->select('user_id'))->orderBy('name')->get(),
             'sales' => app(InvoiceArchiveQuery::class)->order($archive, $this->invoiceSort)
-                ->with('issuer:id,name')->withSum('returns as refunded_toman', 'refund_toman')->withCount('items')->withExists(['items as has_returns' => fn ($items) => $items->where('returned_quantity', '>', 0)])
+                ->with('issuer:id,name', 'assignedEmployee:id,name')->withSum('returns as refunded_toman', 'refund_toman')->withCount('items')->withExists(['items as has_returns' => fn ($items) => $items->where('returned_quantity', '>', 0)])
                 ->paginate($this->channel === 'pos' ? 12 : $this->invoiceLimit, ['*'], 'page', $this->channel === 'pos' ? null : 1),
             'selectedSale' => $this->selectedSaleId ? $this->saleQuery()->with('items.returns.user')->findOrFail($this->selectedSaleId) : null,
         ])->layoutData(['title' => $this->channel === 'pos' ? 'صندوق فروش' : 'فروش و فاکتورها']);

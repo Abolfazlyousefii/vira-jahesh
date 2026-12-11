@@ -21,7 +21,13 @@ class TransferDocument extends Model
         'to_employee_name',
         'created_by',
         'reason',
+        'request_token', 'request_hash', 'follow_up_policy', 'follow_up_count',
     ];
+
+    protected function casts(): array
+    {
+        return ['follow_up_count' => 'integer'];
+    }
 
     public function targetEmployee(): BelongsTo
     {

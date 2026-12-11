@@ -49,7 +49,7 @@ final class StaffAccess
     {
         return [
             'customers' => 'مشتریان',
-            'catalog' => 'کالاهای نرم‌افزار',
+            'catalog' => 'کالاها و تنوع‌ها',
             'inventory' => 'انبار و موجودی',
             'sales' => 'فروش و فاکتورها',
             'pos' => 'صندوق',

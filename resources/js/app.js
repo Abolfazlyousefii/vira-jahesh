@@ -1,3 +1,11 @@
+import '../css/vira-warehouse-workspace.css';
+import { salesDashboardCharts, salesReportUi } from './sales-dashboard.js';
+import { commerceDialog, preserveCommerceDialogFocus, trapCommerceDialogTab } from './commerce-dialogs.js';
+import { panelNavigation } from './panel-navigation.js';
+import { productWorkspace } from './product-workspace.js';
+import { productRowMenu } from './product-row-menu.js';
+import '../css/vira-invoice-composer-v3.css';
+import { createVariantDraft, invoiceComposer } from './invoice-composer-v3.js';
 import '../css/vira-invoice-workspace.css';
 import '../css/vira-invoice-archive.css';
 import '../css/vira-invoice-detail.css';
@@ -19,6 +27,7 @@ import '../css/vira-feedback.css';
 import '../css/vira-login.css';
 import '../css/vira-customer-workspace.css';
 import '../css/vira-transfers.css';
+import '../css/vira-sales-dashboard.css';
 import '../css/vira-crm-followups.css';
 import { chartShape, chartIsEmpty } from './vira-sales-chart.js';
 import { createCustomerInfiniteScroll } from './customer-infinite-scroll.js';
@@ -56,6 +65,9 @@ import {
     Activity,
     CircleHelp,
     ImagePlus,
+    Image,
+    Columns3,
+    PackageSearch,
     Shapes,
     UserRoundCog,
     UserRound,
@@ -73,6 +85,9 @@ import {
     CalendarPlus,
     ChartNoAxesCombined,
     Wallet,
+    CreditCard,
+    NotebookPen,
+    MessageSquare,
     Clock,
     ClockAlert,
     CalendarDays,
@@ -94,9 +109,35 @@ import {
     ChevronRight,
     RotateCcw,
     CheckCircle2,
+    History,
+    Upload,
+    PackageOpen,
+    Layers2,
+    Expand,
+    Copy,
+    CopyPlus,
+    SquarePen,
+    ScanBarcode,
+    ClipboardCheck,
+    ShieldBan,
+    CirclePause,
+    Archive,
 } from 'lucide';
 
 const iconSet = {
+    Upload,
+    PackageOpen,
+    Layers2,
+    Expand,
+    Copy,
+    CopyPlus,
+    SquarePen,
+    ScanBarcode,
+    ClipboardCheck,
+    ShieldBan,
+    CirclePause,
+    Archive,
+    History,
     Printer,
     ArrowLeftRight,
     LayoutDashboard,
@@ -126,6 +167,9 @@ const iconSet = {
     Activity,
     CircleHelp,
     ImagePlus,
+    Image,
+    Columns3,
+    PackageSearch,
     Shapes,
     UserRoundCog,
     UserRound,
@@ -143,6 +187,9 @@ const iconSet = {
     CalendarPlus,
     ChartNoAxesCombined,
     Wallet,
+    CreditCard,
+    NotebookPen,
+    MessageSquare,
     Clock,
     ClockAlert,
     CalendarDays,
@@ -170,6 +217,10 @@ const refreshIcons = () =>
         attrs: { width: 18, height: 18, 'aria-hidden': true },
     });
 
+Alpine.data('salesDashboardCharts', salesDashboardCharts);
+Alpine.data('salesReportUi', salesReportUi);
+Alpine.data('invoiceVariantDraft', createVariantDraft);
+Alpine.data('invoiceComposerV3', invoiceComposer);
 Alpine.data('viraSalesChart', (series) => ({
     period: 'week',
     get points() { return series[this.period] || []; },
@@ -218,6 +269,12 @@ const refreshAppUi = () => {
 document.addEventListener('livewire:navigated', refreshAppUi);
 document.addEventListener('DOMContentLoaded', refreshAppUi);
 Livewire.hook('morphed', refreshAppUi);
+Livewire.hook('morphed', () => queueMicrotask(() => preserveCommerceDialogFocus(document)));
+document.addEventListener('keydown', (event) => trapCommerceDialogTab(event, document));
+Alpine.data('commerceDialog', commerceDialog);
+Alpine.data('panelNavigation', panelNavigation);
+Alpine.data('productWorkspace', productWorkspace);
+Alpine.data('productRowMenu', productRowMenu);
 Alpine.data('invoiceVisitMap', createInvoiceVisitMap);
 Alpine.data('invoiceArchive', createInvoiceArchive);
 Alpine.data('invoiceActions', createInvoiceActions);
@@ -234,3 +291,6 @@ import '../css/vira-section-accents.css';
 
 import '../css/vira-customer-grid.css';
 import '../css/vira-organization-chart.css';
+import '../css/commerce-presentation.css';
+import '../css/vira-mobile.css';
+import '../css/vira-products-workspace.css';

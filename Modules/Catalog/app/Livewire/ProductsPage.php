@@ -5,16 +5,27 @@ namespace Modules\Catalog\Livewire;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
+use Livewire\Attributes\Url;
 use Livewire\WithFileUploads;
+use Modules\Catalog\Actions\CatalogOutput;
+use Modules\Catalog\Actions\CatalogProductQuery;
 use Modules\Catalog\Actions\CatalogWorkspaceDirectory;
 use Modules\Catalog\Actions\SaveCatalogProduct;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductGroup;
 use Modules\Core\Livewire\WorkspacePage;
+use Modules\Inventory\Actions\ProductStockSnapshot;
 
 class ProductsPage extends WorkspacePage
 {
-    use WithFileUploads;
+    use ProductWorkspace, WithFileUploads;
+
+    #[Url]
+    public string $search = '';
+
+    #[Locked]
+    public bool $draftSave = false;
 
     protected string $module = 'Catalog';
 
@@ -32,6 +43,9 @@ class ProductsPage extends WorkspacePage
     public bool $showForm = false;
 
     #[Locked]
+    public bool $fullPageEditor = false;
+
+    #[Locked]
     public ?int $selectedId = null;
 
     public $productImage;
@@ -44,14 +58,19 @@ class ProductsPage extends WorkspacePage
         'name' => '', 'sku' => '', 'barcode' => '', 'category' => '',
         'unit' => 'عدد', 'brand' => '', 'price_toman' => '',
         'description' => '', 'is_active' => true, 'is_published' => false,
+        'mpn' => '', 'gtin' => '', 'minimum_stock' => 0, 'lifecycle' => 'active', 'sale_enabled' => true, 'version' => 0,
     ];
 
+    #[Url]
     public string $categoryFilter = '';
 
+    #[Url]
     public string $statusFilter = '';
 
+    #[Url]
     public string $kindFilter = '';
 
+    #[Url]
     public string $sortBy = 'newest';
 
     #[Locked]
@@ -59,10 +78,17 @@ class ProductsPage extends WorkspacePage
 
     public int $visibleCount = 25;
 
-    public function mount(): void
+    public function mount(?int $product = null): void
     {
         parent::mount();
+        $this->fullPageEditor = request()->routeIs('panel.catalog.create', 'panel.catalog.edit', 'panel.catalog.copy');
 
+        if ($product && request()->routeIs('panel.catalog.copy')) {
+            $this->duplicate($product);
+        }
+        if ($product && request()->routeIs('panel.catalog.edit')) {
+            $this->edit($product);
+        }
         if (request()->routeIs('panel.catalog.create')) {
             $this->create();
         }
@@ -70,6 +96,7 @@ class ProductsPage extends WorkspacePage
 
     public function create(): void
     {
+        $this->loadedVersion = 0;
         $this->guard('catalog.manage');
         $this->reset('editingId', 'groupId', 'kind', 'variants', 'variantFeatures', 'productImage', 'form', 'notice');
         $this->resetValidation();
@@ -80,6 +107,11 @@ class ProductsPage extends WorkspacePage
 
     public function cancel(): void
     {
+        if ($this->fullPageEditor) {
+            $this->redirect($this->listUrl());
+
+            return;
+        }
         $this->showForm = false;
         $this->resetValidation();
         $this->dispatch('catalog-scroll-top');
@@ -121,13 +153,13 @@ class ProductsPage extends WorkspacePage
     public function generateVariants(): void
     {
         $this->guard('catalog.manage');
-        abort_unless($this->showForm && $this->kind === 'variants' && $this->editingId === null, 422);
+        abort_unless($this->showForm && $this->kind === 'variants', 422);
         $attributes = Validator::make(
             ['variantFeatures' => $this->variantFeatures],
             [
                 'variantFeatures' => 'required|array|min:1|max:3',
                 'variantFeatures.*.name' => 'required|string|max:40',
-                'variantFeatures.*.values' => 'required|string|max:500',
+                'variantFeatures.*.values' => 'required|string|max:10000',
             ],
             [
                 'variantFeatures.*.name.required' => 'نام ویژگی را وارد کنید.',
@@ -149,8 +181,8 @@ class ProductsPage extends WorkspacePage
             $values = array_values(array_unique(array_filter(array_map(
                 'trim', preg_split('/[,،\n]+/u', $attribute['values'])
             ))));
-            if (! count($values) || count($values) > 10 || collect($values)->contains(fn ($v) => mb_strlen($v) > 50)) {
-                throw ValidationException::withMessages(['variantFeatures' => 'برای هر ویژگی، یک تا ده مقدار (حداکثر ۵۰ حرف) وارد کنید.']);
+            if (! count($values) || count($values) > 99 || collect($values)->contains(fn ($v) => mb_strlen($v) > 50)) {
+                throw ValidationException::withMessages(['variantFeatures' => 'برای هر ویژگی، یک تا ۹۹ مقدار (حداکثر ۵۰ حرف) وارد کنید.']);
             }
             $sets[$name] = $values;
         }
@@ -160,16 +192,23 @@ class ProductsPage extends WorkspacePage
             foreach ($combinations as $combination) {
                 foreach ($values as $value) {
                     $next[] = [...$combination, $name => $value];
-                    if (count($next) > 50) {
-                        throw ValidationException::withMessages(['variantFeatures' => 'حداکثر ۵۰ ترکیب برای هر کالا مجاز است.']);
+                    if (count($next) > 99) {
+                        throw ValidationException::withMessages(['variantFeatures' => 'حداکثر ۹۹ ترکیب برای هر کالا مجاز است.']);
                     }
                 }
             }
             $combinations = $next;
         }
 
-        $this->variants = [];
+        $previousVariants = $this->variants;
+        $this->variants = $this->editingId ? $previousVariants : [];
         foreach ($combinations as $index => $options) {
+            if (collect($this->variants)->contains(fn ($v) => ($v['options'] ?? []) === $options)) {
+                continue;
+            }
+            if (count($this->variants) >= 99) {
+                throw ValidationException::withMessages(['variants' => 'ظرفیت ۹۹ تنوع تکمیل شده است.']);
+            }
             // SKU is allocated at save time, never from client input.
             $sku = '';
             $this->variants[] = [
@@ -191,7 +230,7 @@ class ProductsPage extends WorkspacePage
     public function addVariant(): void
     {
         $this->guard('catalog.manage');
-        abort_unless($this->kind === 'variants' && count($this->variants) < 50, 422);
+        abort_unless($this->kind === 'variants' && count($this->variants) < 99, 422);
         $this->variants[] = [
             'id' => null, 'color' => '', 'size' => '', 'sku' => '', 'barcode' => '',
             'price_toman' => '', 'is_active' => true, 'is_published' => false,
@@ -221,18 +260,20 @@ class ProductsPage extends WorkspacePage
         if ($product->group_id) {
             $group = $product->group;
             $this->groupId = $product->group_id;
-            $this->form = [...$this->form, ...$group->only(['name', 'sku', 'category', 'unit', 'brand', 'description'])];
+            $this->form = [...$this->form, ...$group->only(['name', 'sku', 'category', 'unit', 'brand', 'description', 'version', 'lifecycle', 'sale_enabled', 'mpn'])];
             $this->form['price_toman'] = (string) $product->price_toman;
             $this->variantFeatures = collect($group->attributes ?? [])->map(fn ($a) => [
                 'name' => $a['name'], 'values' => implode('، ', $a['values']),
             ])->all();
             $this->variants = $group->variants->map(fn (Product $variant) => $variant->only([
-                'id', 'color', 'size', 'options', 'sku', 'barcode', 'price_toman', 'is_active', 'is_published',
+                'id', 'color', 'size', 'options', 'sku', 'barcode', 'price_toman', 'is_active', 'is_published', 'mpn', 'gtin', 'minimum_stock',
             ]))->all();
         } else {
             $this->form = $product->only(array_keys($this->form));
         }
 
+        $this->loadedVersion = (int) $this->form['version'];
+        $this->selectedVariants = [];
         $this->resetValidation();
         $this->showForm = true;
         $this->dispatch('catalog-scroll-top');
@@ -241,6 +282,9 @@ class ProductsPage extends WorkspacePage
     public function save(): void
     {
         $this->guard('catalog.manage');
+        if (! $this->draftSave && ($this->form['lifecycle'] ?? '') === 'draft') {
+            $this->form['lifecycle'] = 'active';
+        }
         $this->validate([
             'productImage' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
         ], [
@@ -250,6 +294,7 @@ class ProductsPage extends WorkspacePage
             'productImage.uploaded' => 'بارگذاری تصویر انجام نشد؛ دوباره تلاش کنید.',
         ]);
 
+        $this->form['version'] = $this->loadedVersion;
         $record = app(SaveCatalogProduct::class)->handle(
             $this->kind, $this->form, $this->variants, $this->editingId, $this->groupId, $this->variantFeatures
         );
@@ -265,9 +310,19 @@ class ProductsPage extends WorkspacePage
                 ->toMediaCollection('product-image');
             $this->productImage = null;
         }
+        $this->loadedVersion = (int) $record->version;
+        $this->form['version'] = $this->loadedVersion;
+        if ($this->fullPageEditor) {
+            session()->flash('catalog-saved', 'محصول ذخیره شد.');
+            $this->dispatch('catalog-saved');
+            $this->redirect($this->listUrl());
+
+            return;
+        }
         $this->showForm = false;
         $this->visibleCount = 25;
         $this->notice = 'کالا با کد '.($record->sku ?? '').' با موفقیت ذخیره شد.';
+        $this->dispatch('catalog-saved');
         $this->dispatch('catalog-scroll-top');
     }
 
@@ -294,39 +349,13 @@ class ProductsPage extends WorkspacePage
         $this->displayMode = $mode;
     }
 
-    public function exportCsv()
+    public function exportCsv(array $selection = [], bool $all = false, array $excluded = [])
     {
         $this->guard('catalog.manage');
-        $filters = [$this->search, $this->categoryFilter, $this->statusFilter, $this->kindFilter, $this->sortBy];
 
-        return response()->streamDownload(function () use ($filters): void {
-            $stream = fopen('php://output', 'wb');
-            fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, [
-                'ردیف', 'نام کالا', 'کد کالا', 'بارکد', 'دسته‌بندی', 'نوع کالا',
-                'ویژگی‌ها', 'قیمت فروش (تومان)', 'واحد', 'برند', 'وضعیت فروش', 'وضعیت انتشار',
-            ], ';', '"', '\\');
+        $this->skipRender();
 
-            $rowNumber = 0;
-            app(CatalogWorkspaceDirectory::class)->query(...$filters)->chunk(200, function ($products) use ($stream, &$rowNumber): void {
-                foreach ($products as $product) {
-                    if ($product->group_id && $product->group) {
-                        foreach ($product->group->variants as $variant) {
-                            $rowNumber++;
-                            fputcsv($stream, [$rowNumber, ...$this->exportRow($product, $variant)], ';', '"', '\\');
-                        }
-                    } else {
-                        $rowNumber++;
-                        fputcsv($stream, [$rowNumber, ...$this->exportRow($product, $product)], ';', '"', '\\');
-                    }
-                }
-            });
-
-            fclose($stream);
-        }, 'vira-products-'.now()->format('Ymd-His').'.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Cache-Control' => 'no-store, private',
-        ]);
+        return app(CatalogOutput::class)->csv($this->filters(), $selection ?: $this->selectedRows, $all || $this->allMatching, $excluded);
     }
 
     private function exportRow(Product $representative, Product $sellable): array
@@ -356,10 +385,17 @@ class ProductsPage extends WorkspacePage
         return preg_match('/^[\\x00-\\x20]*[=+@-]/u', $value) === 1 ? "'".$value : $value;
     }
 
+    #[Renderless]
     public function loadMore(): void
     {
         $this->guard();
-        $this->visibleCount += 25;
+        if (! $this->nextCursor) {
+            return;
+        }
+        $data = $this->listData($this->nextCursor);
+        $this->loadedRows += $data['products']->count();
+        $this->stream(to: 'catalog-rows', content: view('catalog::livewire.product-rows', $data)->render());
+        $this->dispatch('catalog-chunk', more: $this->nextCursor !== null, count: $this->loadedRows);
     }
 
     public function showDetails(int $id): void
@@ -411,29 +447,16 @@ class ProductsPage extends WorkspacePage
     public function render()
     {
         $this->guard();
-
+        $data = $this->showForm ? [] : $this->listData();
         $directory = app(CatalogWorkspaceDirectory::class);
-        $statistics = $directory->statistics();
-        $products = collect();
-        $hasMore = false;
 
-        if (! $this->showForm) {
-            $rows = $directory->query(
-                $this->search, $this->categoryFilter, $this->statusFilter,
-                $this->kindFilter, $this->sortBy
-            )->limit($this->visibleCount + 1)->get();
-            $hasMore = $rows->count() > $this->visibleCount;
-            $products = $rows->take($this->visibleCount);
-        }
-
-        return view('catalog::livewire.products', [
-            'products' => $products,
-            'hasMore' => $hasMore,
-            'statistics' => $statistics,
+        return view('catalog::livewire.products', [...$data,
             'categories' => $directory->categories(),
+            'canStock' => app(CatalogProductQuery::class)->stockEnabled(),
+            'warehouses' => app(CatalogProductQuery::class)->stockEnabled() ? app(ProductStockSnapshot::class)->warehouses() : collect(),
+            'brands' => Product::whereNotNull('brand')->where('brand', '!=', '')->distinct()->orderBy('brand')->pluck('brand'),
             'details' => $this->selectedId ? Product::with('group.variants')->findOrFail($this->selectedId) : null,
-            'editedImageUrl' => $this->showForm && auth()->user()->can('catalog.manage')
-                ? ($this->imageRecord()?->imageUrl() ?? '') : '',
-        ])->layoutData(['title' => $this->showForm ? 'تعریف کالای جدید' : 'کالاهای نرم‌افزار']);
+            'editedImageUrl' => $this->showForm && auth()->user()->can('catalog.manage') ? ($this->imageRecord()?->imageUrl() ?? '') : '',
+        ])->layoutData(['title' => $this->showForm ? ($this->editingId ? 'ویرایش محصول' : 'افزودن محصول جدید') : 'کالاهای انبار']);
     }
 }

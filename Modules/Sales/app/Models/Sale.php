@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\Employee;
 use Modules\Core\Support\SalesResponsibilityAccess;
+use Modules\Core\Support\WorkspaceAccess;
 
 class Sale extends Model
 {
@@ -25,11 +27,14 @@ class Sale extends Model
         'total_toman',
         'invoice_note',
         'visit_location',
+        'received_toman',
+        'payment_terms_note',
     ];
 
     protected function casts(): array
     {
         return [
+            'issuance_attribution' => 'array',
             'assigned_employee_id' => 'integer',
             'total_toman' => 'integer',
             'visit_location' => 'array',
@@ -63,6 +68,57 @@ class Sale extends Model
 
     public function getInvoiceNumberAttribute(): string
     {
-        return (string) (4000 + $this->id);
+        return self::invoiceNumberFor($this->id);
+    }
+
+    public static function invoiceNumberFor(int $id): string
+    {
+        return (string) (4000 + $id);
+    }
+
+    public static function idForInvoiceNumber(string $number): ?int
+    {
+        $number = ltrim(WorkspaceAccess::digits($number), '#');
+        if (! ctype_digit($number) || strlen($number) > 18 || (int) $number < 1) {
+            return null;
+        }
+
+        return (int) $number >= 4001 ? (int) $number - 4000 : (int) $number;
+    }
+
+    public function getIssuanceSellerNameAttribute(): string
+    {
+        return $this->issuance_attribution === null ? 'ثبت نشده' : ($this->issuance_attribution['employee_name'] ?? 'بدون پروفایل پرسنلی');
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (Sale $sale) {
+            if ($sale->isDirty('issuance_attribution') || $sale->isDirty('user_id')) {
+                throw ValidationException::withMessages(['invoice' => 'انتساب زمان صدور و ثبت‌کنندهٔ فاکتور قابل تغییر نیست.']);
+            }
+        });
+    }
+
+    public function getReceivedTomanAttribute($value): int
+    {
+        return $value === null ? ($this->payment_method === 'terms' ? 0 : $this->total_toman) : (int) $value;
+    }
+
+    public function getBalanceTomanAttribute(): int
+    {
+        return max(0, $this->total_toman - $this->received_toman);
+    }
+
+    public function getPaymentLabelAttribute(): string
+    {
+        return match ($this->payment_method) {
+            'terms' => 'شرایطی · بدون دریافت وجه', 'card' => 'کارت‌خوان · ثبت دستی', default => 'دریافت نقدی'
+        };
+    }
+
+    public function getPaymentStatusAttribute(): string
+    {
+        return $this->balance_toman > 0 ? 'قطعی · شرایطی' : 'قطعی · تسویه‌شده';
     }
 }

@@ -5,6 +5,7 @@ namespace Modules\Catalog\Actions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\Product;
+use Modules\Catalog\Models\ProductGroup;
 use Modules\Core\Support\WorkspaceAccess;
 
 final class ProductDirectory
@@ -18,7 +19,7 @@ final class ProductDirectory
     {
         $search = mb_substr(WorkspaceAccess::digits($search), 0, 160);
 
-        return Product::query()->with(['media', 'group.media'])->where('is_active', true)
+        return Product::query()->with(['media', 'group.media'])->sellable()->whereNotNull('price_toman')
             ->when($public, fn ($q) => $q->where('is_published', true)->select(['id', 'group_id', 'color', 'size', 'name', 'category', 'price_toman', 'description']))
             ->when($search !== '', fn ($q) => $q->where(function ($q) use ($search, $public): void {
                 $q->where('name', 'like', '%'.$search.'%')->orWhere('category', 'like', '%'.$search.'%');
@@ -31,7 +32,11 @@ final class ProductDirectory
 
     public function forSale(int $id): Product
     {
-        $product = Product::where('is_active', true)->lockForUpdate()->find($id);
+        $groupId = Product::whereKey($id)->value('group_id');
+        if ($groupId) {
+            ProductGroup::whereKey($groupId)->lockForUpdate()->firstOrFail();
+        }
+        $product = Product::sellable()->whereNotNull('price_toman')->lockForUpdate()->find($id);
         if (! $product) {
             throw ValidationException::withMessages(['items' => 'یکی از کالاهای فاکتور دیگر قابل فروش نیست؛ آن را حذف کنید.']);
         }

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Support\WorkspaceAccess;
+use Modules\Sales\Models\Sale;
 use Morilog\Jalali\Jalalian;
 
 final class InvoiceArchiveQuery
@@ -74,7 +75,7 @@ final class InvoiceArchiveQuery
             $query->where(function (Builder $query) use ($term, $number): void {
                 $query->where('customer_name', 'like', '%'.$term.'%');
                 if (ctype_digit($number) && strlen($number) <= 15) {
-                    $query->orWhere('id', (int) $number >= 4001 ? (int) $number - 4000 : (int) $number);
+                    $query->orWhere('id', Sale::idForInvoiceNumber($number));
                 }
             });
         }

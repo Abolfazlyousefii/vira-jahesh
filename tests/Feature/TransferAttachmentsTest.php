@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\Employee;
 use Modules\Customers\Models\Customer;
@@ -22,6 +23,9 @@ class TransferAttachmentsTest extends TestCase
     {
         $user = User::factory()->create();
         $user->givePermissionTo(['panel.access', 'customers.view', 'sales.view']);
+        if ($title === 'مدیر فروش') {
+            $user->givePermissionTo(['customers.manage', 'sales.manage']);
+        }
 
         return Employee::create([
             'user_id' => $user->id,
@@ -43,6 +47,24 @@ class TransferAttachmentsTest extends TestCase
     private function pdf(): UploadedFile
     {
         return UploadedFile::fake()->createWithContent('document.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
+    }
+
+    public function test_keyed_attachment_retry_preserves_one_document_and_one_private_file(): void
+    {
+        $this->seed();
+        Storage::fake('transfer_documents');
+        $manager = $this->staff('مدیر فروش');
+        $source = $this->staff('فروشنده', $manager);
+        $target = $this->staff('فروشنده', $manager);
+        $customer = $this->customer('09120000001', $source);
+        $this->actingAs($manager->user);
+        $token = (string) Str::uuid();
+        $document = app(RecordTransfer::class)->handle('customers', [$customer->id], $target->id, 'واگذاری', [$this->pdf()], $source->id, null, $token);
+        $again = app(RecordTransfer::class)->handle('customers', [$customer->id], $target->id, 'واگذاری', [$this->pdf()], $source->id, null, $token);
+        $this->assertSame($document->id, $again->id);
+        $this->assertDatabaseCount('transfer_documents', 1);
+        $this->assertDatabaseCount('transfer_document_attachments', 1);
+        $this->assertCount(1, Storage::disk('transfer_documents')->allFiles());
     }
 
     public function test_pdf_and_image_are_stored_privately_with_document_metadata(): void

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Modules\Catalog\Actions\CatalogProductQuery;
 use Modules\Catalog\Actions\CatalogWorkspaceDirectory;
 use Modules\Catalog\Livewire\ProductsPage;
 use Modules\Catalog\Models\Product;
@@ -122,22 +123,33 @@ class CatalogWorkspaceV2Test extends TestCase
             Product::create(['name' => 'محصول '.$i, 'sku' => str_pad((string) (6100 + $i), 8, '0', STR_PAD_LEFT), 'price_toman' => 1000]);
         }
 
-        Livewire::test(ProductsPage::class)
-            ->assertSee('ردیف')->assertSee('محصول 30')->assertDontSee('کالای خیلی قدیمی')
-            ->assertSee('نمایش کالاهای بیشتر')
-            ->call('loadMore')->assertSee('کالای خیلی قدیمی')->assertDontSee('pagination');
+        $page = Livewire::test(ProductsPage::class)
+            ->assertSee('محصول 30')->assertDontSee('کالای خیلی قدیمی')
+            ->assertSee('بارگیری بیشتر');
+        ob_start();
+        try {
+            $page->call('loadMore')->assertDispatched('catalog-chunk', more: false, count: 31)->assertDontSee('pagination');
+            $chunk = ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+        $query = app(CatalogProductQuery::class)->rows(['sort' => 'newest']);
+        $first = $query->cursorPaginate(25);
+        $second = app(CatalogProductQuery::class)->rows(['sort' => 'newest'])->cursorPaginate(25, ['*'], 'cursor', $first->nextCursor());
+        $this->assertSame('کالای خیلی قدیمی', $second->last()->name);
+        $this->assertEmpty($first->pluck('id')->intersect($second->pluck('id'))->all());
     }
 
     public function test_unchanged_historical_alphanumeric_code_can_be_edited_without_renumbering_sales(): void
     {
         $this->loginOwner();
-        $product = Product::create(['name' => 'کالای قدیمی', 'sku' => 'LEGACY-A', 'price_toman' => 1000]);
+        $product = Product::create(['name' => 'کالای قدیمی', 'sku' => 'legacy-a', 'price_toman' => 1000]);
         Livewire::test(ProductsPage::class)
             ->call('edit', $product->id)->set('form.price_toman', '2000')->call('save')->assertHasNoErrors();
-        $this->assertDatabaseHas('products', ['id' => $product->id, 'sku' => 'LEGACY-A', 'price_toman' => 2000]);
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'sku' => 'legacy-a', 'price_toman' => 2000]);
         Livewire::test(ProductsPage::class)
             ->call('edit', $product->id)->set('form.sku', 'OTHER-1')->call('save')->assertHasNoErrors();
-        $this->assertSame('LEGACY-A', $product->fresh()->sku);
+        $this->assertSame('legacy-a', $product->fresh()->sku);
     }
 
     public function test_readonly_staff_cannot_mutate_or_expand_an_unavailable_module(): void

@@ -4,10 +4,12 @@ namespace Modules\Catalog\Actions;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductGroup;
+use Modules\Catalog\Rules\Gtin;
 use Modules\Core\Support\WorkspaceAccess;
 
 final class SaveCatalogProduct
@@ -41,13 +43,23 @@ final class SaveCatalogProduct
             'form.unit' => 'required|string|max:30',
             'form.brand' => 'nullable|string|max:80',
             'form.description' => 'nullable|string|max:5000',
+            'form.mpn' => 'nullable|string|max:100',
+            'form.lifecycle' => 'sometimes|in:active,draft',
+            'form.sale_enabled' => 'sometimes|boolean',
+            'form.status_reason' => 'nullable|string|max:255',
         ];
 
         if ($kind === 'simple') {
-            $existing = $editingId ? Product::findOrFail($editingId) : null;
+            $existing = $editingId ? Product::lockForUpdate()->findOrFail($editingId) : null;
             abort_if($existing?->group_id !== null, 422);
             // Ignore user-submitted SKU for new and edited products.
             $form['sku'] = $existing?->sku ?? app(CatalogSkuAllocator::class)->next($form['category']);
+            $this->checkVersion($existing, $form);
+            if ($existing?->lifecycle === 'archived') {
+                $form['lifecycle'] = 'archived';
+                $rules['form.lifecycle'] = 'in:archived';
+            }
+            $this->checkStatusReason($existing ? [$existing] : [], [$form], $form);
             $form = $this->normalize($form);
             $rules = [...$rules, ...$this->skuRules('form', $editingId, $existing?->sku === $form['sku'])];
             $data = Validator::make(['form' => $form], $rules, $this->messages())->validate()['form'];
@@ -57,15 +69,22 @@ final class SaveCatalogProduct
 
             return DB::transaction(function () use ($data, $existing): Product {
                 $product = $existing ?? new Product;
-                $product->fill($data)->save();
+                $before = $existing ? $existing->only(['id', 'is_active', 'sale_enabled', 'lifecycle']) : null;
+                $product->fill($data);
+                $product->version = ($existing?->version ?? 0) + 1;
+                $product->save();
                 app(InternalBarcode::class)->fillMissing($product);
+                if ($before) {
+                    $this->auditStatus([$before], [$product], $product->id, $data);
+                }
 
                 return $product;
             });
         }
 
-        $group = $groupId ? ProductGroup::findOrFail($groupId) : null;
-        $existing = $group?->variants()->get()->keyBy('id') ?? collect();
+        $group = $groupId ? ProductGroup::lockForUpdate()->findOrFail($groupId) : null;
+        $this->checkVersion($group, $form);
+        $existing = $group?->variants()->lockForUpdate()->get()->keyBy('id') ?? collect();
         if ($groupId) {
             abort_unless($editingId && $existing->has($editingId), 422);
             // Historic groups may have no parent code; keep the original identity.
@@ -75,6 +94,10 @@ final class SaveCatalogProduct
             $form['sku'] = app(CatalogSkuAllocator::class)->next($form['category'], count($variants));
         }
 
+        if ($group?->lifecycle === 'archived') {
+            $form['lifecycle'] = 'archived';
+            $rules['form.lifecycle'] = 'in:archived';
+        }
         $rules['form.sku'] = $groupId
             ? ['nullable', 'string', 'max:64']
             : ['required', 'regex:/^[0-9]{4,12}$/', Rule::unique('product_groups', 'sku')];
@@ -145,12 +168,17 @@ final class SaveCatalogProduct
         if ($existing->keys()->diff($ids)->isNotEmpty()) {
             $this->invalidVariants('تنوع ثبت‌شده قابل حذف نیست؛ آن را غیرفعال کنید.');
         }
-        $rules['variants'] = 'required|array|min:1|max:50';
+        $rules['variants'] = 'required|array|min:1|max:99';
         $rules['variants.*.sku'][] = 'distinct';
         $rules['variants.*.barcode'] = ['nullable', 'distinct'];
+        $gtins = array_filter(array_column($variants, 'gtin'));
+        if (count($gtins) !== count(array_unique($gtins))) {
+            $this->invalidVariants('GTIN تنوع‌ها نباید تکراری باشد.');
+        }
+        $this->checkStatusReason($existing->all(), $variants, $form, $group);
         $data = Validator::make(['form' => $form, 'variants' => $variants], $rules, $this->messages())->validate();
 
-        $normalizedAttributes = $group ? ($group->attributes ?? []) : $this->normalizeAttributes($attributes);
+        $normalizedAttributes = $attributes ? $this->normalizeAttributes($attributes) : ($group?->attributes ?? []);
         if ($normalizedAttributes !== []) {
             foreach ($variants as $variant) {
                 $options = $variant['options'] ?? [];
@@ -166,8 +194,12 @@ final class SaveCatalogProduct
         }
 
         return DB::transaction(function () use ($data, $group, $existing, $variants, $normalizedAttributes): ProductGroup {
+            $before = $existing->map->only(['id', 'is_active', 'sale_enabled', 'lifecycle'])->values()->all();
+            $parentBefore = $group?->sale_enabled;
             $record = $group ?? new ProductGroup;
-            $record->fill([...$data['form'], 'attributes' => $normalizedAttributes])->save();
+            $record->fill([...$data['form'], 'attributes' => $normalizedAttributes]);
+            $record->version = ($group?->version ?? 0) + 1;
+            $record->save();
 
             foreach ($data['variants'] as $index => $variant) {
                 $product = isset($variants[$index]['id'])
@@ -183,19 +215,53 @@ final class SaveCatalogProduct
                     'description' => $record->description,
                     'unit' => $record->unit,
                     'brand' => $record->brand,
+                    'lifecycle' => $record->lifecycle,
+                    'version' => ($product->version ?? 0) + 1,
                 ])->save();
                 app(InternalBarcode::class)->fillMissing($product);
+            }
+
+            if ($group) {
+                $this->auditStatus($before, $record->variants()->get()->all(), $record->variants()->firstOrFail()->id, $data['form'], $parentBefore !== $record->sale_enabled);
             }
 
             return $record;
         });
     }
 
+    private function checkStatusReason(array $existing, array $incoming, array $form, ?ProductGroup $group = null): void
+    {
+        $changed = $group && array_key_exists('sale_enabled', $form) && (bool) $form['sale_enabled'] !== $group->sale_enabled;
+        foreach ($existing as $index => $p) {
+            $data = $group ? (collect($incoming)->firstWhere('id', $p->id) ?? []) : ($incoming[$index] ?? []);
+            if (array_key_exists('is_active', $data) && (bool) $data['is_active'] !== $p->is_active) {
+                $changed = true;
+            }
+            if (! $group && array_key_exists('sale_enabled', $data) && (bool) $data['sale_enabled'] !== $p->sale_enabled) {
+                $changed = true;
+            }
+        }
+        if ($changed && trim($form['status_reason'] ?? '') === '') {
+            throw ValidationException::withMessages(['form.status_reason' => 'برای تغییر وضعیت فروش علت را بنویسید.']);
+        }
+    }
+
+    private function auditStatus(array $before, array $after, int $id, array $form, bool $parentChanged = false): void
+    {
+        $after = collect($after)->map->only(['id', 'is_active', 'sale_enabled', 'lifecycle'])->values()->all();
+        if (! $parentChanged && $before === $after) {
+            return;
+        }
+        $token = (string) Str::uuid();
+        DB::table('catalog_operations')->insert(['request_token' => $token, 'request_hash' => hash('sha256', $token), 'product_id' => $id, 'user_id' => auth()->id(), 'kind' => 'sale', 'reason' => trim($form['status_reason'] ?? ''), 'payload' => json_encode(['before' => $before, 'after' => $after, 'parent_changed' => $parentChanged]), 'created_at' => now()]);
+    }
+
     private function normalize(array $data): array
     {
+        $data['gtin'] = WorkspaceAccess::digits((string) ($data['gtin'] ?? '')) ?: null;
         $data['sku'] = WorkspaceAccess::digits((string) ($data['sku'] ?? ''));
         $data['barcode'] = WorkspaceAccess::digits((string) ($data['barcode'] ?? '')) ?: null;
-        $data['price_toman'] = WorkspaceAccess::digits((string) ($data['price_toman'] ?? ''));
+        $data['price_toman'] = ($data['price_toman'] ?? '') === '' ? null : WorkspaceAccess::digits((string) $data['price_toman']);
 
         return $data;
     }
@@ -203,9 +269,12 @@ final class SaveCatalogProduct
     private function skuRules(string $prefix, ?int $id, bool $unchangedLegacy = false): array
     {
         return [
-            $prefix.'.sku' => ['required', 'regex:'.($unchangedLegacy ? '/^[A-Z0-9_-]{1,64}$/' : '/^[0-9]{4,14}$/'), Rule::unique('products', 'sku')->ignore($id)],
+            $prefix.'.sku' => ['required', $unchangedLegacy ? 'string' : 'regex:/^[0-9]{4,14}$/', 'max:64', Rule::unique('products', 'sku')->ignore($id)],
             $prefix.'.barcode' => ['nullable', 'regex:/^[0-9]{4,64}$/', Rule::unique('products', 'barcode')->ignore($id)],
-            $prefix.'.price_toman' => ['required', 'integer', 'min:0', 'max:1000000000000'],
+            $prefix.'.price_toman' => ['nullable', 'integer', 'min:0', 'max:1000000000000'],
+            $prefix.'.mpn' => 'nullable|string|max:100',
+            $prefix.'.gtin' => ['nullable', new Gtin, Rule::unique('products', 'gtin')->ignore($id)],
+            $prefix.'.minimum_stock' => 'sometimes|integer|between:0,1000000',
             $prefix.'.is_active' => ['required', 'boolean'],
             $prefix.'.is_published' => ['required', 'boolean'],
         ];
@@ -223,8 +292,8 @@ final class SaveCatalogProduct
             $values = $attribute['values'] ?? '';
             $values = is_array($values) ? $values : preg_split('/[,،\n]+/u', (string) $values);
             $values = array_values(array_unique(array_filter(array_map('trim', $values))));
-            if ($name === '' || mb_strlen($name) > 40 || ! count($values) || count($values) > 10) {
-                $this->invalidVariants('برای هر ویژگی، نام و یک تا ده مقدار معتبر وارد کنید.');
+            if ($name === '' || mb_strlen($name) > 40 || ! count($values) || count($values) > 99) {
+                $this->invalidVariants('برای هر ویژگی، نام و یک تا ۹۹ مقدار معتبر وارد کنید.');
             }
             foreach ($values as $value) {
                 if (mb_strlen($value) > 50) {
@@ -243,6 +312,22 @@ final class SaveCatalogProduct
     private function invalidVariants(string $message): never
     {
         throw ValidationException::withMessages(['variants' => $message]);
+    }
+
+    private function checkVersion(Product|ProductGroup|null $record, array $form): void
+    {
+        if (! $record) {
+            return;
+        }
+        if (! isset($form['version']) || (int) $form['version'] !== (int) $record->version) {
+            throw ValidationException::withMessages(['form.name' => 'این کالا توسط کاربر دیگری تغییر کرده است؛ صفحه را تازه‌سازی کنید.']);
+        }
+        if (isset($form['unit']) && $form['unit'] !== $record->unit) {
+            $ids = $record instanceof ProductGroup ? $record->variants()->pluck('id')->all() : [$record->id];
+            if (DB::table('stock_movements')->whereIn('product_id', $ids)->exists() || DB::table('sale_items')->whereIn('product_id', $ids)->exists()) {
+                throw ValidationException::withMessages(['form.unit' => 'واحد کالای دارای گردش قابل تغییر نیست.']);
+            }
+        }
     }
 
     private function messages(): array

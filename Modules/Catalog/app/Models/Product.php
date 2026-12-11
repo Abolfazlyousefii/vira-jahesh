@@ -15,11 +15,17 @@ class Product extends Model implements HasMedia
 {
     use InteractsWithMedia, LogsActivity;
 
-    protected $fillable = ['name', 'sku', 'barcode', 'category', 'price_toman', 'description', 'is_active', 'is_published', 'group_id', 'color', 'size', 'unit', 'brand', 'options'];
+    public function scopeSellable($query)
+    {
+        return $query->where('products.is_active', true)->where('products.sale_enabled', true)->where('products.lifecycle', 'active')
+            ->where(fn ($q) => $q->whereNull('products.group_id')->orWhereHas('group', fn ($g) => $g->where('sale_enabled', true)->where('lifecycle', 'active')));
+    }
+
+    protected $fillable = ['name', 'sku', 'barcode', 'category', 'price_toman', 'description', 'is_active', 'is_published', 'group_id', 'color', 'size', 'unit', 'brand', 'options', 'mpn', 'gtin', 'minimum_stock', 'lifecycle', 'sale_enabled', 'version'];
 
     protected function casts(): array
     {
-        return ['price_toman' => 'integer', 'is_active' => 'boolean', 'is_published' => 'boolean', 'options' => 'array'];
+        return ['sale_enabled' => 'boolean', 'version' => 'integer', 'minimum_stock' => 'integer', 'price_toman' => 'integer', 'is_active' => 'boolean', 'is_published' => 'boolean', 'options' => 'array'];
     }
 
     public function getActivitylogOptions(): LogOptions

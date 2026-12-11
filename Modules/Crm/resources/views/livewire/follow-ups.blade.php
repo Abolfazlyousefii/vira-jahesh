@@ -1,24 +1,25 @@
-<div class="v-workspace v-unified-workspace v-guided-operations v-crm-followups">
-    <div class="s-heading crm-followups-heading">
-        <div><span class="v-eyebrow">هیچ ارتباطی فراموش نشود</span><h1 tabindex="-1" x-ref="operationsHeading">پیگیری مشتریان</h1><p class="s-muted">کارهای امروز و پیگیری‌های بعدی مشتریان را یک‌جا مدیریت کنید.</p></div>
+<div class="commerce-surface v-workspace v-unified-workspace v-guided-operations v-crm-followups">
+    <x-commerce.heading title="پیگیری مشتریان" description="کارهای امروز و پیگیری‌های بعدی مشتریان را یک‌جا مدیریت کنید." icon="calendar-days" focus-ref="operationsHeading">
         @can('crm.manage')<button type="button" class="s-btn s-mainbtn" wire:click="create"><i data-lucide="plus"></i> پیگیری جدید</button>@endcan
-    </div>
+    </x-commerce.heading>
     <x-workspace.feedback :notice="$notice" />
+    <x-commerce.loading target="search,setScope,selectBucket,changeCalendarMonth,selectDate,clearDateSelection,filter,scope,bucket" />
 
     @if($showForm)
-        <div class="crm-followup-modal-backdrop" wire:click.self="closeForm" wire:keydown.escape.window="closeForm">
-            <section class="crm-followup-modal" role="dialog" aria-modal="true" aria-labelledby="crm-followup-modal-title" wire:key="followup-modal-{{ $editingId ?? 'new' }}">
+        <div x-data="{ opener: document.activeElement, destroy() { if(this.opener?.isConnected) this.opener.focus(); } }" x-init="$nextTick(() => $refs.followup.showModal())">
+            <dialog data-commerce-dialog class="crm-followup-modal" wire:ignore.self x-ref="followup" aria-labelledby="crm-followup-modal-title" @close="$wire.closeForm(); if(opener?.isConnected) opener.focus()" @click="if ($event.target === $el) $el.close()" wire:key="followup-modal-{{ $editingId ?? 'new' }}">
                 <header class="crm-followup-modal-head">
                     <span class="crm-followup-modal-icon"><i data-lucide="{{ $editingId ? 'pencil' : 'plus' }}"></i></span>
                     <div class="crm-followup-modal-heading">
                         <h2 id="crm-followup-modal-title">{{ $editingId ? 'ویرایش پیگیری' : 'ثبت پیگیری جدید' }}</h2>
                         <p>مشتری را پیدا کنید و جزئیات پیگیری را وارد کنید.</p>
                     </div>
-                    <button type="button" class="crm-followup-modal-close" wire:click="closeForm" aria-label="بستن پنجره"><i data-lucide="x"></i></button>
+                    <button type="button" class="crm-followup-modal-close" @click="$refs.followup.close()" aria-label="بستن پنجره"><i data-lucide="x"></i></button>
                 </header>
 
                 <form wire:submit="save" class="crm-followup-modal-form">
                     <div class="crm-followup-modal-body">
+                    @if($errors->any())<p class="crm-cycle-error" data-commerce-dialog-error tabindex="-1" role="alert">{{ $errors->first() }}</p>@endif
                         <div class="crm-followup-field">
                             <label for="crm-customer-search">مشتری <em>*</em></label>
                             @if($selectedCustomer)
@@ -28,7 +29,7 @@
                                         <strong>{{ $selectedCustomer->name }}</strong>
                                         <small><bdi>{{ $selectedCustomer->mobile }}</bdi> <span>·</span> شناسه {{ number_format($selectedCustomer->id) }}</small>
                                     </span>
-                                    <button type="button" wire:click="clearSelectedCustomer">تغییر مشتری</button>
+                                    @unless($editingId)<button type="button" wire:click="clearSelectedCustomer">تغییر مشتری</button>@endunless
                                 </div>
                             @else
                                 <div class="crm-customer-picker">
@@ -76,6 +77,7 @@
                             @error('form.customer_id')<span class="crm-followup-field-error">{{ $message }}</span>@enderror
                         </div>
 
+                        @include('crm::components.responsibility-fields', ['model' => 'form'])
                         <div class="crm-followup-form-grid">
                             <div class="crm-followup-field">
                                 <label for="crm-followup-title">موضوع پیگیری <em>*</em></label>
@@ -100,7 +102,7 @@
                     <footer class="crm-followup-modal-footer">
                         <span class="crm-followup-modal-safe"><i data-lucide="shield-check"></i> سوابق و اطلاعات قبلی مشتری حفظ می‌شوند.</span>
                         <div>
-                            <button type="button" class="s-btn" wire:click="closeForm">انصراف</button>
+                            <button type="button" class="s-btn" @click="$refs.followup.close()">انصراف</button>
                             <button type="submit" class="s-btn s-mainbtn" wire:loading.attr="disabled" wire:target="save">
                                 <span wire:loading.remove wire:target="save">ذخیره پیگیری</span>
                                 <span wire:loading wire:target="save">در حال ذخیره…</span>
@@ -109,7 +111,7 @@
                         </div>
                     </footer>
                 </form>
-            </section>
+            </dialog>
         </div>
     @endif
     <section class="crm-followup-metrics" aria-label="خلاصه پیگیری‌ها">
@@ -159,13 +161,14 @@
                             <article class="crm-followup-row" wire:key="followup-{{ $followup->id }}">
                                 <div class="crm-followup-complete">
                                     @if($followup->status === 'done')<span class="crm-complete-mark is-done" aria-label="انجام‌شده"><i data-lucide="check-check"></i></span>
-                                    @elseif(auth()->user()->can('crm.manage'))<button type="button" class="crm-complete-mark" wire:click="complete({{ $followup->id }})" wire:loading.attr="disabled" aria-label="تکمیل پیگیری {{ $followup->title }}" title="علامت‌گذاری به‌عنوان انجام‌شده"><i data-lucide="check"></i></button>
+                                    @elseif(auth()->user()->can('crm.manage'))<button type="button" class="crm-complete-mark" wire:click="beginCompletion({{ $followup->id }})" wire:loading.attr="disabled" aria-label="تکمیل پیگیری {{ $followup->title }}" title="ثبت نتیجه پیگیری"><i data-lucide="check"></i></button>
                                     @else<span class="crm-complete-mark is-readonly" aria-hidden="true"><i data-lucide="clock"></i></span>@endif
                                 </div>
-                                <div class="crm-followup-copy"><h3>{{ $followup->title }}</h3><div class="crm-followup-meta"><span><i data-lucide="user-round" aria-hidden="true"></i>{{ $followup->customer->name }}</span>@if($followup->customer->mobile)<bdi>{{ $followup->customer->mobile }}</bdi>@endif @if($scope !== 'mine' && $followup->user)<span class="crm-followup-owner">مسئول: {{ $followup->user->name }}</span>@endif</div>@if($followup->note)<p class="crm-followup-note">{{ $followup->note }}</p>@endif</div>
+                                <div class="crm-followup-copy"><h3>{{ $followup->title }}</h3><span class="crm-followup-state">{{ \Modules\Crm\Actions\FollowUpWorkflow::KINDS[$followup->kind] ?? 'کار' }}</span><div class="crm-followup-meta"><span><i data-lucide="user-round" aria-hidden="true"></i>{{ $followup->customer->name }}</span>@if($followup->customer->mobile)<bdi>{{ $followup->customer->mobile }}</bdi>@endif @if($followup->assignee)<span class="crm-followup-owner">مسئول: {{ $followup->assignee->name }}</span>@endif</div>@if($followup->note)<p class="crm-followup-note">{{ $followup->note }}</p>@endif</div>
                                 <div class="crm-followup-actions">
                                     @if($followup->status === 'done')<span class="crm-followup-state is-done">انجام‌شده</span>@elseif($isOverdue)<span class="crm-followup-state is-overdue">عقب‌افتاده</span>@else<span class="crm-followup-state">باز</span>@endif
-                                    @can('crm.manage')<button type="button" class="crm-edit-followup" wire:click="edit({{ $followup->id }})" aria-label="ویرایش پیگیری {{ $followup->title }}" title="ویرایش"><i data-lucide="pencil"></i></button>@endcan
+                                    <button type="button" class="crm-edit-followup" wire:click="showActivity({{ $followup->id }})" aria-label="سابقه پیگیری {{ $followup->title }}"><i data-lucide="history"></i></button>
+                                    @if($followup->status === 'open')@can('crm.manage')<button type="button" class="crm-edit-followup" wire:click="edit({{ $followup->id }})" aria-label="ویرایش پیگیری {{ $followup->title }}" title="ویرایش"><i data-lucide="pencil"></i></button>@endcan @endif
                                 </div>
                             </article>
                         @endforeach
@@ -177,4 +180,5 @@
             <div class="crm-followup-pagination">{{ $followups->links() }}</div>
         </section>
     </div>
+    @include('crm::components.activity-dialogs')
 </div>

@@ -13,7 +13,7 @@
                 <tbody>
                     @foreach($data['invoices'] as $invoice)
                         <tr>
-                            <td><strong>#{{ $invoice['id'] }}</strong></td>
+                            <td><strong>{{ $invoice['number'] }}</strong></td>
                             <td><div class="customer-cell"><span class="customer-avatar">{{ mb_substr($invoice['customer'], 0, 1) }}</span>{{ $invoice['customer'] }}</div></td>
                             <td>{{ $invoice['date'] }}</td>
                             <td class="num"><strong>{{ number_format($invoice['amount']) }}</strong></td>

@@ -68,7 +68,7 @@ class CatalogImageDeliveryTest extends TestCase
         Storage::disk('public')->delete($path);
 
         $this->assertSame('', $product->fresh()->imageUrl());
-        $this->get('/panel/catalog')->assertOk()->assertSee('data-lucide="package"', false);
+        $this->get('/panel/catalog')->assertOk()->assertSee('data-lucide="package-open"', false);
     }
 
     public function test_jpeg_png_gif_and_webp_collections_share_the_five_megabyte_policy(): void

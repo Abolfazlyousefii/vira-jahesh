@@ -6,7 +6,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Modules\Core\Support\SalesReportAccess;
 use Modules\Core\Support\WorkspaceAccess;
+use Modules\Sales\Models\Sale;
 use Morilog\Jalali\Jalalian;
 
 final class SalesReport
@@ -40,7 +42,7 @@ final class SalesReport
         $end = $this->date($filters['to'], 'to')->addDay()->startOfDay()->utc();
 
         return DB::transaction(function () use ($filters, $start, $end) {
-            $scope = fn ($query) => $query
+            $scope = fn ($query) => $query->whereIn('sales.id', app(SalesReportAccess::class)->scope(Sale::query())->select('sales.id'))
                 ->when($filters['channel'] !== 'all', fn ($q) => $q->where('sales.channel', $filters['channel']))
                 ->when($filters['warehouse'] !== '', fn ($q) => $q->where('sales.warehouse_id', (int) $filters['warehouse']));
             $sales = $scope(DB::table('sales'))->join('warehouses', 'warehouses.id', '=', 'sales.warehouse_id')
@@ -73,6 +75,7 @@ final class SalesReport
                     $key = $date->format('Y-m-d');
                     $daily[$key][$field] = $this->add($daily[$key][$field], $amount);
                     $events[] = ['type' => $group['type'], 'id' => $row->id, 'sale_id' => $group['type'] === 'sale' ? $row->id : $row->sale_id,
+                        'invoice_number' => Sale::invoiceNumberFor($group['type'] === 'sale' ? $row->id : $row->sale_id),
                         'date' => Jalalian::fromCarbon($date)->format('Y/m/d'), 'time' => $date->format('H:i'), 'warehouse' => $row->warehouse, 'channel' => $row->channel,
                         'gross' => $field === 'gross' ? $amount : 0, 'refunds' => $field === 'refunds' ? $amount : 0,
                         'net' => $field === 'gross' ? $amount : -$amount, 'sort' => $row->created_at];

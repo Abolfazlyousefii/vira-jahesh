@@ -3,6 +3,7 @@
 namespace Modules\Customers\Actions;
 
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Core\Support\IranianMobile;
 use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Customers\Models\Customer;
@@ -17,6 +18,10 @@ final class CustomerDirectory
     public function search(string $search = ''): Builder
     {
         $search = mb_substr(WorkspaceAccess::digits($search), 0, 120);
+        $mobile = IranianMobile::normalize($search);
+        if (IranianMobile::isValid($mobile)) {
+            $search = $mobile;
+        }
         $compact = preg_replace('/[\s\-()]/u', '', $search);
         if (preg_match('/^[0-9]+$/', $compact)) {
             $search = $compact;

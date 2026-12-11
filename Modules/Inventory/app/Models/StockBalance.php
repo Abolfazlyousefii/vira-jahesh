@@ -14,7 +14,7 @@ class StockBalance extends Model
 
     protected function casts(): array
     {
-        return ['quantity' => 'integer'];
+        return ['quantity' => 'integer', 'blocked' => 'integer', 'version' => 'integer'];
     }
 
     public function product(): BelongsTo

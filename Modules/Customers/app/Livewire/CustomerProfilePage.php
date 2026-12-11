@@ -3,6 +3,7 @@
 namespace Modules\Customers\Livewire;
 
 use App\Support\ModuleAccess;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -11,8 +12,9 @@ use Modules\Core\Support\WorkspaceAccess;
 use Modules\Crm\Actions\CompleteFollowUp;
 use Modules\Crm\Actions\CustomerFollowUps;
 use Modules\Crm\Actions\SaveFollowUp;
-use Modules\Crm\Models\FollowUp;
+use Modules\Crm\Livewire\FollowUpActivityForms;
 use Modules\Customers\Actions\CustomerDirectory;
+use Modules\Customers\Actions\SaveCustomer;
 use Modules\Customers\Models\CustomerPhoneNumber;
 use Modules\Customers\Support\IranProvinces;
 use Modules\Sales\Actions\CustomerSalesHistory;
@@ -20,6 +22,14 @@ use Morilog\Jalali\Jalalian;
 
 class CustomerProfilePage extends WorkspacePage
 {
+    #[Locked]
+    public string $followUpRequestToken = '';
+
+    #[Locked]
+    public ?int $followUpVersion = null;
+
+    use FollowUpActivityForms;
+
     protected string $module = 'Customers';
 
     protected string $permission = 'customers.view';
@@ -76,6 +86,9 @@ class CustomerProfilePage extends WorkspacePage
     {
         parent::mount();
         $this->customerId = app(CustomerDirectory::class)->find($customerId)->id;
+        $this->followUpRequestToken = (string) Str::uuid();
+        $this->followUpForm['kind'] = 'task';
+        $this->followUpForm['assigned_user_id'] = (string) auth()->id();
         $this->followUpForm['due_date'] = Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d');
     }
 
@@ -114,23 +127,15 @@ class CustomerProfilePage extends WorkspacePage
     public function saveCustomer(): void
     {
         $this->guard('customers.manage');
-        $this->customerForm['name'] = is_string($this->customerForm['name'] ?? null) ? trim($this->customerForm['name']) : '';
-        $this->customerForm['mobile'] = WorkspaceAccess::digits(is_string($this->customerForm['mobile'] ?? null) ? $this->customerForm['mobile'] : '');
-        $this->customerForm['email'] = is_string($this->customerForm['email'] ?? null) ? trim($this->customerForm['email']) : '';
-
-        $data = $this->validate([
-            'customerForm.name' => 'required|string|max:120',
-            'customerForm.mobile' => ['required', 'regex:/^09[0-9]{9}$/', Rule::unique('customers', 'mobile')->ignore($this->customerId)],
-            'customerForm.customer_type' => 'required|in:person,business',
-            'customerForm.email' => 'nullable|email|max:190',
-            'customerForm.province' => ['nullable', Rule::in(IranProvinces::all())],
-            'customerForm.city' => 'nullable|string|max:100',
-            'customerForm.address' => 'nullable|string|max:1000',
-            'customerForm.note' => 'nullable|string|max:2000',
-        ])['customerForm'];
-
-        $customer = app(CustomerDirectory::class)->find($this->customerId);
-        $customer->fill($data)->save();
+        try {
+            app(SaveCustomer::class)->handle($this->customerForm, $this->customerId);
+        } catch (ValidationException $exception) {
+            $errors = [];
+            foreach ($exception->errors() as $key => $messages) {
+                $errors['customerForm.'.$key] = $messages;
+            }
+            throw ValidationException::withMessages($errors);
+        }
 
         $this->showCustomerModal = false;
         $this->resetValidation();
@@ -143,10 +148,14 @@ class CustomerProfilePage extends WorkspacePage
         WorkspaceAccess::check('Crm', 'crm.manage');
 
         $this->editingFollowUpId = null;
+        $this->followUpRequestToken = (string) Str::uuid();
+        $this->followUpVersion = null;
         $this->selectedFollowUpId = null;
         $this->showFollowUpDetailModal = false;
         $this->followUpForm = [
             'title' => '',
+            'kind' => 'task',
+            'assigned_user_id' => (string) auth()->id(),
             'due_date' => Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d'),
             'note' => '',
         ];
@@ -168,7 +177,7 @@ class CustomerProfilePage extends WorkspacePage
         $this->guard();
         WorkspaceAccess::check('Crm', 'crm.view');
 
-        $followUp = FollowUp::where('customer_id', $this->customerId)->findOrFail($id);
+        $followUp = app(CustomerFollowUps::class)->find($this->customerId, $id);
         $this->selectedFollowUpId = $followUp->id;
         $this->activeTab = 'followups';
         $this->showFollowUpDetailModal = true;
@@ -186,10 +195,13 @@ class CustomerProfilePage extends WorkspacePage
         $this->guard();
         WorkspaceAccess::check('Crm', 'crm.manage');
 
-        $followUp = FollowUp::where('customer_id', $this->customerId)->findOrFail($id);
+        $followUp = app(CustomerFollowUps::class)->find($this->customerId, $id);
         $this->editingFollowUpId = $followUp->id;
+        $this->followUpVersion = $followUp->version;
         $this->followUpForm = [
             'title' => $followUp->title,
+            'kind' => $followUp->kind,
+            'assigned_user_id' => $followUp->assigned_user_id,
             'due_date' => Jalalian::fromCarbon($followUp->due_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d'),
             'note' => $followUp->note ?? '',
         ];
@@ -261,12 +273,12 @@ class CustomerProfilePage extends WorkspacePage
         WorkspaceAccess::check('Crm', 'crm.manage');
 
         if ($this->editingFollowUpId) {
-            FollowUp::where('customer_id', $this->customerId)->findOrFail($this->editingFollowUpId);
+            app(CustomerFollowUps::class)->find($this->customerId, $this->editingFollowUpId);
         }
 
         try {
             app(SaveFollowUp::class)->handle(
-                [...$this->followUpForm, 'customer_id' => $this->customerId],
+                [...$this->followUpForm, 'customer_id' => $this->customerId, 'request_token' => $this->followUpRequestToken, 'version' => $this->followUpVersion],
                 $this->editingFollowUpId
             );
         } catch (ValidationException $exception) {
@@ -282,12 +294,15 @@ class CustomerProfilePage extends WorkspacePage
         $this->editingFollowUpId = null;
         $this->followUpForm = [
             'title' => '',
+            'kind' => 'task',
+            'assigned_user_id' => (string) auth()->id(),
             'due_date' => Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d'),
             'note' => '',
         ];
         $this->followUpFilter = 'open';
         $this->resetPage('followUpsPage');
         $this->resetValidation();
+        $this->followUpRequestToken = (string) Str::uuid();
         $this->notice = 'پیگیری در پروندهٔ همین مشتری ثبت شد.';
     }
 
@@ -338,7 +353,7 @@ class CustomerProfilePage extends WorkspacePage
         $followUps = $canCrm ? $followUpAction->paginate($customer->id, $followUpFilter) : null;
         $recentFollowUps = $canCrm ? $followUpAction->recent($customer->id, 5) : collect();
         $selectedFollowUp = $canCrm && $this->showFollowUpDetailModal && $this->selectedFollowUpId
-            ? FollowUp::with('user')->where('customer_id', $customer->id)->findOrFail($this->selectedFollowUpId)
+            ? app(CustomerFollowUps::class)->find($customer->id, $this->selectedFollowUpId)
             : null;
 
         $activities = collect();
@@ -347,7 +362,7 @@ class CustomerProfilePage extends WorkspacePage
             foreach ($purchases->getCollection()->take(3) as $sale) {
                 $activities->push([
                     'kind' => 'sale',
-                    'title' => 'ثبت فاکتور شماره '.$sale->id,
+                    'title' => 'ثبت فاکتور شماره '.$sale->invoice_number,
                     'meta' => Jalalian::fromCarbon($sale->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d'),
                     'amount' => $sale->total_toman,
                     'status' => null,
@@ -373,6 +388,7 @@ class CustomerProfilePage extends WorkspacePage
             'customer' => $customer,
             'provinces' => IranProvinces::all(),
             'canSales' => $canSales,
+            'canCreateSales' => $canSales && auth()->user()->can('sales.manage'),
             'canCrm' => $canCrm,
             'canManageCrm' => $canManageCrm,
             'canManageCustomer' => $canManageCustomer,

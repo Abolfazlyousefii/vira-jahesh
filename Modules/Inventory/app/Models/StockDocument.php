@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class StockDocument extends Model
 {
-    protected $fillable = ['request_token', 'request_hash', 'kind', 'warehouse_id', 'target_warehouse_id', 'supplier_id', 'supplier_name', 'product_id', 'product_name', 'sku', 'quantity', 'unit_cost_toman', 'total_toman', 'reason', 'user_id'];
+    protected $fillable = ['request_token', 'request_hash', 'kind', 'warehouse_id', 'target_warehouse_id', 'supplier_id', 'supplier_name', 'product_id', 'product_name', 'sku', 'quantity', 'unit_cost_toman', 'total_toman', 'reason', 'user_id', 'warehouse_document_id'];
 
     protected function casts(): array
     {

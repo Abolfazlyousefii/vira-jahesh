@@ -49,24 +49,24 @@ class CrmFollowUpsExperienceTest extends TestCase
         return FollowUp::create(['customer_id' => $customer->id, 'user_id' => $user->id, 'title' => $title, 'due_at' => $dueAt, 'status' => 'open']);
     }
 
-    public function test_manager_can_switch_between_own_team_and_all_follow_ups(): void
+    public function test_manager_can_switch_between_own_and_team_but_cannot_expand_to_all_follow_ups(): void
     {
         $managerUser = $this->crmUser();
         $manager = Employee::create(['user_id' => $managerUser->id, 'name' => 'مدیر فروش', 'position_title' => 'مدیر فروش', 'is_active' => true]);
         $sellerUser = $this->crmUser();
-        Employee::create(['user_id' => $sellerUser->id, 'manager_id' => $manager->id, 'name' => 'فروشنده تیم', 'position_title' => 'فروشنده', 'is_active' => true]);
+        $seller = Employee::create(['user_id' => $sellerUser->id, 'manager_id' => $manager->id, 'name' => 'فروشنده تیم', 'position_title' => 'فروشنده', 'is_active' => true]);
         $otherUser = $this->crmUser();
-        Employee::create(['user_id' => $otherUser->id, 'name' => 'فروشنده دیگر', 'position_title' => 'فروشنده', 'is_active' => true]);
+        $other = Employee::create(['user_id' => $otherUser->id, 'name' => 'فروشنده دیگر', 'position_title' => 'فروشنده', 'is_active' => true]);
 
         $today = Carbon::now('Asia/Tehran')->startOfDay()->utc();
-        $this->followUp($managerUser, $this->customer('مشتری مدیر'), 'پیگیری مدیر', $today);
-        $this->followUp($sellerUser, $this->customer('مشتری تیم'), 'پیگیری فروشنده تیم', $today);
-        $this->followUp($otherUser, $this->customer('مشتری دیگر'), 'پیگیری فروشنده دیگر', $today);
+        $this->followUp($managerUser, $this->customer('مشتری مدیر', $manager->id), 'پیگیری مدیر', $today);
+        $this->followUp($sellerUser, $this->customer('مشتری تیم', $seller->id), 'پیگیری فروشنده تیم', $today);
+        $this->followUp($otherUser, $this->customer('مشتری دیگر', $other->id), 'پیگیری فروشنده دیگر', $today);
 
         $page = Livewire::actingAs($managerUser)->test(FollowUpsPage::class)
             ->assertSet('scope', 'mine')->assertSee('پیگیری مدیر')->assertDontSee('پیگیری فروشنده تیم');
         $page->call('setScope', 'team')->assertSee('پیگیری مدیر')->assertSee('پیگیری فروشنده تیم')->assertDontSee('پیگیری فروشنده دیگر');
-        $page->call('setScope', 'all')->assertSee('پیگیری فروشنده دیگر');
+        $page->call('setScope', 'all')->assertForbidden();
     }
 
     public function test_seller_is_limited_to_own_follow_ups_and_cannot_force_team_scope(): void

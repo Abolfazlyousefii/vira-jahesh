@@ -15,13 +15,13 @@ final class ExportSalesReportController
         return response()->streamDownload(function () use ($report): void {
             $stream = fopen('php://output', 'w');
             fwrite($stream, "\xEF\xBB\xBF");
-            fputcsv($stream, ['نوع رویداد', 'شمارهٔ سند', 'فاکتور مرجع', 'تاریخ شمسی تهران', 'ساعت تهران', 'انبار', 'کانال', 'فروش — تومان', 'بازپرداخت — تومان', 'خالص — تومان'], ',', '"', '');
+            fputcsv($stream, ['نوع رویداد', 'شناسهٔ رویداد', 'فاکتور مرجع', 'تاریخ شمسی تهران', 'ساعت تهران', 'انبار', 'کانال', 'فروش — تومان', 'بازپرداخت — تومان', 'خالص — تومان'], ',', '"', '');
             foreach ($report['events'] as $event) {
                 $warehouse = $event['warehouse'];
                 if (preg_match('/^(?:[\s\p{Z}]*[=+\-@]|[\t\r\n])/u', $warehouse)) {
                     $warehouse = "'".$warehouse;
                 }
-                fputcsv($stream, [$event['type'] === 'sale' ? 'فروش' : 'مرجوعی', $event['id'], $event['sale_id'], $event['date'], $event['time'], $warehouse,
+                fputcsv($stream, [$event['type'] === 'sale' ? 'فروش' : 'مرجوعی', $event['id'], $event['invoice_number'], $event['date'], $event['time'], $warehouse,
                     $event['channel'] === 'pos' ? 'صندوق' : 'مستقیم', $event['gross'], $event['refunds'], $event['net']], ',', '"', '');
             }
             fclose($stream);

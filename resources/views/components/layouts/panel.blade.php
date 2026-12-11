@@ -19,13 +19,10 @@
             $link('Sales', 'sales.view', 'panel.sales', 'فروش و فاکتورها', 'receipt-text'),
             $link('Sales', 'sales.view', 'panel.reports', 'گزارش‌های فروش', 'chart-no-axes-combined'),
         ]],
-        ['key' => 'catalog', 'title' => 'کالاهای نرم‌افزار', 'icon' => 'package', 'items' => [
-            $link('Catalog', 'catalog.view', 'panel.catalog', 'نمایش کالاها', 'package'),
-            $link('Catalog', 'catalog.manage', 'panel.catalog.create', 'تعریف کالای جدید', 'package-plus'),
-        ]],
         ['key' => 'inventory', 'title' => 'انبار و لجستیک', 'icon' => 'boxes', 'items' => [
-            $link('Inventory', 'inventory.view', 'panel.inventory', 'موجودی انبار', 'boxes'),
-            $link('Inventory', 'inventory.view', 'panel.inventory.documents', 'اسناد کالا و انتقال', 'receipt-text'),
+            $link('Catalog', 'catalog.view', 'panel.catalog', 'کالاهای انبار', 'package'),
+            $link('Catalog', 'catalog.manage', 'panel.catalog.create', 'افزودن محصول', 'package-plus'),
+            $link('Inventory', 'inventory.view', 'panel.inventory', 'انبارها و حواله‌ها', 'boxes'),
         ]],
         ['key' => 'pos', 'title' => 'فروش حضوری', 'icon' => 'scan-line', 'items' => [
             $link('Pos', 'pos.view', 'panel.pos', 'صندوق فروش حضوری', 'scan-line'),
@@ -70,17 +67,20 @@
     };
 @endphp
 <x-layouts.base :title="$title">
-    <div class="v4-app app-shell" data-vira-shell="management" data-navigation-accent="{{ $navigationAccent }}" :class="{'sidebar-open': menu}" x-data="{ smallScreen: window.innerWidth <= 920 }" @keydown.escape.window="if (menu) { menu = false; $nextTick(() => $refs.mobileToggle.focus()); } quickOpen = false; searchOpen = false" @resize.window="smallScreen = innerWidth <= 920; if (!smallScreen) menu = false">
-        <button x-show="menu" x-cloak type="button" class="sidebar-overlay" @click="menu=false; $nextTick(() => $refs.mobileToggle.focus())" aria-label="بستن منوی اصلی"></button>
+    <div class="v4-app app-shell" data-vira-shell="management" data-navigation-accent="{{ $navigationAccent }}" :class="{'sidebar-open': menu, 'mobile-search-open': mobileSearch}" x-data="panelNavigation" @keydown.escape.window="if (menu) closeMenu(); else if (mobileSearch) closeSearch(); quickOpen = false; searchOpen = false" @resize.window="smallScreen = innerWidth <= 920; if (!smallScreen) { menu = false; mobileSearch = false; }">
+        <button x-show="menu" x-cloak type="button" tabindex="-1" class="sidebar-overlay" @click="closeMenu()" aria-label="بستن منوی اصلی"></button>
         <main class="workspace" data-vira-section="{{ $area }}">
             <header class="topbar" :inert="smallScreen && menu">
-                <button type="button" class="mobile-menu" x-ref="mobileToggle" @click="menu=true; $nextTick(() => $refs.mobileClose.focus())" aria-label="باز کردن منوی اصلی" :aria-expanded="menu"><i data-lucide="menu"></i></button>
-                <div class="global-search" @click.outside="searchOpen=false" @keydown.window.ctrl.k.prevent="$refs.searchInput.focus(); searchOpen=true" @keydown.window.meta.k.prevent="$refs.searchInput.focus(); searchOpen=true">
+                <button type="button" class="mobile-menu" x-ref="mobileToggle" @click="openMenu()" aria-label="باز کردن منوی اصلی" aria-controls="vira-mobile-navigation" :aria-expanded="menu"><i data-lucide="menu"></i></button>
+                <a class="panel-mobile-brand" data-panel-mobile-brand href="{{ route($homeRoute) }}" aria-label="میز کار ویرا"><img src="/images/vira-symbol.svg" width="26" height="26" alt=""><span lang="en" dir="ltr">VIRA</span></a>
+                <button type="button" class="panel-mobile-search-toggle" x-ref="mobileSearchToggle" @click="openSearch()" aria-label="باز کردن جست‌وجو" aria-controls="vira-header-search" :aria-expanded="mobileSearch"><i data-lucide="search"></i></button>
+                <div class="global-search" id="vira-header-search" @click.outside="if (!$event.target.closest('.panel-mobile-search-toggle')) { if (mobileSearch && smallScreen) closeSearch(); else searchOpen=false; }" @keydown.window.ctrl.k.prevent="openSearch()" @keydown.window.meta.k.prevent="openSearch()">
                     <label class="search-box" for="vira-nav-search">
                         <i data-lucide="search"></i>
                         <input id="vira-nav-search" x-ref="searchInput" x-model="searchTerm" @focus="searchOpen=true" @input="searchOpen=true" type="search" placeholder="جست‌وجوی بخش‌ها..." autocomplete="off" aria-label="جست‌وجوی بخش‌ها">
                         <kbd class="shortcut">Ctrl K</kbd>
                     </label>
+                    <button type="button" class="panel-mobile-search-close" @click="closeSearch()" aria-label="بستن جست‌وجو"><i data-lucide="x"></i></button>
                     <div class="search-results v4-search-results" x-show="searchOpen" x-cloak>
                         <div class="popover-title">رفتن به بخش</div>
                         @foreach($searchItems as $item)
@@ -92,7 +92,7 @@
                 <div class="top-actions">
                     @if(count($quickActions))
                         <div class="v4-quick" @click.outside="quickOpen=false">
-                            <button class="create-button" type="button" @click="quickOpen = !quickOpen" :aria-expanded="quickOpen"><i data-lucide="plus"></i><span>ایجاد جدید</span></button>
+                            <button class="create-button" type="button" @click="quickOpen = !quickOpen; mobileSearch=false; searchOpen=false" :aria-expanded="quickOpen" aria-label="ایجاد جدید"><i data-lucide="plus"></i><span>ایجاد جدید</span></button>
                             <div class="v4-quick-menu" x-show="quickOpen" x-cloak>
                                 @foreach($quickActions as $action)
                                     <a href="{{ route($action['route']) }}"><i data-lucide="{{ $action['icon'] }}"></i>{{ $action['title'] }}</a>
@@ -101,7 +101,7 @@
                         </div>
                     @endif
                     @if($canWebsite && $canErp)
-                        <a class="icon-button" href="{{ route('workspace.select') }}" aria-label="تغییر محیط" title="تغییر محیط"><i data-lucide="arrow-left-right"></i></a>
+                        <a class="icon-button desktop-workspace-switch" href="{{ route('workspace.select') }}" aria-label="تغییر محیط" title="تغییر محیط"><i data-lucide="arrow-left-right"></i></a>
                     @endif
                     <div class="v-account-menu" x-data="{ accountOpen: false }" @click.outside="accountOpen=false" @keydown.escape.stop="accountOpen=false; $refs.accountToggle.focus()">
                         <button type="button" class="user-chip" x-ref="accountToggle" @click="accountOpen=!accountOpen" :aria-expanded="accountOpen" aria-controls="vira-account-menu" aria-label="پروفایل من">{{ mb_substr($user->name, 0, 1) }}</button>
@@ -109,6 +109,9 @@
                             <strong>{{ $user->name }}</strong><small>{{ $user->hasRole('owner') ? 'مدیر مجموعه' : 'همکار مجموعه' }}</small>
                             <a href="{{ route('account.profile') }}"><i data-lucide="user-round"></i>پروفایل و تغییر نام</a>
                             <a href="{{ route('account.profile') }}#account-password"><i data-lucide="shield-check"></i>تغییر رمز ورود</a>
+                            @if($canWebsite && $canErp)
+                                <a class="mobile-workspace-switch" href="{{ route('workspace.select') }}"><i data-lucide="arrow-left-right"></i>تغییر محیط کاری</a>
+                            @endif
                             <form method="post" action="{{ route('logout') }}">@csrf<button type="submit"><i data-lucide="log-out"></i>خروج از حساب</button></form>
                         </div>
                     </div>
@@ -121,11 +124,11 @@
                 <div class="v4-panel-body">{{ $slot }}</div>
             </div>
         </main>
-        <aside class="sidebar" :inert="smallScreen && !menu" aria-label="منوی اصلی" :role="menu ? 'dialog' : 'complementary'" :aria-modal="menu ? 'true' : null">
+        <aside class="sidebar" id="vira-mobile-navigation" x-ref="navigation" @keydown.tab="trapMenu($event)" :inert="smallScreen && !menu" aria-label="منوی اصلی" :role="menu ? 'dialog' : 'complementary'" :aria-modal="menu ? 'true' : null">
             <div class="brand-row">
                 <a class="brand-mark" href="{{ route($homeRoute) }}" aria-label="خانه ویرا"><img src="/images/vira-symbol.svg" alt="" width="40" height="40"></a>
                 <a href="{{ route($homeRoute) }}" class="brand-copy"><div class="brand-name" lang="en" dir="ltr">VIRA</div><div class="brand-sub">مدیریت یکپارچه کسب‌وکار</div></a>
-                <button type="button" class="mobile-menu" x-ref="mobileClose" @click="menu=false; $nextTick(() => $refs.mobileToggle.focus())" aria-label="بستن منو"><i data-lucide="x"></i></button>
+                <button type="button" class="mobile-menu" x-ref="mobileClose" @click="closeMenu()" aria-label="بستن منو"><i data-lucide="x"></i></button>
             </div>
             <nav class="nav-scroll" aria-label="بخش‌های ویرا">
                 <div class="nav-label">فضای کاری</div>

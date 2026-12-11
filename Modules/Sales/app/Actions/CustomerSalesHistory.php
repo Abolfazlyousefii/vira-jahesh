@@ -18,14 +18,21 @@ final class CustomerSalesHistory
         WorkspaceAccess::check('Sales', 'sales.view');
         app(CustomerDirectory::class)->find($customerId);
 
-        return Sale::where('customer_id', $customerId);
+        return $this->directoryQuery()->where('customer_id', $customerId);
+    }
+
+    public function directoryQuery(): Builder
+    {
+        WorkspaceAccess::check('Sales', 'sales.view');
+
+        return Sale::visible();
     }
 
     private function returns(int $customerId): Builder
     {
         $this->sales($customerId);
 
-        return SaleReturn::whereHas('item.sale', fn ($q) => $q->where('customer_id', $customerId));
+        return SaleReturn::whereHas('item.sale', fn ($q) => $q->whereIn('sales.id', $this->sales($customerId)->select('sales.id')));
     }
 
     public function summary(int $customerId): array
@@ -58,7 +65,7 @@ final class CustomerSalesHistory
 
     public function receipt(int $customerId, int $saleId): Sale
     {
-        return $this->sales($customerId)->with(['items.returns.user'])->findOrFail($saleId);
+        return $this->sales($customerId)->with(['items.returns.user', 'issuer:id,name', 'assignedEmployee:id,name'])->findOrFail($saleId);
     }
 
     private function sum(array $amounts): int

@@ -4,12 +4,13 @@ namespace Modules\Sales\Livewire;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Core\Livewire\WorkspacePage;
-use Modules\Core\Models\Employee;
 use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
+use Modules\Crm\Actions\TransferCustomerFollowUps;
 use Modules\Customers\Actions\CustomerDirectory;
 use Modules\Sales\Actions\RecordTransfer;
 use Modules\Sales\Actions\TransferDocumentDirectory;
@@ -38,6 +39,11 @@ class TransfersPage extends WorkspacePage
     public string $targetId = '';
 
     public string $reason = '';
+
+    public string $followUpPolicy = '';
+
+    #[Locked]
+    public string $requestToken = '';
 
     public string $recordSearch = '';
 
@@ -68,6 +74,7 @@ class TransfersPage extends WorkspacePage
         $this->guard();
         abort_unless($this->canTransfer(), 403);
         abort_unless(in_array($this->tab, ['customers', 'sales'], true), 422);
+        abort_unless(app(SalesResponsibilityAccess::class)->canTransfer($this->tab), 403);
         if ($this->tab === 'sales') {
             WorkspaceAccess::check('Sales', 'sales.view');
         }
@@ -89,6 +96,7 @@ class TransfersPage extends WorkspacePage
         $this->guard();
         abort_unless($this->canTransfer(), 403);
         abort_unless(in_array($type, ['customers', 'sales'], true), 422);
+        abort_unless(app(SalesResponsibilityAccess::class)->canTransfer($type), 403);
 
         if ($type === 'sales') {
             WorkspaceAccess::check('Sales', 'sales.view');
@@ -96,6 +104,8 @@ class TransfersPage extends WorkspacePage
 
         $this->tab = $type;
         $this->modalOpen = true;
+        $this->requestToken = (string) Str::uuid();
+        $this->followUpPolicy = '';
         $this->reset('recordSearch', 'sourceId', 'targetId', 'reason', 'selected', 'documentId');
         $this->resetValidation();
     }
@@ -179,8 +189,8 @@ class TransfersPage extends WorkspacePage
         }
 
         if ($this->sourceId !== 'unassigned') {
-            $source = Employee::with('manager')->find((int) $this->sourceId);
-            if (! $source || ! app(SalesResponsibilityAccess::class)->isSeller($source)) {
+            $source = app(SalesResponsibilityAccess::class)->employees()->with('manager')->find((int) $this->sourceId);
+            if (! $source) {
                 return collect();
             }
         }
@@ -193,8 +203,7 @@ class TransfersPage extends WorkspacePage
                 return collect();
             }
 
-            // Until a separate invoice-number sequence is introduced, the current invoice ID is its searchable number.
-            $query = Sale::visible()->whereKey((int) $number);
+            $query = Sale::visible()->whereKey(Sale::idForInvoiceNumber($number));
         }
 
         if ($this->sourceId === 'unassigned') {
@@ -268,6 +277,8 @@ class TransfersPage extends WorkspacePage
             $this->reason,
             [],
             $sourceId,
+            $this->followUpPolicy !== '' ? $this->followUpPolicy : null,
+            $this->requestToken,
         );
 
         $this->closeTransferModal();
@@ -333,10 +344,10 @@ class TransfersPage extends WorkspacePage
         if ($this->modalOpen) {
             $this->guardTransfer();
             $records = $this->records();
-            $employees = Employee::with(['manager', 'user'])->orderBy('name')->get();
+            $employees = app(SalesResponsibilityAccess::class)->employees()->with(['manager', 'user'])->orderBy('name')->get();
             $access = app(SalesResponsibilityAccess::class);
-            $sourceEmployees = $employees->filter(fn ($employee) => $access->isSeller($employee));
-            $sellers = $sourceEmployees->filter(fn ($employee) => $employee->is_active
+            $sourceEmployees = $employees;
+            $sellers = $employees->filter(fn ($employee) => $access->isSeller($employee) && $employee->is_active
                 && (! $employee->user || $employee->user->is_active));
             $selectedRecords = $this->selectedRecords();
         }
@@ -346,12 +357,18 @@ class TransfersPage extends WorkspacePage
 
         return view('sales::livewire.transfers', [
             'canTransfer' => $canTransfer,
+            'canTransferCustomers' => app(SalesResponsibilityAccess::class)->canTransfer('customers'),
+            'canTransferSales' => app(SalesResponsibilityAccess::class)->canTransfer('sales'),
+            'canUseUnassigned' => app(SalesResponsibilityAccess::class)->employeeIds() === null,
             'canSales' => $canSales,
             'records' => $records,
             'documents' => $documents,
             'sourceEmployees' => $sourceEmployees,
             'sellers' => $sellers,
             'selectedRecords' => $selectedRecords,
+            'followUpPreview' => $this->modalOpen && $this->tab === 'customers'
+                ? app(TransferCustomerFollowUps::class)->preview($this->selected)
+                : ['count' => 0, 'blocked' => null],
             'detail' => $this->documentId ? app(TransferDocumentDirectory::class)->find($this->documentId) : null,
             'documentCount' => (clone $documentQuery)->count(),
             'customerDocumentCount' => (clone $documentQuery)->where('type', 'customers')->count(),

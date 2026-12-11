@@ -39,10 +39,19 @@ final class SalesResponsibilityAccess
         return $title === 'فروشنده' || $employee->manager && $this->title($employee->manager) === 'مدیر فروش';
     }
 
-    public function canTransfer(): bool
+    public function canTransfer(?string $type = null): bool
     {
         $user = auth()->user();
         if (! $user?->is_active) {
+            return false;
+        }
+        $canWrite = match ($type) {
+            'customers' => $user->can('customers.manage'),
+            'sales' => $user->can('sales.manage') && $user->can('sales.view'),
+            null => $user->can('customers.manage') || ($user->can('sales.manage') && $user->can('sales.view')),
+            default => false,
+        };
+        if (! $canWrite) {
             return false;
         }
 
@@ -59,29 +68,79 @@ final class SalesResponsibilityAccess
     {
         $employee = $this->employee();
 
-        return $employee && $employee->is_active && $this->isSeller($employee) ? $employee->id : null;
+        return $employee && $employee->is_active ? $employee->id : null;
+    }
+
+    /** Null is installation-wide; [] denies access. Never cache across requests or users. */
+    public function employeeIds(): ?array
+    {
+        if (! auth()->user()?->is_active) {
+            return [];
+        }
+        if (auth()->user()->hasRole('owner')) {
+            return null;
+        }
+        $employee = $this->employee();
+        // Preserve explicit module grants for legacy accounts without an employee profile.
+        if (! $employee) {
+            return null;
+        }
+        if (! $employee->is_active) {
+            return [];
+        }
+        $ids = [(int) $employee->id];
+        if (! $this->isManagement($employee)) {
+            return $ids;
+        }
+        $front = $ids;
+        while ($front !== []) {
+            $next = Employee::whereIn('manager_id', $front)->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $front = array_values(array_diff($next, $ids));
+            $ids = array_merge($ids, $front);
+            abort_if(count($ids) > 10000, 422, 'ساختار کارکنان بیش از حد بزرگ است.');
+        }
+
+        return $ids;
+    }
+
+    public function employees(): Builder
+    {
+        $ids = $this->employeeIds();
+
+        return Employee::query()->when($ids !== null, fn ($q) => $q->whereIn('id', $ids));
+    }
+
+    public function allowsEmployee(?int $id): bool
+    {
+        $ids = $this->employeeIds();
+
+        return $ids === null || ($id !== null && in_array($id, $ids, true));
+    }
+
+    public function userIds(): ?array
+    {
+        $ids = $this->employeeIds();
+        if ($ids === null) {
+            return null;
+        }
+        if ($ids === []) {
+            return [];
+        }
+
+        return array_values(array_unique([(int) auth()->id(), ...Employee::whereIn('id', $ids)->whereNotNull('user_id')->pluck('user_id')->map(fn ($id) => (int) $id)->all()]));
     }
 
     public function scope(Builder $query): Builder
     {
-        if (! auth()->user()?->is_active) {
-            return $query->whereRaw('1 = 0');
-        }
+        $ids = $this->employeeIds();
 
-        if (auth()->user()->hasRole('owner')) {
-            return $query;
-        }
+        return $query->when($ids !== null, fn ($q) => $q->whereIn($query->getModel()->qualifyColumn('assigned_employee_id'), $ids));
+    }
 
-        $employee = $this->employee();
-        if ($employee && ! $employee->is_active) {
-            return $query->whereRaw('1 = 0');
-        }
+    public function scopeUsers(Builder $query, string $column = 'user_id'): Builder
+    {
+        $ids = $this->userIds();
 
-        if ($employee && $this->isSeller($employee)) {
-            return $query->where($query->getModel()->qualifyColumn('assigned_employee_id'), $employee->id);
-        }
-
-        // Existing non-sales staff keep their explicit module permissions.
-        return $query;
+        return $query->when($ids !== null, fn ($q) => $q->whereIn($query->getModel()->qualifyColumn($column), $ids));
     }
 }

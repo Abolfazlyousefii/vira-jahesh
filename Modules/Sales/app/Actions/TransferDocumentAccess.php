@@ -3,6 +3,7 @@
 namespace Modules\Sales\Actions;
 
 use App\Support\ModuleAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Sales\Models\TransferDocument;
@@ -17,28 +18,22 @@ final class TransferDocumentAccess
             WorkspaceAccess::check('Sales', 'sales.view');
         }
         abort_unless(in_array($document->type, [TransferDocument::TYPE_CUSTOMERS, TransferDocument::TYPE_SALES], true), 404);
+        abort_unless(app(TransferDocumentDirectory::class)->canBrowse(), 403);
 
-        if (auth()->user()->hasRole('owner')) {
-            return;
+        abort_unless($this->scope(TransferDocument::query())->whereKey($document->id)->exists(), 403);
+    }
+
+    /** A whole document is visible to its destination or to all of its source owners. */
+    public function scope(Builder $query): Builder
+    {
+        $ids = app(SalesResponsibilityAccess::class)->employeeIds();
+        if ($ids === null) {
+            return $query;
         }
+        $foreign = fn ($items) => $items->where(fn ($row) => $row->whereNull('from_employee_id')->orWhereNotIn('from_employee_id', $ids));
 
-        $access = app(SalesResponsibilityAccess::class);
-        $employee = $access->employee();
-        abort_if($employee && ! $employee->is_active, 403);
-
-        if ($employee && $access->isManagement($employee)) {
-            return;
-        }
-
-        abort_unless($employee && $access->isSeller($employee), 403);
-
-        if ($document->to_employee_id === $employee->id) {
-            return;
-        }
-
-        // A batch attachment may contain information about every row.
-        $items = $document->type === TransferDocument::TYPE_CUSTOMERS ? $document->customers() : $document->sales();
-        abort_unless((clone $items)->exists() && ! $items->where(fn ($query) => $query
-            ->whereNull('from_employee_id')->orWhere('from_employee_id', '!=', $employee->id))->exists(), 403);
+        return $query->where(fn ($visible) => $visible->whereIn('to_employee_id', $ids)
+            ->orWhere(fn ($source) => $source->where('type', TransferDocument::TYPE_CUSTOMERS)->whereHas('customers')->whereDoesntHave('customers', $foreign))
+            ->orWhere(fn ($source) => $source->where('type', TransferDocument::TYPE_SALES)->whereHas('sales')->whereDoesntHave('sales', $foreign)));
     }
 }

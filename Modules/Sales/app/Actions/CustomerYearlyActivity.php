@@ -25,13 +25,14 @@ final class CustomerYearlyActivity
         $months = array_fill(1, 12, ['gross' => 0, 'refunds' => 0, 'net' => 0]);
 
         return DB::transaction(function () use ($customerId, $year, $start, $end, $months) {
-            $sales = DB::table('sales')->where('customer_id', $customerId)
+            $allowed = app(CustomerSalesHistory::class)->directoryQuery()->where('customer_id', $customerId)->select('sales.id');
+            $sales = DB::table('sales')->whereIn('sales.id', $allowed)
                 ->where('created_at', '>=', $start)->where('created_at', '<', $end)
                 ->select('total_toman', 'created_at')->orderBy('id')->limit(10001)->get();
             $refunds = DB::table('sale_returns')
                 ->join('sale_items', 'sale_returns.sale_item_id', '=', 'sale_items.id')
                 ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
-                ->where('sales.customer_id', $customerId)
+                ->whereIn('sales.id', $allowed)
                 ->where('sale_returns.created_at', '>=', $start)->where('sale_returns.created_at', '<', $end)
                 ->select('sale_returns.refund_toman', 'sale_returns.created_at')->orderBy('sale_returns.id')->limit(10001)->get();
             if ($sales->count() > 10000 || $refunds->count() > 10000) {
@@ -77,6 +78,7 @@ final class CustomerYearlyActivity
         return DB::table('sale_items')
             ->join('sales', 'sale_items.sale_id', '=', 'sales.id')
             ->where('sales.customer_id', $customerId)
+            ->whereIn('sales.id', app(CustomerSalesHistory::class)->directoryQuery()->select('sales.id'))
             ->groupBy('sale_items.sku', 'sale_items.name')
             ->select('sale_items.sku', 'sale_items.name')
             ->selectRaw('SUM(sale_items.quantity) as quantity')

@@ -1,0 +1,44 @@
+/* Local commerce workflow controls; shared by CRM and customer profile surfaces. */
+html:has(dialog[data-commerce-dialog][open]) { overflow:hidden; scrollbar-gutter:stable; }
+#jstudio .v4-app dialog:not([open]) { display:none!important; }
+#jstudio .v4-app .crm-cycle-dialog { position:fixed; inset:0; margin:auto; padding:0; width:min(580px,calc(100vw - 24px)); max-height:calc(100dvh - 32px); border:1px solid #dce5ec; border-radius:16px; background:#fff; color:#183747; box-shadow:0 24px 70px #102e4530; font:14px/1.8 Vazir,Tahoma,sans-serif; text-align:start; direction:rtl; overflow:auto; overscroll-behavior:contain; }
+#jstudio .v4-app .crm-cycle-dialog::backdrop { background:#17364466; backdrop-filter:blur(3px); }
+#jstudio .v4-app .crm-cycle-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 22px; background:#edf4f8; border-bottom:1px solid #dce5ec; }
+#jstudio .v4-app .crm-cycle-head h2 { font-size:18px; font-weight:700; margin:0; }
+#jstudio .v4-app .crm-cycle-eyebrow { color:#587386; font-size:12px; }
+#jstudio .v4-app .crm-cycle-close { display:grid; place-items:center; width:44px; height:44px; flex:none; border:1px solid #dce5ec; border-radius:9px; background:#fff; cursor:pointer; }
+#jstudio .v4-app .crm-cycle-close svg { width:18px; height:18px; }
+#jstudio .v4-app .crm-cycle-body { padding:20px 22px; display:grid; gap:16px; min-width:0; }
+#jstudio .v4-app .crm-cycle-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; min-width:0; }
+#jstudio .v4-app .crm-cycle-field { display:flex; flex-direction:column; gap:6px; min-width:0; font-size:13px; font-weight:400; color:#244555; }
+#jstudio .v4-app .crm-cycle-field :is(input,select,textarea) { width:100%; min-width:0; min-height:44px; padding:9px 11px; border:1px solid #cbd9e3; border-radius:8px; background:#fff; color:#183747; font:inherit; }
+#jstudio .v4-app .crm-cycle-field small { font-size:12px; color:#5b7485; }
+#jstudio .v4-app .crm-cycle-error { color:#b32b40!important; font-size:12px; }
+#jstudio .v4-app .crm-cycle-context { padding:12px 14px; background:#edf7f5; border-inline-start:3px solid #0e8385; border-radius:7px; overflow-wrap:anywhere; }
+#jstudio .v4-app .crm-cycle-context :is(strong,span) { display:block; }
+#jstudio .v4-app .crm-cycle-context span { color:#507282; font-size:12px; }
+#jstudio .v4-app .crm-cycle-next { display:grid; gap:12px; padding:12px 14px 14px; border:1px solid #dce5ec; border-radius:10px; min-width:0; }
+#jstudio .v4-app .crm-cycle-next legend { padding-inline:6px; font-weight:700; }
+#jstudio .v4-app .crm-cycle-next :is(p,small) { font-size:12px; font-weight:400; color:#567181; margin:0; }
+#jstudio .v4-app .crm-cycle-footer { padding:14px 22px; display:flex; justify-content:flex-end; gap:10px; background:#f7fafb; border-top:1px solid #dce5ec; }
+#jstudio .v4-app .crm-cycle-footer button { min-height:44px; }
+#jstudio .v4-app .crm-cycle-summary { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+#jstudio .v4-app .crm-cycle-summary dt { font-size:12px; color:#587386; }
+#jstudio .v4-app .crm-cycle-summary dd { margin:0; font-weight:700; }
+#jstudio .v4-app .crm-cycle-timeline { display:grid; gap:12px; list-style:none; margin:0; padding:0; }
+#jstudio .v4-app .crm-cycle-timeline li { border-inline-start:2px solid #92bdbf; padding:0 14px 12px 0; overflow-wrap:anywhere; }
+#jstudio .v4-app .crm-cycle-timeline li>div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+#jstudio .v4-app .crm-cycle-timeline :is(p,time,summary) { font-size:12px; color:#4d697c; margin:3px 0; }
+#jstudio .v4-app .crm-cycle-dialog :is(button,input,select,textarea,summary):focus-visible,#jstudio .v4-app .crm-cycle-field :is(input,select,textarea):focus-visible { outline:2px solid #0d858b; outline-offset:3px; }
+#jstudio .v4-app dialog.crm-followup-modal { padding:0; inset:0; margin:auto; width:min(620px,calc(100vw - 24px)); }
+#jstudio .v4-app dialog.crm-followup-modal::backdrop { background:#17364466; backdrop-filter:blur(3px); }
+#jstudio .v4-app dialog.vt-modal { inset:0; margin:auto; padding:0; width:min(760px,calc(100vw - 24px)); }
+#jstudio .v4-app dialog.vt-modal::backdrop { background:#17364466; backdrop-filter:blur(3px); }
+#jstudio .v4-app dialog.crm-profile-dialog { inset:0; margin:auto; padding:0; width:min(580px,calc(100vw - 24px)); max-height:calc(100dvh - 32px); overflow:auto; }
+#jstudio .v4-app dialog.crm-profile-dialog::backdrop { background:#17364466; backdrop-filter:blur(3px); }
+#jstudio .v4-app .crm-transfer-choice { padding:14px; background:#f0f7fb; border:1px solid #cbdfe9; border-radius:10px; display:grid; gap:10px; }
+#jstudio .v4-app .crm-transfer-choice label { display:flex; align-items:flex-start; gap:9px; min-height:44px; padding-block:6px; cursor:pointer; }
+#jstudio .v4-app .crm-transfer-choice input { margin-top:5px; accent-color:#0e8385; }
+#jstudio .v4-app .crm-transfer-choice small { display:block; color:#536e80; }
+@media(max-width:600px) { #jstudio .v4-app .crm-cycle-grid { grid-template-columns:1fr; } #jstudio .v4-app .crm-cycle-body { padding:16px; } #jstudio .v4-app .crm-cycle-head,#jstudio .v4-app .crm-cycle-footer { padding:14px 16px; } }
+@media(prefers-reduced-motion:reduce) { #jstudio .v4-app .crm-cycle-dialog { animation:none; transition:none; } }

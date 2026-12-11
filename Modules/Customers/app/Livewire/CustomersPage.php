@@ -4,22 +4,28 @@ namespace Modules\Customers\Livewire;
 
 use App\Support\ModuleAccess;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Core\Livewire\WorkspacePage;
-use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
+use Modules\Crm\Actions\CustomerFollowUps;
 use Modules\Crm\Actions\SaveFollowUp;
-use Modules\Crm\Models\FollowUp;
 use Modules\Customers\Actions\CustomerDirectory;
-use Modules\Customers\Models\Customer;
+use Modules\Customers\Actions\SaveCustomer;
 use Modules\Customers\Support\IranProvinces;
-use Modules\Sales\Models\Sale;
+use Modules\Sales\Actions\CustomerSalesHistory;
 use Morilog\Jalali\Jalalian;
 
 class CustomersPage extends WorkspacePage
 {
+    #[Locked]
+    public string $followUpRequestToken = '';
+
+    #[Locked]
+    public ?int $followUpVersion = null;
+
     protected string $module = 'Customers';
 
     protected string $permission = 'customers.view';
@@ -90,26 +96,15 @@ class CustomersPage extends WorkspacePage
     public function save(): void
     {
         $this->guard('customers.manage');
-        $this->form['mobile'] = WorkspaceAccess::digits(is_string($this->form['mobile'] ?? null) ? $this->form['mobile'] : '');
-        $this->form['name'] = is_string($this->form['name'] ?? null) ? trim($this->form['name']) : '';
-        $this->form['email'] = is_string($this->form['email'] ?? null) ? trim($this->form['email']) : '';
-
-        $data = $this->validate([
-            'form.name' => 'required|string|max:120',
-            'form.mobile' => ['required', 'regex:/^09[0-9]{9}$/', Rule::unique('customers', 'mobile')->ignore($this->editingId)],
-            'form.customer_type' => 'required|in:person,business',
-            'form.email' => 'nullable|email|max:190',
-            'form.province' => ['nullable', Rule::in(IranProvinces::all())],
-            'form.city' => 'nullable|string|max:100',
-            'form.address' => 'nullable|string|max:1000',
-            'form.note' => 'nullable|string|max:2000',
-        ])['form'];
-
-        $customer = $this->editingId ? app(CustomerDirectory::class)->find($this->editingId) : new Customer;
-        if (! $customer->exists) {
-            $customer->assigned_employee_id = app(SalesResponsibilityAccess::class)->initialAssigneeId();
+        try {
+            app(SaveCustomer::class)->handle($this->form, $this->editingId);
+        } catch (ValidationException $exception) {
+            $errors = [];
+            foreach ($exception->errors() as $key => $messages) {
+                $errors['form.'.$key] = $messages;
+            }
+            throw ValidationException::withMessages($errors);
         }
-        $customer->fill($data)->save();
 
         $this->showForm = false;
         $this->resetValidation();
@@ -123,8 +118,11 @@ class CustomersPage extends WorkspacePage
 
         $customer = app(CustomerDirectory::class)->find($id);
         $this->followUpCustomerId = $customer->id;
+        $this->followUpRequestToken = (string) Str::uuid();
         $this->followUpForm = [
             'title' => '',
+            'kind' => 'task',
+            'assigned_user_id' => (string) auth()->id(),
             'due_date' => Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d'),
             'note' => '',
         ];
@@ -151,6 +149,7 @@ class CustomersPage extends WorkspacePage
             app(SaveFollowUp::class)->handle([
                 ...$this->followUpForm,
                 'customer_id' => $customer->id,
+                'request_token' => $this->followUpRequestToken,
             ]);
         } catch (ValidationException $exception) {
             $errors = [];
@@ -444,77 +443,35 @@ class CustomersPage extends WorkspacePage
         }
 
         if ($canSales) {
-            $query->addSelect([
-                'last_sale_at' => Sale::query()
-                    ->select('created_at')
-                    ->whereColumn('sales.customer_id', 'customers.id')
-                    ->latest('id')
-                    ->limit(1),
-            ]);
-
+            $sales = app(CustomerSalesHistory::class)->directoryQuery()->whereColumn('sales.customer_id', 'customers.id');
+            $query->addSelect(['last_sale_at' => (clone $sales)->select('created_at')->latest('id')->limit(1)]);
             if ($this->purchaseFilter === 'with_sales') {
-                $query->whereExists(fn ($q) => $q->selectRaw('1')->from('sales')->whereColumn('sales.customer_id', 'customers.id'));
+                $query->whereExists((clone $sales)->selectRaw('1')->toBase());
             } elseif ($this->purchaseFilter === 'without_sales') {
-                $query->whereNotExists(fn ($q) => $q->selectRaw('1')->from('sales')->whereColumn('sales.customer_id', 'customers.id'));
+                $query->whereNotExists((clone $sales)->selectRaw('1')->toBase());
             }
-
             if ($this->purchaseFrom !== '' || $this->purchaseTo !== '') {
-                $from = $this->purchaseFrom !== '' ? $this->parseJalaliDate($this->purchaseFrom, 'purchaseFrom')->copy()->utc() : null;
+                $from = $this->purchaseFrom !== '' ? $this->parseJalaliDate($this->purchaseFrom, 'purchaseFrom')->utc() : null;
                 $to = $this->purchaseTo !== '' ? $this->parseJalaliDate($this->purchaseTo, 'purchaseTo')->addDay()->utc() : null;
-
-                $query->whereExists(function ($sales) use ($from, $to): void {
-                    $sales->selectRaw('1')
-                        ->from('sales')
-                        ->whereColumn('sales.customer_id', 'customers.id')
-                        ->when($from, fn ($q) => $q->where('sales.created_at', '>=', $from))
-                        ->when($to, fn ($q) => $q->where('sales.created_at', '<', $to));
-                });
+                $query->whereExists((clone $sales)->selectRaw('1')
+                    ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
+                    ->when($to, fn ($q) => $q->where('created_at', '<', $to))->toBase());
             }
         }
-
         if ($canCrm) {
-            $query->addSelect([
-                'next_follow_up_at' => FollowUp::query()
-                    ->select('due_at')
-                    ->whereColumn('follow_ups.customer_id', 'customers.id')
-                    ->where('status', 'open')
-                    ->orderBy('due_at')
-                    ->limit(1),
-            ]);
-
+            $open = app(CustomerFollowUps::class)->directoryQuery()->whereColumn('follow_ups.customer_id', 'customers.id')->where('status', 'open');
+            $query->addSelect(['next_follow_up_at' => (clone $open)->select('due_at')->orderBy('due_at')->limit(1)]);
             if ($this->followUpFilter !== 'all') {
                 $todayStart = now('Asia/Tehran')->startOfDay()->utc();
                 $tomorrowStart = $todayStart->copy()->addDay();
-
-                $overdueFollowUps = fn ($q) => $q->selectRaw('1')
-                    ->from('follow_ups')
-                    ->whereColumn('follow_ups.customer_id', 'customers.id')
-                    ->where('follow_ups.status', 'open')
-                    ->where('follow_ups.due_at', '<', $todayStart);
-
-                $todayFollowUps = fn ($q) => $q->selectRaw('1')
-                    ->from('follow_ups')
-                    ->whereColumn('follow_ups.customer_id', 'customers.id')
-                    ->where('follow_ups.status', 'open')
-                    ->where('follow_ups.due_at', '>=', $todayStart)
-                    ->where('follow_ups.due_at', '<', $tomorrowStart);
-
-                $upcomingFollowUps = fn ($q) => $q->selectRaw('1')
-                    ->from('follow_ups')
-                    ->whereColumn('follow_ups.customer_id', 'customers.id')
-                    ->where('follow_ups.status', 'open')
-                    ->where('follow_ups.due_at', '>=', $tomorrowStart);
-
+                $overdue = (clone $open)->selectRaw('1')->where('due_at', '<', $todayStart)->toBase();
+                $today = (clone $open)->selectRaw('1')->where('due_at', '>=', $todayStart)->where('due_at', '<', $tomorrowStart)->toBase();
+                $future = (clone $open)->selectRaw('1')->where('due_at', '>=', $tomorrowStart)->toBase();
                 match ($this->followUpFilter) {
-                    'overdue' => $query->whereExists($overdueFollowUps),
-                    'today' => $query->whereNotExists($overdueFollowUps)->whereExists($todayFollowUps),
-                    'upcoming' => $query->whereNotExists($overdueFollowUps)
-                        ->whereNotExists($todayFollowUps)
-                        ->whereExists($upcomingFollowUps),
-                    'none' => $query->whereNotExists(fn ($q) => $q->selectRaw('1')
-                        ->from('follow_ups')
-                        ->whereColumn('follow_ups.customer_id', 'customers.id')
-                        ->where('follow_ups.status', 'open')),
+                    'overdue' => $query->whereExists($overdue),
+                    'today' => $query->whereNotExists($overdue)->whereExists($today),
+                    'upcoming' => $query->whereNotExists($overdue)->whereNotExists($today)->whereExists($future),
+                    'none' => $query->whereNotExists((clone $open)->selectRaw('1')->toBase()),
                     default => null,
                 };
             }

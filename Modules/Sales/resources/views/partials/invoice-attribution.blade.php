@@ -1,0 +1,1 @@
+<p class="{{ $attributionClass ?? 'v-help' }}">فروشنده زمان صدور: {{ $sale->issuance_seller_name }} · مسئول جاری: {{ $sale->assignedEmployee?->name ?? 'بدون مسئول' }} · ثبت‌کننده: {{ $sale->issuer?->name ?? 'کاربر حذف‌شده' }}</p>

@@ -11,7 +11,7 @@ class StockMovement extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['warehouse_id', 'product_id', 'user_id', 'delta', 'reason', 'reference'];
+    protected $fillable = ['warehouse_id', 'product_id', 'user_id', 'delta', 'blocked_delta', 'reason', 'reference'];
 
     public function product(): BelongsTo
     {

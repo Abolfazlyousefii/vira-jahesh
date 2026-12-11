@@ -15,6 +15,6 @@ final class InvoiceArchiveReport
         validator($filters, array_fill_keys(array_keys($filters), 'nullable|string|max:160'), [], array_fill_keys(array_keys($filters), 'فیلتر فاکتورها'))->validate();
 
         return $directory->order($directory->apply(Sale::visible(), $filters), $filters['invoiceSort'] ?? 'newest')
-            ->with('issuer:id,name')->withSum('returns as refunded_toman', 'refund_toman');
+            ->with(['issuer:id,name', 'assignedEmployee:id,name'])->withSum('returns as refunded_toman', 'refund_toman');
     }
 }

@@ -38,7 +38,7 @@ class InvoiceDetail extends SalesPage
     public function render()
     {
         $this->guard();
-        $sale = $this->saleQuery()->with(['issuer:id,name', 'items.returns.user'])->findOrFail($this->selectedSaleId);
+        $sale = $this->saleQuery()->with(['issuer:id,name', 'assignedEmployee:id,name', 'items.returns.user'])->findOrFail($this->selectedSaleId);
         $returnLine = $sale->items->firstWhere('id', $this->returnItemId);
         $quantity = WorkspaceAccess::digits($this->returnQuantity);
         $validQuantity = $returnLine && ctype_digit($quantity) && strlen($quantity) <= 7 && (int) $quantity >= 1

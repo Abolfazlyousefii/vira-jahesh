@@ -17,7 +17,7 @@ final class SalesDashboardData
         for ($index = 0; $index < 30; $index++) {
             $day = $start->copy()->addDays($index);
             $end = $day->copy()->addDay();
-            $gross = Sale::query()
+            $gross = Sale::visible()
                 ->where('created_at', '>=', $day->copy()->utc())
                 ->where('created_at', '<', $end->utc())
                 ->sum('total_toman');
@@ -59,7 +59,7 @@ final class SalesDashboardData
         return Sale::visible()->latest('id')->limit(3)->get([
             'id', 'customer_name', 'total_toman', 'created_at', 'channel',
         ])->map(fn (Sale $sale) => [
-            'id' => $sale->id,
+            'id' => $sale->id, 'number' => $sale->invoice_number,
             'customer' => $sale->customer_name,
             'amount' => (int) $sale->total_toman,
             'date' => Jalalian::fromCarbon(Carbon::parse($sale->created_at)->timezone('Asia/Tehran'))->format('m/d'),

@@ -155,6 +155,12 @@ return [
     'uuid' => ':attribute باید شناسهٔ معتبر باشد.',
 
     'attributes' => [
+        'termsNote' => 'توضیح شرایط پرداخت',
+        'visitProvince' => 'استان محل مراجعه',
+        'visitCity' => 'شهر محل مراجعه',
+        'newCustomerName' => 'نام مشتری',
+        'newCustomerMobile' => 'شماره تماس مشتری',
+        'variantDraft' => 'تعداد تنوع‌ها',
         'returnQuantity' => 'تعداد مرجوعی',
         'returnReason' => 'دلیل مرجوعی',
         'refundMethod' => 'روش بازپرداخت',
@@ -194,6 +200,7 @@ return [
         'variants.*.price_toman' => 'قیمت تنوع',
         'variants.*.is_active' => 'وضعیت تنوع',
         'variants.*.is_published' => 'انتشار تنوع',
+        'sellerEmployeeId' => 'فروشندهٔ فاکتور',
         'items' => 'اقلام',
         'items.*.quantity' => 'تعداد کالا',
         'quantity' => 'تعداد',

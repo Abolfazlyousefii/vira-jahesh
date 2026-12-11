@@ -1,4 +1,4 @@
-<div class="customer-workspace" wire:key="customer-workspace-{{ $customer->id }}">
+<div class="commerce-surface customer-workspace" wire:key="customer-workspace-{{ $customer->id }}">
     <x-workspace.feedback :notice="$notice" />
     @if($summaryError)
         <div class="vcw-alert" role="status">{{ $summaryError }}</div>
@@ -26,6 +26,9 @@
             </div>
         </div>
         <div class="vcw-header-actions">
+            @if($canCreateSales)
+                <a class="vcw-button vcw-button-primary" href="{{ route('panel.sales.create', ['customer' => $customer->id]) }}"><i data-lucide="receipt-text"></i>صدور فاکتور</a>
+            @endif
             <a class="vcw-button vcw-button-outline" href="tel:{{ $customer->mobile }}">
                 <i data-lucide="phone"></i>
                 تماس
@@ -101,8 +104,9 @@
         <section class="vcw-panel vcw-receipt-panel" wire:key="profile-receipt-{{ $selectedSale->id }}" tabindex="-1" x-init="$nextTick(() => $el.focus())">
             <div class="vcw-panel-heading">
                 <div>
-                    <h2>فاکتور شماره #{{ $selectedSale->id }}</h2>
+                    <h2>فاکتور شماره {{ $selectedSale->invoice_number }}</h2>
                     <p>{{ $selectedSale->customer_name }} · {{ \Morilog\Jalali\Jalalian::fromCarbon($selectedSale->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</p>
+                    @include('sales::partials.invoice-attribution', ['sale' => $selectedSale, 'attributionClass' => 'customer-caption'])
                 </div>
                 <button class="vcw-text-button" type="button" wire:click="closeReceipt"><i data-lucide="x"></i> بستن جزئیات</button>
             </div>
@@ -122,7 +126,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="vcw-receipt-total">مبلغ فروش اصلی: <strong>{{ number_format($selectedSale->total_toman) }} تومان</strong> · {{ $selectedSale->channel === 'pos' ? 'صندوق' : 'فروش مستقیم' }} · {{ $selectedSale->payment_method === 'cash' ? 'دریافت نقدی' : 'دریافت با کارت — ثبت دستی' }}</p>
+            <p class="vcw-receipt-total">مبلغ فروش اصلی: <strong>{{ number_format($selectedSale->total_toman) }} تومان</strong> · {{ $selectedSale->channel === 'pos' ? 'صندوق' : 'فروش مستقیم' }} · {{ $selectedSale->payment_label }}</p>
             @foreach($selectedSale->items as $line)
                 @foreach($line->returns as $return)
                     <p class="vcw-refund-line">مرجوعی #{{ $return->id }} · {{ $line->name }} · {{ number_format($return->refund_toman) }} تومان · {{ $return->reason }} · {{ $return->user->name }}</p>
@@ -196,7 +200,7 @@
                                         <tbody>
                                             @foreach($purchases->take(3) as $sale)
                                                 <tr wire:key="customer-overview-sale-{{ $sale->id }}">
-                                                    <td><strong>#{{ $sale->id }}</strong></td>
+                                                    <td><strong>{{ $sale->invoice_number }}</strong></td>
                                                     <td>{{ \Morilog\Jalali\Jalalian::fromCarbon($sale->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d') }}</td>
                                                     <td>{{ $sale->channel === 'pos' ? 'صندوق' : 'فروش مستقیم' }}</td>
                                                     <td>{{ number_format($sale->total_toman) }} تومان</td>
@@ -271,8 +275,8 @@
                                             </span>
                                         </button>
                                         @if($followUp->status === 'open' && $canManageCrm)
-                                            <button type="button" class="vcw-complete-button" wire:click="completeFollowUp({{ $followUp->id }})" wire:confirm="این پیگیری به‌عنوان انجام‌شده ثبت شود؟" wire:loading.attr="disabled" wire:target="completeFollowUp({{ $followUp->id }})">
-                                                <i data-lucide="check"></i><span>انجام شد</span>
+                                            <button type="button" class="vcw-complete-button" wire:click="beginCompletion({{ $followUp->id }})" wire:loading.attr="disabled" wire:target="beginCompletion({{ $followUp->id }})">
+                                                <i data-lucide="check"></i><span>ثبت نتیجه</span>
                                             </button>
                                         @endif
                                     </article>
@@ -298,7 +302,7 @@
                                     <tbody>
                                         @foreach($purchases as $sale)
                                             <tr wire:key="customer-sale-{{ $sale->id }}">
-                                                <td><strong>#{{ $sale->id }}</strong><small>{{ \Morilog\Jalali\Jalalian::fromCarbon($sale->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</small></td>
+                                                <td><strong>{{ $sale->invoice_number }}</strong><small>{{ \Morilog\Jalali\Jalalian::fromCarbon($sale->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</small></td>
                                                 <td>{{ $sale->channel === 'pos' ? 'صندوق' : 'فروش مستقیم' }}</td>
                                                 <td>{{ number_format($sale->total_toman) }} تومان</td>
                                                 <td><button class="vcw-text-button" type="button" wire:click="selectReceipt({{ $sale->id }})">مشاهده فاکتور</button></td>
@@ -321,7 +325,7 @@
                                         <tbody>
                                             @foreach($refunds as $return)
                                                 <tr wire:key="refund-{{ $return->id }}">
-                                                    <td><strong>مرجوعی #{{ $return->id }}</strong><small>فاکتور #{{ $return->item->sale_id }} · {{ $return->item->name }}</small></td>
+                                                    <td><strong>مرجوعی #{{ $return->id }}</strong><small>فاکتور {{ \Modules\Sales\Models\Sale::invoiceNumberFor($return->item->sale_id) }} · {{ $return->item->name }}</small></td>
                                                     <td>{{ $return->quantity }}</td>
                                                     <td>{{ number_format($return->refund_toman) }} تومان</td>
                                                     <td>{{ $return->reason }}<small>{{ \Morilog\Jalali\Jalalian::fromCarbon($return->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d') }} · {{ $return->user->name }}</small></td>
@@ -437,14 +441,15 @@
     </div>
 
     @if($showFollowUpModal && $canManageCrm)
-        <div class="vcw-modal-backdrop" wire:click.self="closeFollowUpModal" x-on:keydown.escape.window="$wire.closeFollowUpModal()" role="presentation">
-            <section class="vcw-modal" role="dialog" aria-modal="true" aria-labelledby="vcw-followup-modal-title" wire:key="followup-modal-{{ $editingFollowUpId ?? 'new' }}">
+        <div x-data="{ opener: document.activeElement, destroy() { if(this.opener?.isConnected) this.opener.focus(); } }" x-init="$nextTick(() => $refs.profileFollowup.showModal())">
+            <dialog data-commerce-dialog class="vcw-modal crm-profile-dialog" wire:ignore.self x-ref="profileFollowup" aria-labelledby="vcw-followup-modal-title" @close="$wire.closeFollowUpModal(); if(opener?.isConnected) opener.focus()" @click="if ($event.target === $el) $el.close()" wire:key="followup-modal-{{ $editingFollowUpId ?? 'new' }}">
                 <header class="vcw-modal-header">
                     <div><h2 id="vcw-followup-modal-title">{{ $editingFollowUpId ? 'ویرایش پیگیری' : 'ثبت پیگیری جدید' }}</h2></div>
-                    <button type="button" class="vcw-modal-close" wire:click="closeFollowUpModal" aria-label="بستن"><i data-lucide="x"></i></button>
+                    <button type="button" class="vcw-modal-close" @click="$refs.profileFollowup.close()" aria-label="بستن"><i data-lucide="x"></i></button>
                 </header>
                 <form wire:submit="saveFollowUp">
                     <div class="vcw-modal-body">
+                    @if($errors->any())<p class="crm-cycle-error" data-commerce-dialog-error tabindex="-1" role="alert">{{ $errors->first() }}</p>@endif
                         <label class="vcw-field">عنوان پیگیری *
                             <input type="text" wire:model="followUpForm.title" maxlength="160" required autofocus placeholder="مثلاً تماس برای اعلام قیمت">
                             @error('followUpForm.title')<small class="vcw-error">{{ $message }}</small>@enderror
@@ -454,6 +459,7 @@
                             @error('followUpForm.due_date')<small class="vcw-error">{{ $message }}</small>@enderror
                             <small class="vcw-field-hint">تاریخ را به شکل سال/ماه/روز وارد کنید.</small>
                         </label>
+                        @include('crm::components.responsibility-fields', ['model' => 'followUpForm'])
                         <label class="vcw-field">یادداشت
                             <textarea wire:model="followUpForm.note" rows="4" maxlength="3000" placeholder="جزئیات تماس یا کاری که باید انجام شود..."></textarea>
                             @error('followUpForm.note')<small class="vcw-error">{{ $message }}</small>@enderror
@@ -464,10 +470,10 @@
                             <span wire:loading.remove wire:target="saveFollowUp">{{ $editingFollowUpId ? 'ذخیره تغییرات' : 'ذخیره پیگیری' }}</span>
                             <span wire:loading wire:target="saveFollowUp">در حال ذخیره...</span>
                         </button>
-                        <button class="vcw-button vcw-button-outline" type="button" wire:click="closeFollowUpModal">انصراف</button>
+                        <button class="vcw-button vcw-button-outline" type="button" @click="$refs.profileFollowup.close()">انصراف</button>
                     </footer>
                 </form>
-            </section>
+            </dialog>
         </div>
     @endif
 
@@ -475,13 +481,14 @@
         @php
             $detailOverdue = $selectedFollowUp->status === 'open' && $selectedFollowUp->due_at->lt(now('Asia/Tehran')->startOfDay());
         @endphp
-        <div class="vcw-modal-backdrop" wire:click.self="closeFollowUpDetailModal" x-on:keydown.escape.window="$wire.closeFollowUpDetailModal()" role="presentation">
-            <section class="vcw-modal" role="dialog" aria-modal="true" aria-labelledby="vcw-followup-detail-title">
+        <div x-data="{ opener: document.activeElement, destroy() { if(this.opener?.isConnected) this.opener.focus(); } }" x-init="$nextTick(() => $refs.profileFollowupDetail.showModal())">
+            <dialog data-commerce-dialog class="vcw-modal crm-profile-dialog" wire:ignore.self x-ref="profileFollowupDetail" aria-labelledby="vcw-followup-detail-title" @close="$wire.closeFollowUpDetailModal(); if(opener?.isConnected) opener.focus()" @click="if ($event.target === $el) $el.close()">
                 <header class="vcw-modal-header">
                     <div><h2 id="vcw-followup-detail-title">جزئیات پیگیری</h2></div>
-                    <button type="button" class="vcw-modal-close" wire:click="closeFollowUpDetailModal" aria-label="بستن"><i data-lucide="x"></i></button>
+                    <button type="button" class="vcw-modal-close" @click="$refs.profileFollowupDetail.close()" aria-label="بستن"><i data-lucide="x"></i></button>
                 </header>
                 <div class="vcw-modal-body">
+                    @if($errors->any())<p class="crm-cycle-error" data-commerce-dialog-error tabindex="-1" role="alert">{{ $errors->first() }}</p>@endif
                     <div class="vcw-detail-title-line">
                         <h3>{{ $selectedFollowUp->title }}</h3>
                         @if($selectedFollowUp->status === 'done')
@@ -494,7 +501,7 @@
                     </div>
                     <dl class="vcw-detail-meta">
                         <div><dt>موعد پیگیری</dt><dd>{{ \Morilog\Jalali\Jalalian::fromCarbon($selectedFollowUp->due_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d') }}</dd></div>
-                        <div><dt>ثبت‌کننده</dt><dd>{{ $selectedFollowUp->user?->name ?: 'کاربر حذف‌شده' }}</dd></div>
+                        <div><dt>مسئول پیگیری</dt><dd>{{ $selectedFollowUp->assignee?->name ?? 'تعیین نشده' }}</dd></div><div><dt>ثبت‌کننده</dt><dd>{{ $selectedFollowUp->user?->name ?: 'کاربر حذف‌شده' }}</dd></div>
                         <div><dt>تاریخ ثبت</dt><dd>{{ \Morilog\Jalali\Jalalian::fromCarbon($selectedFollowUp->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</dd></div>
                         @if($selectedFollowUp->completed_at)
                             <div><dt>تاریخ انجام</dt><dd>{{ \Morilog\Jalali\Jalalian::fromCarbon($selectedFollowUp->completed_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</dd></div>
@@ -504,14 +511,15 @@
                 </div>
                 <footer class="vcw-modal-footer">
                     @if($canManageCrm)
-                        <button type="button" class="vcw-button vcw-button-soft" wire:click="editFollowUp({{ $selectedFollowUp->id }})"><i data-lucide="pencil"></i> ویرایش</button>
+                        @if($selectedFollowUp->status === 'open')<button type="button" class="vcw-button vcw-button-soft" wire:click="editFollowUp({{ $selectedFollowUp->id }})"><i data-lucide="pencil"></i> ویرایش</button>@endif
                         @if($selectedFollowUp->status === 'open')
-                            <button type="button" class="vcw-button vcw-button-primary" wire:click="completeFollowUp({{ $selectedFollowUp->id }})" wire:loading.attr="disabled" wire:target="completeFollowUp({{ $selectedFollowUp->id }})"><i data-lucide="check-check"></i> ثبت انجام پیگیری</button>
+                            <button type="button" class="vcw-button vcw-button-primary" wire:click="beginCompletion({{ $selectedFollowUp->id }})" wire:loading.attr="disabled" wire:target="beginCompletion({{ $selectedFollowUp->id }})"><i data-lucide="check-check"></i> ثبت نتیجه پیگیری</button>
                         @endif
                     @endif
-                    <button type="button" class="vcw-button vcw-button-outline" wire:click="closeFollowUpDetailModal">بستن</button>
+                    <button type="button" class="vcw-button" wire:click="showActivity({{ $selectedFollowUp->id }})">سابقه و نتیجه</button>
+                    <button type="button" class="vcw-button vcw-button-outline" @click="$refs.profileFollowupDetail.close()">بستن</button>
                 </footer>
-            </section>
+            </dialog>
         </div>
     @endif
 
@@ -573,4 +581,5 @@
             </section>
         </div>
     @endif
+    @if($canCrm) @include('crm::components.activity-dialogs') @endif
 </div>

@@ -1,0 +1,144 @@
+/* ERP mobile adaptation, loaded after screen styles. Public and website shells stay independent. */
+#jstudio .v4-app :is(.panel-mobile-brand,.panel-mobile-search-toggle,.panel-mobile-search-close,.mobile-workspace-switch) { display:none; }
+#jstudio .v4-app .v-account-popover a.mobile-workspace-switch { display:none; }
+#jstudio .v4-app .v4-search-results { display:block; }
+@media (max-width:920px) {
+    html:has(#jstudio .v4-app.sidebar-open), html:has(#jstudio .v4-app dialog[open]) { overflow:hidden; }
+    #jstudio .v4-app.app-shell { display:block; min-height:100dvh; height:auto; overflow:visible; }
+    #jstudio .v4-app[data-vira-shell="management"] > .workspace { display:flex; flex-direction:column; min-width:0; width:100%; min-height:100dvh; height:auto; overflow:visible; }
+    #jstudio .v4-app .topbar {
+        position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:8px;
+        height:auto; min-height:64px; padding:8px 12px; padding-top:max(8px,env(safe-area-inset-top));
+        background:#eaf1f5; border-bottom:1px solid #d5e0e7;
+    }
+    #jstudio .v4-app .panel-mobile-brand { display:flex; align-items:center; gap:7px; color:#173642; margin-inline-end:auto; text-decoration:none; }
+    #jstudio .v4-app .panel-mobile-brand span { font:bold 17px/1 Arial,sans-serif; letter-spacing:2px; }
+    #jstudio .v4-app .panel-mobile-brand img { display:block; width:26px; height:26px; }
+    #jstudio .v4-app :is(.mobile-menu,.panel-mobile-search-toggle,.panel-mobile-search-close) {
+        display:grid; place-items:center; flex:0 0 44px; width:44px; height:44px; padding:0;
+        border:1px solid #d5e0e7; border-radius:9px; color:#365568; background:#fff; cursor:pointer;
+    }
+    #jstudio .v4-app :is(.mobile-menu,.panel-mobile-search-toggle,.panel-mobile-search-close) svg { width:20px; height:20px; }
+    #jstudio .v4-app .top-actions { gap:8px; flex:none; margin:0; }
+    #jstudio .v4-app .top-actions :is(.create-button,.user-chip) { min-width:44px; width:44px; height:44px; padding:0; border-radius:9px; display:grid; place-items:center; }
+    #jstudio .v4-app .create-button span, #jstudio .v4-app .desktop-workspace-switch { display:none; }
+    #jstudio .v4-app .v-account-popover a.mobile-workspace-switch { display:flex; }
+    #jstudio .v4-app .global-search { display:none; }
+    #jstudio .v4-app.mobile-search-open .global-search {
+        display:flex; position:absolute; inset:100% 0 auto; max-width:none; width:100%; gap:8px;
+        padding:10px 12px; background:#eaf1f5; border-bottom:1px solid #d5e0e7; box-sizing:border-box;
+    }
+    #jstudio .v4-app.mobile-search-open .search-box,
+    #jstudio .v4-app.mobile-search-open .search-box:focus-within {
+        position:static; flex:1; width:auto; min-width:0; height:44px; padding:0 12px;
+        display:flex; justify-content:flex-start; background:#fff; border:1px solid #b9cdd9; border-radius:9px;
+    }
+    #jstudio .v4-app.mobile-search-open .search-box input { display:block; width:100%; min-width:0; font-size:16px; }
+    #jstudio .v4-app .shortcut { display:none; }
+    #jstudio .v4-app .search-results { display:block; position:absolute; top:calc(100% - 1px); inset-inline:12px; width:auto; max-height:calc(100dvh - 150px); overflow-y:auto; overscroll-behavior:contain; }
+    #jstudio .v4-app :is(.search-result,.v4-quick-menu a,.v-account-popover a,.v-account-popover button) { min-height:44px; font-size:13px; }
+    #jstudio .v4-app .v4-quick-menu { position:fixed; top:72px; inset-inline:auto 12px; width:min(280px,calc(100vw - 24px)); max-height:calc(100dvh - 90px); overflow:auto; }
+    #jstudio .v4-app .v-account-popover { width:min(280px,calc(100vw - 24px)); max-height:calc(100dvh - 90px); overflow:auto; box-sizing:border-box; }
+    #jstudio .v4-app > .sidebar { height:100dvh; max-height:100dvh; width:min(304px,calc(100vw - 56px)); padding:16px 12px max(16px,env(safe-area-inset-bottom)); overscroll-behavior:contain; visibility:hidden; }
+    #jstudio .v4-app.sidebar-open > .sidebar { visibility:visible; }
+    #jstudio .v4-app .sidebar .brand-row { padding:0 0 16px; }
+    #jstudio .v4-app .sidebar .brand-sub { font-size:10px; }
+    #jstudio .v4-app .sidebar :is(.nav-link,.nav-sub-link) { min-height:44px; }
+    #jstudio .v4-app .sidebar .nav-link span, #jstudio .v4-app .sidebar .nav-sub-link { font-size:13px; }
+    #jstudio .v4-app .dashboard-main { height:auto; overflow:visible; min-width:0; padding:16px; }
+    #jstudio .v4-app .v4-panel-body { min-width:0; max-width:100%; }
+}
+@media (max-width:700px) {
+    #jstudio .v4-app .dashboard-main { padding:12px 12px max(24px,env(safe-area-inset-bottom)); }
+    #jstudio .v4-app .v4-panel-breadcrumb { display:none; }
+    #jstudio .v4-app .commerce-heading { padding:12px; gap:10px; margin-bottom:12px; border-radius:10px; }
+    #jstudio .v4-app .commerce-heading-copy { gap:9px; }
+    #jstudio .v4-app .commerce-heading-icon { width:34px; height:34px; border-radius:8px; }
+    #jstudio .v4-app .commerce-heading h1 { font-size:18px; line-height:1.6; margin:0; }
+    #jstudio .v4-app .commerce-heading p { font-size:12px; line-height:1.7; margin:2px 0 0; }
+    #jstudio .v4-app .commerce-heading-actions { gap:8px; flex-wrap:wrap; }
+    #jstudio .v4-app .commerce-heading-actions :is(button,a) { min-height:44px; padding:8px 12px; font-size:12px; }
+    /* Avoid iOS focus zoom and keep long field values inside the viewport. */
+    #jstudio .v4-app :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { font-size:16px; max-width:100%; min-width:0; }
+    #jstudio .v4-app .customer-directory-tools .customer-list-toolbar { display:grid; grid-template-columns:1fr auto; gap:8px; padding:12px; }
+    #jstudio .v4-app .customer-directory-search { grid-column:1/-1; width:100%; min-width:0; }
+    #jstudio .v4-app .customer-directory-search input { font-size:16px; }
+    #jstudio .v4-app .customer-directory-filter-toggle { min-height:44px; }
+    #jstudio .v4-app .customer-list-summary { justify-self:end; align-self:center; font-size:12px; }
+    #jstudio .v4-app .customer-row { padding:12px; gap:8px; }
+    #jstudio .v4-app .customer-row-main { grid-template-columns:40px minmax(0,1fr); gap:8px 10px; padding:0; }
+    #jstudio .v4-app .customer-row-main .customer-avatar-image { grid-row:1; align-self:start; }
+    #jstudio .v4-app .customer-row-identity { grid-column:2; gap:2px; }
+    #jstudio .v4-app .customer-row-identity strong { font-size:14px; line-height:1.6; }
+    #jstudio .v4-app .customer-row-identity small { font-size:13px; }
+    #jstudio .v4-app .customer-row-history { grid-column:1/-1; display:flex; justify-content:space-between; flex-wrap:nowrap; gap:10px; padding-top:6px; }
+    #jstudio .v4-app .customer-row-fact { flex-direction:row; align-items:center; gap:6px; flex-wrap:wrap; }
+    #jstudio .v4-app .customer-row-fact :is(small,strong) { font-size:11px; }
+    #jstudio .v4-app .customer-row-actions { margin:0; margin-inline-start:auto; gap:8px; }
+    #jstudio .v4-app .customer-row-action { width:44px; height:44px; }
+    #jstudio .v4-app .vt-workspace { gap:12px; }
+    #jstudio .v4-app .vt-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    #jstudio .v4-app .vt-metric { min-height:80px; padding:10px 8px; display:block; }
+    #jstudio .v4-app .vt-metric .vt-mark { display:none; }
+    #jstudio .v4-app .vt-metric p { font-size:11px; line-height:1.7; }
+    #jstudio .v4-app .vt-metric strong { font-size:20px; }
+    #jstudio .v4-app .vt-toolbar { padding:12px; gap:10px; }
+    #jstudio .v4-app .va-toolbar { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:12px; }
+    #jstudio .v4-app .va-search { max-width:none; width:100%; }
+    #jstudio .v4-app .va-tools { display:flex; gap:8px; flex-wrap:wrap; }
+    #jstudio .v4-app .va-tools .s-btn { min-height:44px; flex:1; padding-inline:8px; }
+    #jstudio .v4-app .va-summary { padding:10px 12px; gap:8px; }
+    #jstudio .v4-app .va-summary>div { gap:6px; flex-wrap:wrap; }
+    #jstudio .v4-app .va-stat { font-size:11px; padding:4px 6px; }
+    #jstudio .v4-app .va-table tr { padding:12px; gap:10px 12px; }
+    #jstudio .v4-app .va-table td::before { margin-bottom:3px; }
+    #jstudio .v4-app .sales-dashboard .filter-panel { padding:12px; }
+    #jstudio .v4-app .sales-dashboard .filter-top { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+    #jstudio .v4-app .sales-dashboard .filter-top .select-field { grid-column:span 2; min-width:0; width:100%; }
+    #jstudio .v4-app .sales-dashboard .filter-top .select-field span { font-size:12px; }
+    #jstudio .v4-app .sales-dashboard .filter-top .select-field select { font-size:16px; }
+    #jstudio .v4-app .sales-dashboard .period-segments { width:100%; display:flex; }
+    #jstudio .v4-app .sales-dashboard .period-segments button { flex:1; min-height:44px; padding-inline:6px; }
+    #jstudio .v4-app .sales-dashboard.commerce-surface .filter-top .date-button { grid-column:1/4; grid-row:3; font-size:12px; gap:4px; padding:6px; }
+    #jstudio .v4-app .sales-dashboard .filter-top .date-button svg { width:16px; height:16px; }
+    #jstudio .v4-app .sales-dashboard.commerce-surface .filter-top .more-filters { grid-column:4; grid-row:3; padding:6px; justify-self:stretch; justify-content:center; }
+    #jstudio .v4-app .sales-dashboard .kpi-grid { gap:8px; }
+    #jstudio .v4-app .sales-dashboard .kpi { padding:12px; }
+    #jstudio .v4-app .sales-dashboard .kpi-value { font-size:21px; }
+    #jstudio .v4-app .sales-dashboard .view-tabs { overflow-x:auto; flex-wrap:nowrap; white-space:nowrap; scroll-padding-inline:12px; }
+    #jstudio .v4-app .sales-dashboard .view-tabs button { flex:none; min-height:44px; padding-inline:12px; }
+    #jstudio .v4-app .sales-dashboard .detail-drawer { width:min(100vw,520px); max-width:100%; }
+    #jstudio .v4-app .sales-dashboard.commerce-surface .center-dialog { padding:16px; }
+    #jstudio .v4-app .sales-dashboard.commerce-surface .center-dialog .modal-header { margin:-16px -16px 16px; padding:12px 16px; }
+    #jstudio .v4-app :is(.customer-form-dialog,.customer-filter-popover,.va-filter-dialog) { max-height:calc(100dvh - 24px); max-width:calc(100vw - 24px); }
+    #jstudio .v4-app dialog { overscroll-behavior:contain; }
+    #jstudio .v4-app :is(.customer-form-dialog,.customer-filter-popover,.va-filter-dialog) footer { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+    #jstudio .v4-app .v-crm-followups :is(.crm-followup-copy h3,.crm-followup-state,.crm-followup-meta,.crm-metric-copy span) { font-size:12px; }
+    #jstudio .v4-app .v-crm-followups .crm-followup-metrics { gap:8px; }
+    #jstudio .v4-app .v-crm-followups .crm-metric { display:block; padding:10px; }
+    #jstudio .v4-app .v-crm-followups .crm-metric-icon { display:none; }
+    #jstudio .v4-app .v-crm-followups .v-empty { min-height:120px; padding:16px; }
+    #jstudio .v4-app .customer-form-field { font-size:12px; }
+    #jstudio .v4-app .customer-form-actions { position:sticky; bottom:0; margin-inline:0; padding:12px 0; background:#fff; z-index:2; }
+    #jstudio .v4-app .v4-dashboard .page-heading { gap:10px; margin-bottom:12px; }
+    #jstudio .v4-app .v4-dashboard .kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    #jstudio .v4-app .v4-dashboard .kpi-card { padding:12px; min-height:110px; gap:8px; align-items:start; }
+    #jstudio .v4-app .v4-dashboard .kpi-card:first-child { grid-column:1/-1; min-height:92px; }
+    #jstudio .v4-app .v4-dashboard .kpi-label { font-size:12px; }
+    #jstudio .v4-app .v4-dashboard .kpi-value { font-size:22px; }
+    #jstudio .v4-app .v4-dashboard .kpi-foot { font-size:11px; line-height:1.8; }
+}
+@media (max-width:370px) {
+    #jstudio .v4-app .topbar { gap:6px; padding-inline:10px; }
+    #jstudio .v4-app .top-actions { gap:6px; }
+    #jstudio .v4-app .panel-mobile-brand { gap:4px; }
+    #jstudio .v4-app .panel-mobile-brand span { font-size:15px; letter-spacing:1px; }
+}
+@media (max-width:760px) {
+    /* Desktop min-width and 100% rows plus margins leaked beyond the mobile catalog. */
+    #jstudio .v4-app .vc2 .vc2-table { min-width:0; max-width:100%; width:100%; }
+    #jstudio .v4-app .vc2 .vc2-table tr { width:calc(100% - 20px); }
+}
+@media (prefers-reduced-motion:reduce) {
+    #jstudio .v4-app :is(.sidebar,.sidebar-overlay,.search-results) { transition:none; animation:none; }
+}

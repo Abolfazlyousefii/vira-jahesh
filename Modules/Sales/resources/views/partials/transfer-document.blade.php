@@ -6,12 +6,15 @@
         <div><dt>ثبت‌کننده</dt><dd>{{ $detail->creator?->name }}</dd></div>
         <div><dt>تاریخ و ساعت تهران</dt><dd><bdi>{{ \Morilog\Jalali\Jalalian::fromCarbon($detail->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</bdi></dd></div>
     </dl>
+    @if($detail->type === 'customers' && $detail->follow_up_policy)
+        <div class="vt-reason"><strong>تصمیم پیگیری‌های باز</strong><p>{{ $detail->follow_up_policy === 'transfer' ? 'واگذاری به مسئول جدید مشتری' : 'ادامه توسط مسئول فعلی با دسترسی محدود به همان پیگیری' }} · {{ number_format($detail->follow_up_count) }} پیگیری</p></div>
+    @endif
     <div class="vt-reason"><strong>علت انتقال</strong><p>{{ $detail->reason ?: '—' }}</p></div>
     <div class="vt-scroll"><table class="vt-table">
         <thead><tr><th scope="col">شناسه</th><th scope="col">عنوان</th><th scope="col">مسئول قبلی</th><th scope="col">مسئول جدید</th></tr></thead>
         <tbody>
         @foreach($detail->type === 'customers' ? $detail->customers : $detail->sales as $item)
-            <tr><td>{{ $detail->type === 'customers' ? $item->customer_id : $item->sale_id }}</td><td>{{ $detail->type === 'customers' ? $item->customer?->name : ($item->sale?->customer_name ?: 'فروش بدون مشتری') }}</td><td>{{ $item->from_employee_name ?? 'بدون مسئول' }}</td><td>{{ $detail->to_employee_name }}</td></tr>
+            <tr><td>{{ $detail->type === 'customers' ? $item->customer_id : \Modules\Sales\Models\Sale::invoiceNumberFor($item->sale_id) }}</td><td>{{ $detail->type === 'customers' ? $item->customer?->name : ($item->sale?->customer_name ?: 'فروش بدون مشتری') }}</td><td>{{ $item->from_employee_name ?? 'بدون مسئول' }}</td><td>{{ $detail->to_employee_name }}</td></tr>
         @endforeach
         </tbody>
     </table></div>

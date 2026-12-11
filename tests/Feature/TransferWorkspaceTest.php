@@ -23,6 +23,9 @@ class TransferWorkspaceTest extends TestCase
     {
         $user = User::factory()->create();
         $user->givePermissionTo(['panel.access', 'customers.view', 'sales.view']);
+        if ($title === 'مدیر فروش') {
+            $user->givePermissionTo(['customers.manage', 'sales.manage']);
+        }
 
         return Employee::create([
             'user_id' => $user->id,
@@ -323,10 +326,10 @@ class TransferWorkspaceTest extends TestCase
         Livewire::test(TransfersPage::class)
             ->call('openTransferModal', 'sales')
             ->set('sourceId', (string) $source->id)
-            ->set('recordSearch', (string) $sale->id)
-            ->assertSee('#'.$sale->id)
+            ->set('recordSearch', (string) $sale->invoice_number)
+            ->assertSee('#'.number_format((int) $sale->invoice_number))
             ->set('recordSearch', $customer->name)
-            ->assertDontSee('#'.$sale->id);
+            ->assertDontSee('#'.number_format((int) $sale->invoice_number));
     }
 
     public function test_transfer_requires_a_source_seller_and_the_new_form_has_no_attachment_or_pagination_controls(): void

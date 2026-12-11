@@ -3,17 +3,18 @@
 @if($isInvoiceDetail ?? false)
     <a class="s-btn" href="{{ route('panel.sales.print', $selectedSale->id) }}" target="_blank" rel="noopener"><i data-lucide="printer"></i> چاپ فاکتور</a>
 @else
-    <button type="button" class="s-btn" @click="window.print()">چاپ فاکتور</button><button type="button" class="s-btn" wire:click="closeReceipt">بستن</button>
+    <a class="s-btn" href="{{ route('panel.sales.print', $selectedSale->id) }}" target="_blank" rel="noopener">چاپ فاکتور</a><button type="button" class="s-btn" wire:click="closeReceipt">بستن</button>
 @endif
 </div></div>            <div id="vira-receipt">
                 <h2>{{ \Modules\Core\Models\BusinessSetting::find(1)?->name ?: 'مجموعهٔ من' }}</h2>
-                <div class="v-receipt-meta"><span>فاکتور {{ $selectedSale->invoice_number }} · {{ $selectedSale->customer_name }}</span><span>{{ \Morilog\Jalali\Jalalian::fromCarbon($selectedSale->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</span><span>دریافت {{ $selectedSale->payment_method === 'cash' ? 'نقدی' : 'کارت‌خوان (ثبت دستی)' }}</span></div>
+                <div class="v-receipt-meta"><span>فاکتور {{ $selectedSale->invoice_number }} · {{ $selectedSale->customer_name }}</span><span>{{ \Morilog\Jalali\Jalalian::fromCarbon($selectedSale->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</span><span>دریافت {{ $selectedSale->payment_label }}</span></div>
+                @include('sales::partials.invoice-attribution', ['sale' => $selectedSale])
                 @if($selectedSale->invoice_note)<p class="v-help">توضیحات: {{ $selectedSale->invoice_note }}</p>@endif
                 @if($selectedSale->visit_location)<p class="v-help">محل مراجعه: {{ $selectedSale->visit_location['name'] ?? '' }} · {{ $selectedSale->visit_location['address'] ?? '' }} <bdi>{{ $selectedSale->visit_location['latitude'] ?? '' }}, {{ $selectedSale->visit_location['longitude'] ?? '' }}</bdi></p>@endif
 
                 <div class="v-table-wrap"><table class="v-table"><thead><tr><th scope="col">کالا</th><th scope="col">تعداد</th><th scope="col">فی — تومان</th><th scope="col">جمع — تومان</th></tr></thead><tbody>@foreach($selectedSale->items as $line)<tr><td>{{ $line->name }}</td><td>{{ $line->quantity }}</td><td>{{ number_format($line->unit_price_toman) }}</td><td>{{ number_format($line->unit_price_toman * $line->quantity) }}</td></tr>@endforeach</tbody></table></div>
                 <div class="v-cart-total"><span>مبلغ کل فاکتور</span><strong>{{ number_format($selectedSale->total_toman) }} تومان</strong></div>
-                <p class="v-help">دریافت‌شده: {{ number_format($selectedSale->total_toman) }} تومان · ماندهٔ پرداخت: ۰ تومان</p>
+                <p class="v-help">دریافت‌شده: {{ number_format($selectedSale->received_toman) }} تومان · ماندهٔ پرداخت: {{ number_format($selectedSale->balance_toman) }} تومان</p>
                 @php($refundTotal = $selectedSale->items->flatMap->returns->sum('refund_toman'))
                 @if($refundTotal > 0)<p class="v-help">بازپرداخت‌های ثبت‌شده: {{ number_format($refundTotal) }} تومان · مبلغ پس از مرجوعی: {{ number_format($selectedSale->total_toman - $refundTotal) }} تومان</p>@endif
             </div>

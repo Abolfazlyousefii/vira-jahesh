@@ -78,8 +78,8 @@ Catalog product/group media on public local disk must use same-origin /storage/ 
 
 ## Product workspace naming and staged delivery (2026-11-11)
 
-- The user-facing panel name for Catalog is کالاهای نرم‌افزار. Keep internal module key Catalog, route compatibility and historical references unchanged; do not show «کاتالوگ» in product UI labels.
-- The Catalog sidebar entry is an accordion with real child destinations. Do not add active links for unfinished pages.
+- The user-facing panel name for Catalog is کالاهای انبار (2026-12-11 UI polish). Keep internal module key Catalog, route compatibility and historical references unchanged; do not show «کاتالوگ» in product UI labels.
+- Catalog destinations belong under the shared انبار و لجستیک navigation group; do not restore a duplicate Catalog group. Do not add active links for unfinished pages.
 - The product directory supports table/grid presentation over the same server-filtered query, incremental loading and whole-document vertical scrolling. CSV export is a management-only action and exports every sellable SKU, including each variant as its own row.
 - Subsequent phases: hierarchical categories with safe legacy backfill; price history and previewed bulk adjustments; spreadsheet import/export with row validation; cross-module read-only stock and transaction tabs. Catalog must never mutate Inventory balances.
 
@@ -102,3 +102,89 @@ Catalog product/group media on public local disk must use same-origin /storage/ 
 - Skill output is advisory. User decisions, repository access boundaries and approved Vira design take precedence: local Vazir, Persian RTL, one light theme, navy primary actions, fixed blue-gray frame and existing section accents. Never add dark-mode/palette selectors or replace the brand automatically.
 - For each requested screen, complete the coherent design and working interactions together, then verify desktop/mobile, keyboard focus, empty/loading/error states and permission/module visibility. Avoid fragmenting a single approved screen into cosmetic micro-phases.
 - Demo-only work must stay explicitly labeled and isolated from production customer data; do not turn an approved mockup into live functionality without implementing the real authorization and data contracts.
+
+## Invoice composer V3 and conditional sales (2026-12-11)
+
+- `/panel/sales/create` is now the one-page V3 composer with an isolated bulk-variant draft, atomic group replacement and validated TSV paste. Keep the existing 100 invoice-line cap; 80 variants is a tested scenario, not a product limit. See docs/invoice-workspace.fa.md.
+- Direct Sales supports `terms` with a named customer, required terms note, zero initial received_toman and full balance. Cash/card still mean fully received manual payment; POS remains cash/card. Historical null received_toman falls back to the original total. Preserve display/export/print consistency and request idempotency.
+- Subsequent collections, cheques, instalments and accounting remain unimplemented. Reject returns of terms invoices server-side until debt-adjustment semantics exist; never record a cash refund for unreceived money. Do not roll back to paid-only code after terms invoices exist.
+- Quick customer creation belongs to Customers and requires customers.manage; duplicate mobiles select only a visible existing identity. Variant selection must not mutate stock before final RecordSale.
+- The project has provinces, not a complete city dataset: suggest visible registered cities with free text, never promote demo cities to national reference data. Do not commit browser QA databases or credentials.
+
+
+## Sales reporting dashboard (2026-12-11)
+
+- `/panel/reports` uses SalesDashboardPage and the approved four-tab dashboard inside the existing ERP shell. See `docs/sales-dashboard.fa.md` for current metric and source contracts.
+- Every dashboard query/detail/export/print and filter option must use Core SalesReportAccess; owner has installation-wide access, active managers only self plus recursive actual manager_id descendants, other employees only self. Explicit non-employee module grants retain the legacy policy. Do not infer global manager access from job title.
+- Reporting is by current assigned_employee_id and current organization structure, explicitly labeled. New invoice issuance snapshots exist from commerce phase three; they do not reconstruct legacy history or change current-scope reporting. Historical-team reporting, branch entitlements and tenancy do not exist. Do not imply historical isolation from current relationships.
+- Only initial cash/card receipts at sale creation exist; terms have zero received. Cheque/later collection/allocation ledgers and independent refund dates are unavailable. Keep their unavailable states honest; never fabricate financial events to fill demo charts.
+- Quantity units remain separate. Name/SKU/price amounts use invoice snapshots, while current Catalog supplies unit/group/attributes. Reports never change stock or post financial operations.
+
+## Commerce access and customer identity phase one (2026-12-11)
+
+- Core SalesResponsibilityAccess is the shared current employee/user scope; SalesReportAccess delegates to it. Active owners are global; active managers are self plus recursive actual descendants; other active employees are self; inactive employee profiles have an empty scope. Explicit legacy grants without an employee profile retain their prior installation-wide contract. No cross-request/user scope cache.
+- Customer identity visibility never grants all of that customer's transactions. Profile totals, history, receipts, yearly charts, favorites, list purchase/follow-up filters and dashboard widgets must scope their own records. Crm uses the independent current assignee plus customer scope, with a narrowly scoped explicit task-access grant for delegated/retained tasks; see phase two below.
+- Transfer mutations require customers.manage for customer transfers or sales.manage plus sales.view for invoice transfers, in addition to the existing owner/sales-manager eligibility. Source, destination and selected records are server-scoped. Unassigned sources are global-only; scoped staff can originate records owned by themselves, including managers. Whole-document archive/print/attachment access uses the same destination-or-all-sources boundary. See docs/commerce-phase1.fa.md.
+- SaveCustomer owns identity writes for the directory, profile and invoice quick-add. Normalize mobiles with IranianMobile, keep DB uniqueness, map known unique collisions to generic Persian feedback, and never disclose hidden duplicates. New records made by active employees are assigned to that employee so they remain visible; never infer or backfill historical assignments.
+
+
+## Commerce follow-up and transfer phase two (2026-12-11)
+
+- FollowUp.user_id is the immutable author; assigned_user_id owns the current queue. Use SaveFollowUp/CompleteFollowUp and FollowUp::visible for all task reads/writes. Do not restore author-based queue or reminder filters. See docs/commerce-phase2.fa.md.
+- Creation requires a stable UUID; Livewire tokens and edit/completion versions are Locked. Preserve uniqueness, payload-conflict checks, customer-before-task transaction locks, atomic result/next-action creation and unique parent task relation. Never overwrite completed tasks or switch an existing task to another customer.
+- Customer transfer with open tasks requires explicit transfer/retain policy, active authorized recipients and CRM management rights. Frozen or outside-team tasks must block transfer with Persian feedback, never be silently orphaned. Completed tasks and past invoices are unchanged.
+- Retained/delegated task access grants only that task, its history and basic customer contact in CRM. It never grants CustomerDirectory, customer identity writes or financial records. History is permission-scoped, incremental, and starts at upgrade time; never manufacture historical outcomes/events.
+- Transfer UI uses a stable request UUID; preserve repeated-document recovery and private attachment fingerprints/cleanup. Unkeyed legacy internal transfers still reject stale source/destination; new retry-safe callers must send a stable key.
+- Phase three is completed below; subsequent milestones are phases four and five. Full collection/cheque/accounting/reservation/tenant/subscription engines remain future scope.
+
+## Commerce invoice integration phase three (2026-12-11)
+
+- Customer profile and modal link to panel.sales.create with the customer query. InvoiceWorkspace must resolve that context through CustomerDirectory on the server; a URL never grants customer access. Gate links and mutations by Sales availability and sales.view/manage. CRM remains optional.
+- RecordSale accepts an optional seller employee ID after details. InvoiceSellerDirectory restricts it to the current Core employee scope, an active employee/account and panel.access plus sales.manage (POS uses pos.manage and stays self-only). Preserve default self/no-profile legacy behavior; reject inactive actor profiles.
+- Sale.user_id remains the immutable issuer. assigned_employee_id is the current responsibility used by reports. issuance_attribution is a server-created, application-immutable snapshot of seller/unit/manager-chain at issuance for NEW invoices only; do not backfill unknown legacy history from today's chart. Transfers may change current responsibility only.
+- Preserve request UUID/hash idempotency including explicit seller selection, exact money, atomic stock effects, V3 grouped variants/TSV/terms and the 100-line cap. No payment ledger, cheque, reservation or financial-approval engine is added here.
+- Use Sale::invoiceNumberFor/idForInvoiceNumber for visible invoice numbers and lookups; keep physical IDs in routes, wire keys, relations and internal event identifiers. The archive's existing invoiceSellerId still means issuer user ID; never reinterpret it as an employee ID. See docs/commerce-phase3.fa.md. Phase four is completed below; next is commerce phase five acceptance.
+
+## Commerce shared presentation phase four (2026-12-11)
+
+- Use the shared commerce heading/badge/loading/unavailable Blade components and resources/css/commerce-presentation.css for the five commerce workspaces. Scope presentation under .v4-app .commerce-surface; never restyle Storefront/WebsiteAdmin with this layer. Preserve the approved V3 composer and four report tabs/chart geometry and eight series colors.
+- Keep navy primary actions, visible focus, meaningful success/warning/error text plus color, readable labels and touch controls. Do not equate an unavailable finance source with zero recorded activity. Read-only empty states must not direct users to unauthorized writes.
+- Native commerce dialogs carry data-commerce-dialog. commerceDialog captures/restores a connected opener; preserveCommerceDialogFocus prefers an invalid field, then a dialog error, then autofocus, then another control when a morph loses focus. Do not steal focus while typing inside the dialog. Keep Tab wrapping, Escape and reduced-motion behavior.
+- Customer filters are a native dialog, not the former overlay/popover. Closing report date range also closes its calendar; keep selected calendar-day text white on navy. Calendar data adapters remain separate; this is not a new finance/date domain engine. See docs/commerce-phase4.fa.md. Next milestone: phase five acceptance and handoff.
+
+## ERP mobile shell repair (2026-12-11)
+
+- Use panelNavigation and the shared header search rather than a second mobile navigation data source. Keep all destinations/actions permission and module filtered on the server. Mobile workspace switching lives in the account menu; the desktop shortcut remains.
+- Preserve the 920px drawer/header breakpoint, touch controls, focus trapping/restoration, inert background, scroll locking and reduced motion. Scope responsive adaptations in resources/css/vira-mobile.css to ERP only. Do not equate no document overflow with usable mobile UX; inspect density, controls, forms and local table scrolling. See docs/mobile-responsive-repair.fa.md.
+
+
+## Products workspace handoff (2026-12-11)
+
+- Current contract: `docs/products-workspace-handoff.fa.md`, superseding the historical inline editor and 50-variant limit in Catalog V2. Independent create/edit/copy and operation routes, four editor sections, a compact sticky toolbar and shared server-filtered SKU query are deliberate.
+- ProductGroup/Product IDs, historic SKUs/barcodes and invoice snapshots stay immutable. Up to 99 allocated two-digit variant suffixes are supported; 80 are tested. Price null is unknown, not zero. MPN and external checksum-validated GTIN are separate from internal EAN-13.
+- Inventory owns blocked quantities and balance versions. Free stock is physical minus blocked; reservations are not implemented. Count/transfer/block operations use ProductStockOperation and StockLedger with atomic multi-line posting and durable request hashes. Never bypass these through Catalog or direct balance writes.
+- Sellability is checked again by ProductDirectory at final Sales/POS posting. Parent activation must preserve an independently stopped variant. Status changes require reasons and audit history. Catalog remains usable when Inventory is disabled.
+
+## Warehouse goods UI polish (2026-12-11)
+
+- The current visible Catalog directory name is «کالاهای انبار», including the sidebar, global navigation search, browser title and print heading. Routes/model/module keys remain unchanged. See `docs/products-ui-polish.fa.md`.
+- Keep the compact sticky toolbar and mobile cards over the same streamed server query. Search retains the input/focus and previous result geometry while clearly busy; do not hide the whole result region or load further chunks during search.
+- Quick view has a stable component key and immutable Reactive parent warehouse/context props (do not combine Locked with Reactive context updates). It opens via `catalog-quick-open`, closes on Escape even inside search, and restores the opener. Forms stay on independent routes.
+- Cursor search rank in variant mode must be projected through a derived table before cursor comparison; never compare a parameterized CASE as a quoted column. Preserve exact-identifier priority and the regression in ProductUiPolishTest.
+
+## Product inventory profile (2026-12-12)
+
+- Keep inventory details inside the Catalog product drawer: warehouse breakdown, variants and real ledger history; do not build a parallel stock directory. See docs/products-inventory-profile.fa.md and the next-stage docs/warehouse-documents-plan.fa.md.
+- The drawer clearly distinguishes whole family/exact SKU and selected/all warehouses. Never add unlike units together. Inventory owns stock reads; module/permission absence hides inventory, never fabricates zero.
+- Preserve guarded family membership, immutable selected IDs, Reactive parent context, twenty-row variant presentation and independently paged fifteen-event ledger. Search covers the entire bounded family, not only visible rows. Warehouse grants remain installation-wide; per-employee warehouse assignment is not implemented.
+# Shared ERP printing (2026-12-12)
+
+- Existing ERP print views use `x-layouts.print` and the independent `resources/css/vira-print.css` Vite entry. Do not load panel/mobile styles into print documents. Keep monochrome A4, Tehran/Jalali dates, repeated table headers and exact historical invoice amounts/attribution. See docs/print-presentation.fa.md.
+- Sales/POS receipt print links must use `panel.sales.print` and its existing server authorization. Reports/lists retain their own filtered/scoped queries. Label printing retains physical dimensions and barcode quiet zones; do not apply document letterheads to labels. The original-shop sidecar is outside this print layer.
+
+## Warehouse workspace (2026-12-12)
+
+- `/panel/inventory` is now the approved warehouses/types card workspace, and `/panel/inventory/documents` the unified real archive. See docs/warehouse-workspace.fa.md; the prior warehouse plan is historical. Keep stock details inside the Catalog product profile.
+- SaveWarehouseDocument persists versioned multi-SKU drafts with no stock effect; final posting calls RecordStockDocument/StockLedger atomically for all lines with stable product locks, token/hash retry protection and rechecked free stock. Showroom is an immediate transfer to a real warehouse. New snapshots include unit/variant; legacy unknown units stay unknown.
+- Preserve legacy stock documents without replay or speculative grouping. Linked child documents must not duplicate new headers in the archive. New documents use WH- numbers, old single-SKU records SD-.
+- Every route/action/output rechecks Inventory and permissions. Draft edits require creator or owner plus inventory.manage. Warehouse access remains installation-wide. Personnel custody, reservations, staged transit, financial approval and document cancellation are not implemented. Sales returns must never restock twice.

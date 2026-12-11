@@ -1,0 +1,103 @@
+/* Shared commerce presentation. Never applies to the public site or website admin.
+   Keep the approved V3 composer and four-tab report geometry in their own files. */
+#jstudio .v4-app .commerce-surface {
+    --commerce-ink:#183747; --commerce-muted:#536d80; --commerce-line:#d8e3eb;
+    --commerce-paper:#fff; --commerce-soft:#f1f6fa; --commerce-navy:#173642;
+    --commerce-blue:#416cc4; --commerce-teal:#168b85; --commerce-purple:#8653bc;
+    --commerce-amber:#b38326; --commerce-sky:#408fb4; --commerce-orange:#c97b4e;
+    --commerce-rose:#b25d88; --commerce-green:#469775;
+    --commerce-danger:#b42d43; --commerce-success:#16765f;
+    color:var(--commerce-ink); font-size:13px; line-height:1.8; min-width:0;
+}
+#jstudio .v4-app .commerce-heading {
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    padding:16px 18px; margin:0 0 18px; border:1px solid var(--commerce-line);
+    border-inline-start:3px solid var(--commerce-blue); border-radius:12px; background:#f4f8fc;
+}
+#jstudio .v4-app .commerce-heading-copy { display:flex; align-items:center; gap:12px; min-width:0; }
+#jstudio .v4-app .commerce-heading-icon { display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:10px; color:var(--commerce-blue); background:#e5edf9; }
+#jstudio .v4-app .commerce-heading-icon svg { width:21px; height:21px; }
+#jstudio .v4-app .commerce-heading h1 { font-size:22px; line-height:1.6; margin:0; font-weight:700; }
+#jstudio .v4-app .commerce-heading p { color:var(--commerce-muted); font-size:12px; margin:4px 0 0; line-height:1.8; }
+#jstudio .v4-app .commerce-heading-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex:none; }
+#jstudio .v4-app .commerce-surface :is(.c360-button,.s-btn,.vcw-button,.button,.ic-button) {
+    min-height:44px; border-radius:8px; font-size:13px; font-weight:400;
+    box-shadow:none; text-decoration:none; transition:background-color .15s,border-color .15s;
+}
+#jstudio .v4-app .commerce-surface :is(.c360-button-primary,.s-mainbtn,.vcw-button-primary,.button-primary,.ic-submit) {
+    background:var(--commerce-navy); border-color:var(--commerce-navy); color:#fff; font-weight:700;
+}
+#jstudio .v4-app .commerce-surface :is(.c360-button-primary,.s-mainbtn,.vcw-button-primary,.button-primary,.ic-submit):hover:not(:disabled) { background:#234f60; border-color:#234f60; }
+#jstudio .v4-app .commerce-surface :is(button,input,select,textarea,a,summary):focus-visible { outline:2px solid #176a99; outline-offset:3px; }
+#jstudio .v4-app .commerce-surface :is(button,a)[aria-disabled=true],#jstudio .v4-app .commerce-surface button:disabled { cursor:not-allowed; }
+#jstudio .v4-app .commerce-surface :is(.customer-filter-field,.customer-form-field,.vt-filter,.crm-followup-field,.va-seller-filter,.select-field) :is(input,select,textarea) { font-size:13px; min-height:44px; border-radius:8px; }
+#jstudio .v4-app .commerce-surface :is(.c360-error,.crm-followup-field-error,.va-field-error,.crm-cycle-error,.customer-filter-error) { color:var(--commerce-danger); font-size:12px; }
+#jstudio .v4-app .commerce-surface [aria-invalid=true] { border-color:var(--commerce-danger); }
+#jstudio .v4-app .commerce-surface :is(.c360-panel,.s-panel,.crm-main-panel,.crm-calendar,.card) { border-color:var(--commerce-line); border-radius:12px; box-shadow:none; }
+#jstudio .v4-app .commerce-surface :is(.customer-row-identity small,.customer-row-meta,.customer-row-last,.customer-row-location,.customer-row-followup,.customer-caption,.vt-filter>span,.vt-metric p,.vt-heading p,.vt-role,.crm-followup-field-hint,.crm-followup-field-error,.crm-followup-modal-heading p,.va-filter-hint,.va-field-error,.va-invoice-table td small,.vi-information small,.vi-info-label,.vcw-meta,.vcw-metric small) { font-size:12px; color:var(--commerce-muted); }
+#jstudio .v4-app .commerce-surface :is(.customer-row-identity strong,.vt-archive-head h2,.crm-calendar h2,.crm-main-panel h2,.va-directory h2) { font-size:14px; }
+#jstudio .v4-app .commerce-surface :is(.customer-row-city small,.customer-row-city-name,.customer-row-fact small,.customer-row-fact strong,.customer-row-city strong,.customer-list-summary,.customer-list-end,.customer-filter-field,.customer-date-presets button) { font-size:12px; color:var(--commerce-muted); }
+#jstudio .v4-app .commerce-surface :is(.crm-segments button,.vt-tabs button,.period-segments button,.view-tabs button,.icon-button,.info-button) { min-height:44px; }
+#jstudio .v4-app .commerce-surface :is(.customer-row-actions button,.customer-row-actions a,.crm-followup-modal-close,.customer-dialog-close,.icon-button) { min-width:44px; min-height:44px; }
+#jstudio .v4-app .commerce-surface :is(.crm-card-description,.crm-list-count,.vt-table td,.vt-table th) { font-size:12px; }
+#jstudio .v4-app .commerce-surface .commerce-loading {
+    display:none; align-items:center; gap:8px; padding:7px 12px; margin-block:8px;
+    color:#275e89; background:#edf4fc; border:1px solid #d5e5f4; border-radius:8px; font-size:12px;
+}
+#jstudio .v4-app .commerce-loading svg { width:16px; height:16px; animation:commerce-spin .8s linear infinite; }
+@keyframes commerce-spin { to { transform:rotate(360deg); } }
+#jstudio .v4-app .commerce-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border:1px solid; border-radius:6px; font-size:12px; line-height:1.8; font-weight:400; }
+#jstudio .v4-app .commerce-badge svg { width:15px; height:15px; flex:none; }
+#jstudio .v4-app .commerce-badge-info { background:#edf3fd; border-color:#cadcf6; color:#315fa7; }
+#jstudio .v4-app .commerce-badge-success { background:#edf8f3; border-color:#c5e7db; color:var(--commerce-success); }
+#jstudio .v4-app .commerce-badge-warning { background:#fff6e5; border-color:#eed6a4; color:#8b5a0f; }
+#jstudio .v4-app .commerce-badge-danger { background:#fff0f2; border-color:#efc7cf; color:var(--commerce-danger); }
+#jstudio .v4-app .commerce-badge-muted { background:#f2f5f7; border-color:var(--commerce-line); color:var(--commerce-muted); }
+#jstudio .v4-app .commerce-unavailable { display:flex; align-items:flex-start; gap:10px; padding:12px; background:#f4f1fa; color:#594676; border:1px solid #ded5ec; border-radius:9px; font-size:12px; line-height:1.9; }
+#jstudio .v4-app .commerce-unavailable>svg { flex:none; width:18px; height:18px; margin-top:3px; }
+#jstudio .v4-app .commerce-unavailable :is(strong,p) { font-size:12px; margin:0; color:inherit; }
+#jstudio .v4-app .commerce-surface :is(.v-error-summary,.v-notice) { font-size:13px; border-radius:9px; }
+#jstudio .v4-app .commerce-surface :is(.v-empty,.empty-state,.vt-empty) { color:var(--commerce-muted); font-size:13px; line-height:1.9; }
+#jstudio .v4-app .commerce-surface :is(.v-empty h2,.empty-state strong) { font-size:15px; color:var(--commerce-ink); }
+/* Dialogs share controls/focus while retaining each workflow's width and content. */
+#jstudio .v4-app .commerce-surface dialog[data-commerce-dialog] { color:var(--commerce-ink); border:1px solid var(--commerce-line); border-radius:12px; max-height:calc(100dvh - 32px); overscroll-behavior:contain; }
+#jstudio .v4-app .commerce-surface dialog[data-commerce-dialog]::backdrop { background:#17364466; backdrop-filter:blur(2px); }
+#jstudio .v4-app .commerce-surface :is(.customer-dialog-header,.crm-followup-modal-head,.crm-cycle-head,.va-filter-dialog>header,.vt-modal-header,.modal-header,.detail-header) { background:#edf4f9; border-bottom:1px solid var(--commerce-line); }
+#jstudio .v4-app .commerce-surface :is(.customer-dialog-header,.crm-followup-modal-head,.crm-cycle-head,.va-filter-dialog>header,.vt-modal-header,.modal-header,.detail-header) h2 { font-size:18px; }
+#jstudio .v4-app .commerce-surface :is(.customer-dialog-footer,.crm-followup-modal-footer,.crm-cycle-footer,.va-filter-dialog>footer,.detail-footer) { background:#f6f9fb; border-top:1px solid var(--commerce-line); }
+#jstudio .v4-app .commerce-surface .customer-filter-popover {
+    position:fixed; inset:0; margin:auto; width:min(660px,calc(100vw - 24px));
+    padding:0; background:#fff; overflow:auto; box-shadow:0 18px 60px #102e4526;
+    transform:none; max-height:calc(100dvh - 32px); z-index:auto;
+}
+#jstudio .v4-app .commerce-surface .customer-filter-popover-heading { position:sticky; top:0; z-index:2; background:#edf4f9; padding:16px 18px; border-bottom:1px solid var(--commerce-line); }
+#jstudio .v4-app .commerce-surface .customer-filter-popover-heading h2 { font-size:18px; margin:0; }
+#jstudio .v4-app .commerce-surface .customer-filter-popover-heading span { font-size:12px; color:var(--commerce-muted); }
+#jstudio .v4-app .commerce-surface .customer-filter-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:18px; gap:16px; }
+#jstudio .v4-app .commerce-surface .customer-purchase-range-field { grid-column:1/-1; }
+#jstudio .v4-app .commerce-surface .customer-jalali-calendar-days button { font-size:12px; min-height:40px; }
+#jstudio .v4-app .commerce-surface .va-calendar-days button.va-calendar-selected { color:#fff; background:var(--commerce-navy); }
+#jstudio .v4-app .commerce-surface :is(.customer-jalali-calendar-week,.customer-jalali-calendar-hint) { font-size:12px; }
+#jstudio .v4-app .commerce-surface .commerce-filter-footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; padding:14px 18px; border-top:1px solid var(--commerce-line); background:#f6f9fb; }
+#jstudio .v4-app .commerce-surface .commerce-close { display:grid; place-items:center; flex:none; min-width:44px; min-height:44px; border:1px solid var(--commerce-line); border-radius:8px; background:#fff; cursor:pointer; }
+#jstudio .v4-app .commerce-close svg { width:18px; height:18px; }
+/* Improve prose/labels without changing chart geometry or its eight series colors. */
+#jstudio .v4-app .sales-dashboard.commerce-surface { --muted:var(--commerce-muted); }
+#jstudio .v4-app .sales-dashboard.commerce-surface :is(.kpi-title,.card-title p,.chart-footnote,.payment-table-caption,.finance-card p,.detail-footer,.cell-sub,.hbar-name small,.donut-legend-name,.donut-legend-value small,.filter-scope-note,.kpi-bottom small) { font-size:12px; color:var(--commerce-muted); }
+#jstudio .v4-app .sales-dashboard.commerce-surface :is(.button,.view-tabs button,.select-field,.date-button,.period-segments button) { font-size:12px; }
+#jstudio .v4-app .sales-dashboard.commerce-surface .donut-foot { padding:8px 14px 14px; }
+#jstudio .v4-app .sales-dashboard.commerce-surface .center-dialog .modal-header { margin:-24px -24px 20px; padding:16px 20px; }
+@media(max-width:700px) {
+    #jstudio .v4-app .commerce-heading { align-items:flex-start; flex-wrap:wrap; gap:12px; padding:12px; margin-bottom:14px; }
+    #jstudio .v4-app .commerce-heading h1 { font-size:20px; }
+    #jstudio .v4-app .commerce-heading-actions { width:100%; justify-content:flex-start; }
+    #jstudio .v4-app .commerce-surface .customer-filter-grid { grid-template-columns:minmax(0,1fr); padding:16px; }
+    #jstudio .v4-app .commerce-surface .customer-filter-popover { inset:0; margin:auto; width:calc(100vw - 24px); border-radius:12px; }
+    #jstudio .v4-app .commerce-surface .customer-filter-popover-heading { padding:14px 16px; }
+    #jstudio .v4-app .commerce-surface .commerce-filter-footer { padding:14px 16px; }
+    #jstudio .v4-app .sales-dashboard.commerce-surface .filter-top .date-button { grid-column:1/-1; grid-row:auto; width:100%; justify-content:center; flex-wrap:nowrap; font-size:12px; min-height:44px; }
+    #jstudio .v4-app .sales-dashboard.commerce-surface .filter-top .more-filters { grid-column:1/-1; grid-row:auto; justify-self:start; min-height:44px; font-size:12px; padding:8px; }
+}
+@media(prefers-reduced-motion:reduce) {
+    #jstudio .v4-app .commerce-surface *,#jstudio .v4-app .commerce-surface *::before,#jstudio .v4-app .commerce-surface *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+}

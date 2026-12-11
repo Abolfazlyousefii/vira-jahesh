@@ -28,9 +28,9 @@ class CatalogProductsWorkspaceTest extends TestCase
 
         $this->get(route('panel.catalog'))
             ->assertOk()
-            ->assertSee('کالاهای نرم‌افزار')
-            ->assertSee('نمایش کالاها')
-            ->assertSee('تعریف کالای جدید')
+            ->assertSee('کالاهای انبار')
+            ->assertSee('انبار و لجستیک')
+            ->assertSee('افزودن محصول')
             ->assertDontSee('کالا و کاتالوگ');
     }
 
@@ -40,8 +40,8 @@ class CatalogProductsWorkspaceTest extends TestCase
 
         $this->get(route('panel.catalog.create'))
             ->assertOk()
-            ->assertSee('تعریف کالای جدید')
-            ->assertSee('اطلاعات پایه کالا');
+            ->assertSee('افزودن محصول')
+            ->assertSee('اطلاعات اصلی');
     }
 
     public function test_product_directory_can_switch_between_table_and_grid_modes(): void

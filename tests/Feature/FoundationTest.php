@@ -27,7 +27,7 @@ class FoundationTest extends TestCase
         $manager = User::factory()->create();
         $manager->assignRole('owner');
         $this->actingAs($manager)->get('/panel')->assertOk()->assertSee('ویرا');
-        $this->get('/panel/modules')->assertOk()->assertSee('کالاهای نرم‌افزار');
+        $this->get('/panel/modules')->assertOk()->assertSee('کالاهای انبار');
     }
 
     public function test_owner_enters_the_unified_dashboard(): void

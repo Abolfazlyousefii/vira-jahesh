@@ -99,6 +99,7 @@ class CustomerProfileModal extends CustomerProfilePage
         }
 
         return view('customers::livewire.customer-profile-modal', [
+            'canCreateSales' => $canSales && auth()->user()->can('sales.manage'),
             'customer' => $customer, 'canSales' => $canSales, 'canCrm' => $canCrm, 'summary' => $summary, 'summaryError' => $summaryError,
             'purchases' => $canSales && $this->activeTab === 'purchases' ? app(CustomerSalesHistory::class)->purchases($this->customerId) : null,
             'refunds' => $canSales && $this->activeTab === 'returns' ? app(CustomerSalesHistory::class)->refunds($this->customerId) : null,

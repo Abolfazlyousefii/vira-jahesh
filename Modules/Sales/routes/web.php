@@ -7,15 +7,18 @@ use Modules\Sales\Http\Controllers\ExportSalesReportController;
 use Modules\Sales\Http\Controllers\PrintInvoiceArchiveController;
 use Modules\Sales\Http\Controllers\PrintInvoiceController;
 use Modules\Sales\Http\Controllers\PrintTransferDocumentController;
+use Modules\Sales\Http\Controllers\SalesDashboardOutputController;
 use Modules\Sales\Livewire\InvoiceDetail;
 use Modules\Sales\Livewire\InvoiceWorkspace;
-use Modules\Sales\Livewire\ReportsPage;
+use Modules\Sales\Livewire\SalesDashboardPage;
 use Modules\Sales\Livewire\SalesPage;
 use Modules\Sales\Livewire\TransfersPage;
 
 Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Sales', 'can:sales.view'])->group(function () {
-    Route::get('/panel/reports', ReportsPage::class)->name('panel.reports');
+    Route::get('/panel/reports', SalesDashboardPage::class)->name('panel.reports');
     Route::get('/panel/reports/export', ExportSalesReportController::class)->name('panel.reports.export');
+    Route::get('/panel/reports/dashboard/export', SalesDashboardOutputController::class)->name('panel.reports.dashboard.export');
+    Route::get('/panel/reports/dashboard/print', SalesDashboardOutputController::class)->name('panel.reports.dashboard.print');
 });
 
 Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Sales', 'can:sales.view'])

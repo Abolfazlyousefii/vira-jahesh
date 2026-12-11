@@ -10,7 +10,7 @@ final class PrintInvoiceController
 {
     public function __invoke(Request $request, int $saleId)
     {
-        $sale = Sale::visible()->with(['issuer:id,name', 'items.returns'])->findOrFail($saleId);
+        $sale = Sale::visible()->with(['issuer:id,name', 'assignedEmployee:id,name', 'items.returns'])->findOrFail($saleId);
         if ($request->has('layout')) {
             return redirect()->route('panel.sales.print', $saleId);
         }

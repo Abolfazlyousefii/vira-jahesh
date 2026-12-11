@@ -1,30 +1,20 @@
-<div class="c360 c360-directory">
-    <header class="c360-heading customer-directory-heading">
-        <div>
-            <h1>مشتریان</h1>
-            <p>مشتریان مجموعه</p>
-        </div>
-        <div class="vt-heading-actions">
+<div class="commerce-surface c360 c360-directory">
+    <x-commerce.heading title="مشتریان" description="پرونده، سوابق خرید و ارتباط با مشتریان مجموعه" icon="users">
         @if(app(\Modules\Sales\Actions\TransferDocumentDirectory::class)->canBrowse())
             <a class="c360-button c360-button-outline" href="{{ route('panel.customers.transfers') }}"><i data-lucide="arrow-left-right"></i> انتقالات</a>
         @endif
         @can('customers.manage')
-            <button id="customer-create-trigger" type="button" class="c360-button c360-button-primary" wire:click="create">
-                <i data-lucide="user-plus"></i>
-                مشتری جدید
-            </button>
+            <button id="customer-create-trigger" type="button" class="c360-button c360-button-primary" wire:click="create"><i data-lucide="user-plus"></i>مشتری جدید</button>
         @endcan
-        </div>
-    </header>
+    </x-commerce.heading>
 
     <x-workspace.feedback :notice="$notice" />
+    <x-commerce.loading target="search,provinceFilter,purchaseFrom,purchaseTo,purchaseFilter,followUpFilter,resetFilters,loadMore" />
 
     <section class="c360-panel customer-directory-panel" aria-label="فهرست مشتریان">
         <div
             class="customer-directory-tools"
-            x-data="{ filtersOpen: false }"
-            @keydown.escape.window="filtersOpen = false"
-            @click.outside="filtersOpen = false"
+            x-data="commerceDialog"
         >
             <div class="customer-list-toolbar">
                 <label class="c360-search customer-directory-search">
@@ -35,9 +25,9 @@
                 <button
                     type="button"
                     class="customer-directory-filter-toggle"
-                    :class="{ 'is-open': filtersOpen }"
-                    @click="filtersOpen = !filtersOpen"
-                    :aria-expanded="filtersOpen.toString()"
+                    :class="{ 'is-open': isOpen }"
+                    @click="open($refs.customerFilters)"
+                    :aria-expanded="isOpen.toString()"
                     aria-controls="customer-archive-filters"
                 >
                     <i data-lucide="sliders-horizontal"></i>
@@ -53,10 +43,7 @@
                     <strong>{{ number_format($totalCustomers) }}</strong>
                     <span>مشتری</span>
                 </div>
-                <span class="customer-filter-updating" wire:loading wire:target="search,provinceFilter,purchaseFrom,purchaseTo,purchaseFilter,followUpFilter">
-                    <i data-lucide="loader-circle"></i>
-                    به‌روزرسانی
-                </span>
+
             </div>
 
             @if($activeFilterCount > 0)
@@ -91,39 +78,8 @@
                 </div>
             @endif
 
-            <div
-                class="customer-filter-mobile-backdrop"
-                x-show="filtersOpen"
-                x-cloak
-                x-transition.opacity.duration.180ms
-                @click="filtersOpen = false"
-                aria-hidden="true"
-            ></div>
-
-            <section
-                id="customer-archive-filters"
-                class="customer-filter-popover"
-                aria-label="فیلترهای مشتریان"
-                x-show="filtersOpen"
-                x-cloak
-                x-transition:enter="customer-filter-enter"
-                x-transition:enter-start="customer-filter-enter-from"
-                x-transition:enter-end="customer-filter-enter-to"
-                x-transition:leave="customer-filter-leave"
-                x-transition:leave-start="customer-filter-leave-from"
-                x-transition:leave-end="customer-filter-leave-to"
-            >
-                <header class="customer-filter-popover-heading">
-                    <div>
-                        <strong>فیلتر مشتریان</strong>
-                        <span>نتایج با انتخاب هر فیلتر به‌روز می‌شوند.</span>
-                    </div>
-                    <button type="button" class="customer-filter-reset" wire:click="resetFilters">
-                        <i data-lucide="rotate-ccw"></i>
-                        پاک کردن فیلترها
-                    </button>
-                </header>
-
+            <dialog data-commerce-dialog wire:ignore.self x-ref="customerFilters" id="customer-archive-filters" class="customer-filter-popover" aria-labelledby="customer-filter-title" @close="restore()" @click="if ($event.target === $el) $el.close()">
+                <header class="customer-filter-popover-heading"><div><h2 id="customer-filter-title">فیلتر مشتریان</h2><span>نتایج با انتخاب هر فیلتر به‌روز می‌شوند.</span></div><button type="button" class="commerce-close" @click="$refs.customerFilters.close()" aria-label="بستن فیلتر مشتریان"><i data-lucide="x"></i></button></header>
                 <div class="customer-filter-grid">
                     <label class="customer-filter-field">
                         استان
@@ -231,7 +187,8 @@
                         </label>
                     @endif
                 </div>
-            </section>
+                <footer class="commerce-filter-footer"><button type="button" class="c360-button c360-button-outline" wire:click="resetFilters">پاک کردن فیلترها</button><button type="button" class="c360-button c360-button-primary" @click="$refs.customerFilters.close()">نمایش {{ number_format($totalCustomers) }} مشتری</button></footer>
+            </dialog>
         </div>
 
         @if($customers->count())
@@ -291,11 +248,11 @@
                                     <span class="customer-row-fact">
                                         <small>وضعیت پیگیری</small>
                                         @if(!$nextFollowUp)
-                                            <strong class="customer-status-badge is-muted">بدون پیگیری باز</strong>
+                                            <x-commerce.badge tone="muted">بدون پیگیری باز</x-commerce.badge>
                                         @elseif($nextFollowUp->lt(now('Asia/Tehran')->startOfDay()))
-                                            <strong class="customer-status-badge is-overdue">عقب‌افتاده</strong>
+                                            <x-commerce.badge tone="danger">عقب‌افتاده</x-commerce.badge>
                                         @elseif($nextFollowUp->isSameDay(now('Asia/Tehran')))
-                                            <strong class="customer-status-badge is-today">امروز</strong>
+                                            <x-commerce.badge tone="warning">امروز</x-commerce.badge>
                                         @else
                                             <strong class="customer-status-badge is-upcoming">
                                                 {{ \Morilog\Jalali\Jalalian::fromCarbon($nextFollowUp)->format('Y/m/d') }}
@@ -384,12 +341,13 @@
     </section>
 
     @if($showForm)
-        <div wire:key="customer-form-modal-{{ $editingId ?? 'new' }}" class="customer-dialog-host" x-data x-init="$nextTick(() => $refs.customerFormDialog.showModal())">
-            <dialog
+        <div wire:key="customer-form-modal-{{ $editingId ?? 'new' }}" class="customer-dialog-host" x-data="commerceDialog" x-init="$nextTick(() => open($refs.customerFormDialog))">
+            <dialog data-commerce-dialog
+                wire:ignore.self
                 class="customer-form-dialog"
                 x-ref="customerFormDialog"
                 aria-labelledby="customer-form-title"
-                @close="$wire.closeForm()"
+                @close="$wire.closeForm(); restore()"
                 @click.self="$el.close()"
             >
                 <header class="customer-dialog-header">
@@ -406,13 +364,13 @@
                     <div class="customer-form-grid">
                         <label class="customer-form-field">
                             نام مشتری *
-                            <input type="text" wire:model="form.name" maxlength="120" required autocomplete="name" placeholder="نام و نام خانوادگی یا نام مجموعه">
-                            @error('form.name')<small class="c360-error">{{ $message }}</small>@enderror
+                            <input type="text" wire:model="form.name" maxlength="120" required autofocus autocomplete="name" placeholder="نام و نام خانوادگی یا نام مجموعه" aria-invalid="{{ $errors->has('form.name') ? 'true' : 'false' }}" @if($errors->has('form.name')) aria-describedby="customer-name-error" @endif>
+                            @error('form.name')<small id="customer-name-error" class="c360-error" role="alert">{{ $message }}</small>@enderror
                         </label>
                         <label class="customer-form-field">
                             شماره موبایل اصلی *
-                            <input type="tel" wire:model="form.mobile" dir="ltr" maxlength="11" required placeholder="09120000000" autocomplete="tel">
-                            @error('form.mobile')<small class="c360-error">{{ $message }}</small>@enderror
+                            <input type="tel" wire:model="form.mobile" dir="ltr" maxlength="11" required placeholder="09120000000" autocomplete="tel" aria-invalid="{{ $errors->has('form.mobile') ? 'true' : 'false' }}" @if($errors->has('form.mobile')) aria-describedby="customer-mobile-error" @endif>
+                            @error('form.mobile')<small id="customer-mobile-error" class="c360-error" role="alert">{{ $message }}</small>@enderror
                         </label>
                         <label class="customer-form-field">
                             نوع مشتری
@@ -467,8 +425,9 @@
     @endif
 
     @if($showFollowUpForm && $followUpCustomer)
-        <div wire:key="customer-follow-up-modal-{{ $followUpCustomer->id }}" class="customer-dialog-host" x-data x-init="$nextTick(() => $refs.followUpDialog.showModal())">
-            <dialog
+        <div wire:key="customer-follow-up-modal-{{ $followUpCustomer->id }}" class="customer-dialog-host" x-data="commerceDialog" x-init="$nextTick(() => open($refs.followUpDialog))">
+            <dialog data-commerce-dialog
+                wire:ignore.self
                 class="customer-form-dialog customer-follow-up-dialog"
                 x-ref="followUpDialog"
                 aria-labelledby="customer-follow-up-title"
@@ -497,6 +456,7 @@
                             <input type="text" wire:model="followUpForm.due_date" dir="ltr" inputmode="numeric" placeholder="۱۴۰۵/۰۹/۰۷" required>
                             @error('followUpForm.due_date')<small class="c360-error">{{ $message }}</small>@enderror
                         </label>
+                        @include('crm::components.responsibility-fields', ['model' => 'followUpForm'])
                         <label class="customer-form-field is-wide">
                             توضیحات
                             <textarea wire:model="followUpForm.note" rows="3" maxlength="3000" placeholder="جزئیات تماس یا کاری که باید انجام شود"></textarea>

@@ -29,7 +29,7 @@ class SalesServiceProvider extends ModuleServiceProvider
                 $start = now('Asia/Tehran')->startOfDay()->utc();
                 $end = now('Asia/Tehran')->addDay()->startOfDay()->utc();
 
-                return ['value' => (int) Sale::where('created_at', '>=', $start)->where('created_at', '<', $end)->sum('total_toman'), 'unit' => 'تومان', 'description' => 'فروش ناخالص امروز تهران، پیش از کسر مرجوعی', 'route' => 'panel.sales', 'label' => 'مشاهدهٔ فاکتورها'];
+                return ['value' => (int) Sale::visible()->where('created_at', '>=', $start)->where('created_at', '<', $end)->sum('total_toman'), 'unit' => 'تومان', 'description' => 'فروش ناخالص امروز تهران، پیش از کسر مرجوعی', 'route' => 'panel.sales', 'label' => 'مشاهدهٔ فاکتورها'];
             }, 10);
         });
     }

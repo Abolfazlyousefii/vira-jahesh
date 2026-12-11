@@ -3,10 +3,10 @@
 namespace Modules\Crm\Livewire;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Modules\Core\Livewire\WorkspacePage;
-use Modules\Core\Models\Employee;
 use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Crm\Actions\CompleteFollowUp;
@@ -17,6 +17,14 @@ use Morilog\Jalali\Jalalian;
 
 class FollowUpsPage extends WorkspacePage
 {
+    use FollowUpActivityForms;
+
+    #[Locked]
+    public string $followUpRequestToken = '';
+
+    #[Locked]
+    public ?int $followUpVersion = null;
+
     protected string $module = 'Crm';
 
     protected string $permission = 'crm.view';
@@ -56,32 +64,13 @@ class FollowUpsPage extends WorkspacePage
 
     private function teamUserIds(): array
     {
-        $user = auth()->user();
-        if ($user?->is_active !== true) {
-            return [];
+        $access = app(SalesResponsibilityAccess::class);
+        $ids = $access->userIds();
+        if ($ids === null) {
+            $ids = $access->employees()->where('is_active', true)->whereNotNull('user_id')->pluck('user_id')->map(fn ($id) => (int) $id)->all();
         }
 
-        if ($user->hasRole('owner')) {
-            return Employee::where('is_active', true)->whereNotNull('user_id')->where('user_id', '!=', $user->id)
-                ->pluck('user_id')->map(fn ($id) => (int) $id)->all();
-        }
-
-        $employee = Employee::where('user_id', $user->id)->where('is_active', true)->first();
-        if ($employee === null) {
-            return [];
-        }
-
-        $employees = Employee::where('is_active', true)->get(['id', 'user_id', 'manager_id']);
-        $frontier = [(int) $employee->id];
-        $descendants = [];
-        while ($frontier !== []) {
-            $frontier = $employees->whereIn('manager_id', $frontier)->pluck('id')->map(fn ($id) => (int) $id)
-                ->diff($descendants)->values()->all();
-            $descendants = array_values(array_unique([...$descendants, ...$frontier]));
-        }
-
-        return $employees->whereIn('id', $descendants)->pluck('user_id')->filter()
-            ->map(fn ($id) => (int) $id)->unique()->values()->all();
+        return array_values(array_diff($ids, [(int) auth()->id()]));
     }
 
     private function availableScopes(): array
@@ -92,8 +81,7 @@ class FollowUpsPage extends WorkspacePage
             $scopes[] = 'team';
         }
 
-        $employee = $user ? Employee::where('user_id', $user->id)->first() : null;
-        $canSeeAll = $user?->is_active && ($user->hasRole('owner') || $employee === null || ($employee->is_active && app(SalesResponsibilityAccess::class)->isSeller($employee) === false));
+        $canSeeAll = $user?->is_active && app(SalesResponsibilityAccess::class)->employeeIds() === null;
         if ($canSeeAll) {
             $scopes[] = 'all';
         }
@@ -107,8 +95,8 @@ class FollowUpsPage extends WorkspacePage
         $query = FollowUp::visible();
 
         return match ($this->scope) {
-            'mine' => $query->where('user_id', auth()->id()),
-            'team' => $query->whereIn('user_id', array_values(array_unique([(int) auth()->id(), ...$this->teamUserIds()]))),
+            'mine' => $query->where('assigned_user_id', auth()->id()),
+            'team' => $query->whereIn('assigned_user_id', array_values(array_unique([(int) auth()->id(), ...$this->teamUserIds()]))),
             'all' => $query,
             default => abort(403),
         };
@@ -119,6 +107,10 @@ class FollowUpsPage extends WorkspacePage
         $this->guard('crm.manage');
         $this->reset('editingId', 'form', 'notice', 'customerSearch');
         $this->form['due_date'] = Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d');
+        $this->form['kind'] = 'task';
+        $this->form['assigned_user_id'] = (string) auth()->id();
+        $this->followUpRequestToken = (string) Str::uuid();
+        $this->followUpVersion = null;
         $this->resetValidation();
         $this->showForm = true;
     }
@@ -128,7 +120,8 @@ class FollowUpsPage extends WorkspacePage
         $this->guard('crm.manage');
         $followup = $this->scopeQuery()->findOrFail($id);
         $this->editingId = $id;
-        $this->form = $followup->only(['customer_id', 'title', 'note']);
+        $this->followUpVersion = $followup->version;
+        $this->form = $followup->only(['customer_id', 'title', 'note', 'kind', 'assigned_user_id']);
         $this->form['due_date'] = Jalalian::fromCarbon($followup->due_at->timezone('Asia/Tehran'))->format('Y/m/d');
         $this->customerSearch = $followup->customer->name;
         $this->resetValidation();
@@ -164,6 +157,7 @@ class FollowUpsPage extends WorkspacePage
 
     public function closeForm(): void
     {
+        $this->resetValidation();
         $this->showForm = false;
     }
 
@@ -173,7 +167,8 @@ class FollowUpsPage extends WorkspacePage
         if ($this->editingId) {
             $this->scopeQuery()->findOrFail($this->editingId);
         }
-        app(SaveFollowUp::class)->handle($this->form, $this->editingId);
+        app(SaveFollowUp::class)->handle([...$this->form, 'request_token' => $this->followUpRequestToken, 'version' => $this->followUpVersion], $this->editingId);
+        $this->resetValidation();
         $this->showForm = false;
         $this->customerSearch = '';
         $this->bucket = 'all';
@@ -275,7 +270,10 @@ class FollowUpsPage extends WorkspacePage
             $customerDirectory = app(CustomerDirectory::class);
             $selectedCustomerId = (int) ($this->form['customer_id'] ?? 0);
             if ($selectedCustomerId > 0) {
-                $selectedCustomer = $customerDirectory->find($selectedCustomerId);
+                $selectedCustomer = $customerDirectory->visible()->find($selectedCustomerId);
+                if (! $selectedCustomer && $this->editingId) {
+                    $selectedCustomer = $this->scopeQuery()->whereKey($this->editingId)->where('customer_id', $selectedCustomerId)->firstOrFail()->customer()->first(['id', 'name', 'mobile']);
+                }
             }
             if ($selectedCustomerId === 0 && $canSearchCustomers) {
                 $customerOptions = $customerDirectory->options($this->customerSearch);
@@ -326,10 +324,10 @@ class FollowUpsPage extends WorkspacePage
         $query->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
             ->where('title', 'like', '%'.$search.'%')
             ->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', '%'.$search.'%')->orWhere('mobile', 'like', '%'.$search.'%'))
-            ->orWhereHas('user', fn ($user) => $user->where('name', 'like', '%'.$search.'%'))
+            ->orWhereHas('assignee', fn ($user) => $user->where('name', 'like', '%'.$search.'%'))
         ));
 
-        $followups = $query->with(['customer', 'user'])->orderBy('due_at')->orderBy('id')->paginate(40);
+        $followups = $query->with(['customer:id,name,mobile', 'user:id,name', 'assignee:id,name'])->orderBy('due_at')->orderBy('id')->paginate(40);
         $groups = $followups->getCollection()->groupBy(fn (FollowUp $item) => Jalalian::fromCarbon($item->due_at->timezone('Asia/Tehran'))->format('Y/m/d'));
         $labels = [];
         foreach ($groups as $date => $items) {

@@ -16,7 +16,7 @@ final class CatalogSkuAllocator
      *
      * 3 digits: immutable category code (assigned on first use)
      * 6 digits: sequence within that category
-     * 2 digits: variant position (01-50), appended by the caller
+     * 2 digits: variant position (01-99), appended by the caller
      */
     public function next(string $category, int $variantCount = 0): string
     {
@@ -24,7 +24,7 @@ final class CatalogSkuAllocator
             throw new LogicException('Catalog code allocation requires a transaction.');
         }
 
-        if ($variantCount < 0 || $variantCount > 50) {
+        if ($variantCount < 0 || $variantCount > 99) {
             throw ValidationException::withMessages(['variants' => 'تعداد تنوع‌ها معتبر نیست.']);
         }
 

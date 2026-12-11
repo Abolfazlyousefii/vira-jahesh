@@ -17,7 +17,19 @@ final class CustomerFollowUps
         WorkspaceAccess::check('Crm', 'crm.view');
         app(CustomerDirectory::class)->find($customerId);
 
-        return FollowUp::where('customer_id', $customerId);
+        return $this->directoryQuery()->where('customer_id', $customerId);
+    }
+
+    public function directoryQuery()
+    {
+        WorkspaceAccess::check('Crm', 'crm.view');
+
+        return FollowUp::visible();
+    }
+
+    public function find(int $customerId, int $id): FollowUp
+    {
+        return $this->query($customerId)->with(['user:id,name', 'assignee:id,name'])->findOrFail($id);
     }
 
     public function summary(int $customerId): array
@@ -55,7 +67,7 @@ final class CustomerFollowUps
     public function recent(int $customerId, int $limit = 5)
     {
         return $this->query($customerId)
-            ->with('user')
+            ->with(['user:id,name', 'assignee:id,name'])
             ->latest('updated_at')
             ->latest('id')
             ->limit(max(1, min($limit, 10)))

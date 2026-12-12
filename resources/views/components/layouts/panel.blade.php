@@ -21,7 +21,6 @@
         ]],
         ['key' => 'inventory', 'title' => 'انبار و لجستیک', 'icon' => 'boxes', 'items' => [
             $link('Catalog', 'catalog.view', 'panel.catalog', 'کالاهای انبار', 'package'),
-            $link('Catalog', 'catalog.manage', 'panel.catalog.create', 'افزودن محصول', 'package-plus'),
             $link('Inventory', 'inventory.view', 'panel.inventory', 'انبارها و حواله‌ها', 'boxes'),
         ]],
         ['key' => 'pos', 'title' => 'فروش حضوری', 'icon' => 'scan-line', 'items' => [

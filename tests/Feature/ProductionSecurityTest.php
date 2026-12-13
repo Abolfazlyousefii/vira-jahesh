@@ -79,10 +79,9 @@ class ProductionSecurityTest extends TestCase
             ->get('http://vira.example.com/login')->assertOk()->assertHeader('Strict-Transport-Security', 'max-age=86400');
     }
 
-    public function test_private_paths_are_blocked_and_original_local_shop_is_not_a_production_bridge(): void
+    public function test_private_paths_and_retired_bridge_are_blocked(): void
     {
         $this->production();
-        config(['vira.original_shop.enabled' => true]);
         foreach (['/.env', '/.git/config', '/database/database.sqlite', '/storage/app/private/test', '/internal/original-shop-session'] as $path) {
             $this->get('https://vira.example.com'.$path)->assertNotFound();
         }
@@ -103,7 +102,6 @@ class ProductionSecurityTest extends TestCase
     public function test_preflight_accepts_safe_config_and_rejects_wildcard_proxy(): void
     {
         $this->production();
-        config(['vira.original_shop.enabled' => false]);
         $old = public_path();
         $directory = storage_path('framework/testing/deploy-'.bin2hex(random_bytes(6)));
         mkdir($directory.'/build', 0700, true);

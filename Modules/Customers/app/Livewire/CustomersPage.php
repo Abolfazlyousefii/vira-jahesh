@@ -10,12 +10,11 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Core\Livewire\WorkspacePage;
 use Modules\Core\Support\WorkspaceAccess;
-use Modules\Crm\Actions\CustomerFollowUps;
 use Modules\Crm\Actions\SaveFollowUp;
 use Modules\Customers\Actions\CustomerDirectory;
+use Modules\Customers\Actions\MyCustomersDirectory;
 use Modules\Customers\Actions\SaveCustomer;
 use Modules\Customers\Support\IranProvinces;
-use Modules\Sales\Actions\CustomerSalesHistory;
 use Morilog\Jalali\Jalalian;
 
 class CustomersPage extends WorkspacePage
@@ -395,19 +394,7 @@ class CustomersPage extends WorkspacePage
 
     private function parseJalaliDate(string $date, string $field): Carbon
     {
-        $date = WorkspaceAccess::digits($date);
-
-        try {
-            $jalali = Jalalian::fromFormat('Y/m/d', $date);
-
-            if ($jalali->format('Y/m/d') !== $date) {
-                throw new \InvalidArgumentException;
-            }
-        } catch (\Throwable) {
-            throw ValidationException::withMessages([$field => 'تاریخ شمسی معتبر وارد کنید.']);
-        }
-
-        return Carbon::createFromFormat('!Y-m-d', $jalali->toCarbon()->format('Y-m-d'), 'Asia/Tehran');
+        return app(MyCustomersDirectory::class)->date($date, $field);
     }
 
     private function purchaseCalendarData(): array
@@ -427,6 +414,34 @@ class CustomersPage extends WorkspacePage
         ];
     }
 
+    private function directoryFilters(): array
+    {
+        return [
+            'search' => $this->search, 'province' => $this->provinceFilter,
+            'purchase' => $this->purchaseFilter, 'followup' => $this->followUpFilter,
+            'from' => $this->purchaseFrom, 'to' => $this->purchaseTo,
+        ];
+    }
+
+    public function directoryOutput(string $format): void
+    {
+        $this->guard();
+        abort_unless(in_array($format, ['print', 'export'], true), 404);
+        $this->redirectRoute('panel.customers.'.$format, $this->directoryFilters());
+    }
+
+    public function filterDirectory(string $type): void
+    {
+        $this->guard();
+        abort_unless(in_array($type, ['all', 'today', 'overdue', 'without_sales'], true), 422);
+        $this->resetFilters();
+        if ($type === 'without_sales') {
+            $this->purchaseFilter = $type;
+        } elseif ($type !== 'all') {
+            $this->followUpFilter = $type;
+        }
+    }
+
     public function render()
     {
         $this->guard();
@@ -436,45 +451,15 @@ class CustomersPage extends WorkspacePage
         $canCrm = $modules->available('Crm') && auth()->user()->can('crm.view');
         $canManageCrm = $canCrm && auth()->user()->can('crm.manage');
 
-        $query = app(CustomerDirectory::class)->search($this->search);
-
-        if ($this->provinceFilter !== '') {
-            $query->where('province', $this->provinceFilter);
-        }
-
-        if ($canSales) {
-            $sales = app(CustomerSalesHistory::class)->directoryQuery()->whereColumn('sales.customer_id', 'customers.id');
-            $query->addSelect(['last_sale_at' => (clone $sales)->select('created_at')->latest('id')->limit(1)]);
-            if ($this->purchaseFilter === 'with_sales') {
-                $query->whereExists((clone $sales)->selectRaw('1')->toBase());
-            } elseif ($this->purchaseFilter === 'without_sales') {
-                $query->whereNotExists((clone $sales)->selectRaw('1')->toBase());
-            }
-            if ($this->purchaseFrom !== '' || $this->purchaseTo !== '') {
-                $from = $this->purchaseFrom !== '' ? $this->parseJalaliDate($this->purchaseFrom, 'purchaseFrom')->utc() : null;
-                $to = $this->purchaseTo !== '' ? $this->parseJalaliDate($this->purchaseTo, 'purchaseTo')->addDay()->utc() : null;
-                $query->whereExists((clone $sales)->selectRaw('1')
-                    ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
-                    ->when($to, fn ($q) => $q->where('created_at', '<', $to))->toBase());
-            }
-        }
+        $directory = app(MyCustomersDirectory::class);
+        $query = $directory->query($this->directoryFilters());
+        $metrics = ['all' => ['مشتریان فعال', 'users-round', 'blue', $directory->query([])->count()]];
         if ($canCrm) {
-            $open = app(CustomerFollowUps::class)->directoryQuery()->whereColumn('follow_ups.customer_id', 'customers.id')->where('status', 'open');
-            $query->addSelect(['next_follow_up_at' => (clone $open)->select('due_at')->orderBy('due_at')->limit(1)]);
-            if ($this->followUpFilter !== 'all') {
-                $todayStart = now('Asia/Tehran')->startOfDay()->utc();
-                $tomorrowStart = $todayStart->copy()->addDay();
-                $overdue = (clone $open)->selectRaw('1')->where('due_at', '<', $todayStart)->toBase();
-                $today = (clone $open)->selectRaw('1')->where('due_at', '>=', $todayStart)->where('due_at', '<', $tomorrowStart)->toBase();
-                $future = (clone $open)->selectRaw('1')->where('due_at', '>=', $tomorrowStart)->toBase();
-                match ($this->followUpFilter) {
-                    'overdue' => $query->whereExists($overdue),
-                    'today' => $query->whereNotExists($overdue)->whereExists($today),
-                    'upcoming' => $query->whereNotExists($overdue)->whereNotExists($today)->whereExists($future),
-                    'none' => $query->whereNotExists((clone $open)->selectRaw('1')->toBase()),
-                    default => null,
-                };
-            }
+            $metrics['today'] = ['پیگیری امروز', 'calendar-days', 'teal', $directory->query(['followup' => 'today'])->count()];
+            $metrics['overdue'] = ['عقب‌افتاده', 'clock', 'rose', $directory->query(['followup' => 'overdue'])->count()];
+        }
+        if ($canSales) {
+            $metrics['without_sales'] = ['بدون سابقه خرید', 'shopping-bag', 'amber', $directory->query(['purchase' => 'without_sales'])->count()];
         }
 
         $totalCustomers = (clone $query)->count('customers.id');
@@ -495,7 +480,8 @@ class CustomersPage extends WorkspacePage
             'canSales' => $canSales,
             'canCrm' => $canCrm,
             'canManageCrm' => $canManageCrm,
+            'metrics' => $metrics,
             'followUpCustomer' => $this->followUpCustomerId ? app(CustomerDirectory::class)->visible()->find($this->followUpCustomerId) : null,
-        ])->layoutData(['title' => 'مشتریان']);
+        ])->layoutData(['title' => 'مشتریان من']);
     }
 }

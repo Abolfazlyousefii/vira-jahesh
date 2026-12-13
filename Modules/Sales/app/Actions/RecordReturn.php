@@ -29,11 +29,12 @@ final class RecordReturn
         }
         try {
             return DB::transaction(function () use ($token, $itemId, $quantity, $reason, $method, $hash) {
-                $line = SaleItem::lockForUpdate()->findOrFail($itemId);
-                $sale = Sale::visible()->findOrFail($line->sale_id);
+                $sale = Sale::visible()->findOrFail(SaleItem::findOrFail($itemId)->sale_id);
                 if ($sale->payment_method === 'terms') {
                     throw ValidationException::withMessages(['returnQuantity' => 'مرجوعی فاکتور شرایطی به گردش اصلاح بدهی نیاز دارد؛ در این مرحله بازپرداخت نقدی برای آن ثبت نمی‌شود.']);
                 }
+                app(FulfillInvoice::class)->stopForReturn($sale->id);
+                $line = SaleItem::lockForUpdate()->findOrFail($itemId);
                 // Conditional increment also protects SQLite, where row locks are unavailable.
                 $updated = SaleItem::whereKey($line->id)->whereRaw('returned_quantity <= quantity - ?', [$quantity])->increment('returned_quantity', $quantity);
                 if ($updated !== 1) {

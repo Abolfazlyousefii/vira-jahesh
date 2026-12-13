@@ -2,11 +2,13 @@
 
 namespace Modules\Sales\Livewire;
 
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Modules\Catalog\Actions\InvoiceProductDirectory;
 use Modules\Catalog\Actions\ProductDirectory;
+use Modules\Core\Actions\PartyAddressDirectory;
 use Modules\Core\Support\IranianMobile;
 use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
@@ -15,7 +17,11 @@ use Modules\Customers\Actions\QuickCreateCustomer;
 use Modules\Customers\Support\IranProvinces;
 use Modules\Inventory\Actions\StockLedger;
 use Modules\Sales\Actions\InvoiceSellerDirectory;
+use Modules\Sales\Actions\ManageProforma;
 use Modules\Sales\Actions\RecordSale;
+use Modules\Sales\Models\Proforma;
+use Modules\Sales\Support\FulfillmentAccess;
+use Modules\Sales\Support\ProformaAccess;
 
 class InvoiceWorkspace extends SalesPage
 {
@@ -52,17 +58,76 @@ class InvoiceWorkspace extends SalesPage
 
     public string $sellerEmployeeId = '';
 
+    #[Locked]
+    public bool $usesProforma = false;
+
+    #[Locked]
+    public ?int $proformaId = null;
+
+    #[Locked]
+    public int $proformaVersion = 0;
+
+    #[Locked]
+    public bool $editingProforma = false;
+
+    private array $draftBeforeRequest = [];
+
+    private bool $explicitDocumentSave = false;
+
     public function mount(): void
     {
         $this->guard('sales.manage');
         parent::mount();
         parent::newSale();
         $this->sellerEmployeeId = (string) (app(SalesResponsibilityAccess::class)->initialAssigneeId() ?? '');
-        if (request()->query->has('customer')) {
+        $this->usesProforma = ProformaAccess::startsNew();
+        if ($this->usesProforma) {
+            $warehouses = app(StockLedger::class)->warehouses()->sortBy('id');
+            $this->warehouseId = (string) ($warehouses->firstWhere('purpose', 'central')?->id
+                ?? $warehouses->firstWhere('purpose', null)?->id ?? '');
+        }
+        if (request()->query->has('proforma')) {
+            $document = Proforma::visible()->findOrFail(request()->integer('proforma'));
+            abort_unless(in_array($document->current_status, Proforma::EDITABLE, true), 404);
+            $this->loadProforma($document);
+        } elseif (request()->query->has('customer')) {
             $customer = request()->query('customer');
             abort_unless(is_scalar($customer) && ctype_digit((string) $customer) && strlen((string) $customer) <= 18 && (int) $customer > 0, 404);
             $this->selectCustomer((int) $customer);
         }
+        $this->hydrate();
+    }
+
+    public function hydrate(): void
+    {
+        $this->draftBeforeRequest = $this->draftState();
+    }
+
+    private function loadProforma(Proforma $document): void
+    {
+        $this->usesProforma = true;
+        $this->editingProforma = true;
+        $this->proformaId = $document->id;
+        $this->proformaVersion = $document->version;
+        $this->requestToken = $document->request_token;
+        $this->warehouseId = (string) $document->warehouse_id;
+        if ($document->customer_id) {
+            $this->selectCustomer($document->customer_id);
+        }
+        $this->sellerEmployeeId = (string) $document->assigned_employee_id;
+        $this->paymentMethod = $document->payment_method;
+        $this->invoiceNote = $document->details['note'] ?? '';
+        $this->termsNote = $document->details['terms_note'] ?? '';
+        $visit = $document->details['visit'] ?? [];
+        $this->visitEnabled = $visit !== [];
+        $this->visitName = $visit['name'] ?? '';
+        $this->visitAddress = $visit['address'] ?? '';
+        $this->visitProvince = $visit['province'] ?? '';
+        $this->visitCity = $visit['city'] ?? '';
+        $this->visitLatitude = $visit['latitude'] ?? '';
+        $this->visitLongitude = $visit['longitude'] ?? '';
+        $this->items = collect($document->lines)->map(fn ($line) => ['product_id' => $line['product_id'], 'quantity' => $line['quantity']])->all();
+        $this->quotedPrices = collect($document->lines)->pluck('unit_price_toman', 'product_id')->all();
     }
 
     public function updatedSellerEmployeeId(): void
@@ -80,6 +145,9 @@ class InvoiceWorkspace extends SalesPage
 
     public string $visitCity = '';
 
+    #[Locked]
+    public bool $visitFromParty = false;
+
     public string $newCustomerName = '';
 
     public string $newCustomerMobile = '';
@@ -95,6 +163,40 @@ class InvoiceWorkspace extends SalesPage
         $this->dispatch('invoice-catalog-open');
     }
 
+    public function scanBarcode(string $code): bool
+    {
+        $this->guard('sales.manage');
+        abort_unless($this->usesProforma, 404);
+        $this->resetValidation('barcode');
+        $code = WorkspaceAccess::digits($code);
+        if ($code === '' || mb_strlen($code) > 160) {
+            $this->addError('barcode', 'بارکد یا کد کالا را وارد کنید.');
+
+            return false;
+        }
+
+        $directory = app(InvoiceProductDirectory::class);
+        if ($product = $directory->exactScan($code)) {
+            $this->addItem($product->id);
+            if ($this->getErrorBag()->has('items')) {
+                $this->addError('barcode', $this->getErrorBag()->first('items'));
+
+                return false;
+            }
+            $this->notice = 'یک واحد از «'.$product->name.'» به اقلام اضافه شد.';
+
+            return true;
+        }
+        if ($family = $directory->familyForCode($code)) {
+            $this->openProduct($family->id);
+
+            return true;
+        }
+        $this->addError('barcode', 'این بارکد یا کد در کالاهای قابل فروش پیدا نشد.');
+
+        return false;
+    }
+
     public function closeCatalog(): void
     {
         $this->guard('sales.manage');
@@ -107,6 +209,9 @@ class InvoiceWorkspace extends SalesPage
     {
         $this->guard('sales.manage');
         $customer = app(CustomerDirectory::class)->find($id);
+        if ($this->customerId !== (string) $customer->id && $this->visitFromParty) {
+            $this->clearPartyVisit();
+        }
         $this->customerId = (string) $customer->id;
         $this->customerSearch = '';
         $this->paymentConfirmed = false;
@@ -119,6 +224,34 @@ class InvoiceWorkspace extends SalesPage
         $this->guard('sales.manage');
         $this->customerId = $this->customerSearch = '';
         $this->paymentConfirmed = false;
+        if ($this->visitFromParty) {
+            $this->clearPartyVisit();
+        }
+    }
+
+    public function selectPartyVisit(string $key): void
+    {
+        $this->guard('sales.manage');
+        abort_unless($this->customerId !== '', 404);
+        if ($key === '') {
+            $this->clearPartyVisit();
+
+            return;
+        }
+        $address = app(PartyAddressDirectory::class)->forInvoice((int) $this->customerId)[$key] ?? null;
+        if ($address === null) {
+            throw ValidationException::withMessages(['visitAddress' => 'این نشانی تغییر کرده است. آن را دوباره انتخاب کنید.']);
+        }
+        $this->visitFromParty = $this->visitEnabled = true;
+        foreach (['name', 'address', 'province', 'city', 'latitude', 'longitude'] as $field) {
+            $this->{'visit'.ucfirst($field)} = $address[$field];
+        }
+        $this->paymentConfirmed = false;
+    }
+
+    private function clearPartyVisit(): void
+    {
+        $this->reset('visitFromParty', 'visitEnabled', 'visitName', 'visitAddress', 'visitProvince', 'visitCity', 'visitLatitude', 'visitLongitude');
     }
 
     public function createCustomer(): void
@@ -193,7 +326,9 @@ class InvoiceWorkspace extends SalesPage
         $this->paymentConfirmed = false;
         $this->resetValidation('variantDraft');
         $this->closeProduct();
-        $this->closeCatalog();
+        if (! $this->usesProforma) {
+            $this->closeCatalog();
+        }
     }
 
     private function contextRules(): array
@@ -267,6 +402,10 @@ class InvoiceWorkspace extends SalesPage
         $variants = app(InvoiceProductDirectory::class)->variants($id);
         if ($variants->count() === 1) {
             $this->addItem($variants->first()->id);
+            if ($this->usesProforma && ! $this->catalogOpen) {
+                $this->reset('search');
+                $this->resetPage('productsPage');
+            }
         } else {
             $this->openProduct($id);
         }
@@ -375,44 +514,122 @@ class InvoiceWorkspace extends SalesPage
 
     public function completeSale(): void
     {
+        $this->finishDocument(submit: true);
+    }
+
+    public function reviewProforma(): void
+    {
         $this->guard('sales.manage');
+        abort_unless($this->usesProforma && FulfillmentAccess::available(), 404);
+        [$items] = $this->validatedContent(submit: true);
+        Validator::make(['items' => $items], ['items' => 'required|array|min:1|max:100',
+            'items.*.quantity' => 'required|integer|between:1,1000000'])->validate();
+        $this->dispatch('invoice-review-open');
+    }
+
+    public function saveProformaDraft(): void
+    {
+        abort_unless($this->usesProforma, 404);
+        $this->finishDocument(submit: false);
+    }
+
+    private function finishDocument(bool $submit): void
+    {
+        $this->guard('sales.manage');
+        $this->explicitDocumentSave = true;
         if ($this->completed) {
             return;
         }
-        $this->validateContext();
-        foreach ($this->items as &$item) {
-            $item['quantity'] = WorkspaceAccess::digits((string) ($item['quantity'] ?? ''));
+        [$items, $details] = $this->validatedContent($submit);
+        if ($this->usesProforma) {
+            $document = $this->persistProforma($items, $details, $submit);
+            $this->completed = true;
+            session()->flash('proforma_notice', $submit ? 'اقلام رزرو و پیش‌فاکتور برای مالی ارسال شد.' : 'پیش‌نویس پیش‌فاکتور ذخیره شد.');
+            $this->redirectRoute('panel.sales.proformas', ['document' => $document->id, ...($submit ? [] : ['drafts' => 1])]);
+
+            return;
         }
-        unset($item);
-        $this->validate(['sellerEmployeeId' => 'nullable|integer|min:1', 'invoiceNote' => 'nullable|string|max:2000', 'paymentTerms' => 'required|in:cash',
-            'paymentMethod' => 'required|in:cash,card,terms',
-            'termsNote' => $this->paymentMethod === 'terms' ? 'required|string|max:2000' : 'nullable|string|max:2000',
-            'customerId' => $this->paymentMethod === 'terms' ? 'required|integer|exists:customers,id' : 'nullable|integer|exists:customers,id',
-            'paymentConfirmed' => $this->paymentMethod === 'terms' ? 'boolean' : 'accepted']);
-        $details = ['note' => trim($this->invoiceNote)];
-        if ($this->paymentMethod === 'terms') {
-            $details['terms_note'] = trim($this->termsNote);
-        }
-        if ($this->visitEnabled) {
-            $details['visit'] = ['name' => trim($this->visitName), 'address' => trim($this->visitAddress), 'province' => $this->visitProvince, 'city' => trim($this->visitCity), 'latitude' => $this->visitLatitude, 'longitude' => $this->visitLongitude];
-        }
-        $sale = app(RecordSale::class)->handle($this->requestToken, (int) $this->warehouseId, $this->customerId === '' ? null : (int) $this->customerId, $this->items, 'direct', $this->paymentMethod, $this->quotedPrices, $details, $this->sellerEmployeeId === '' ? null : (int) $this->sellerEmployeeId);
+        abort_if(ProformaAccess::startsNew(), 409);
+        $sale = app(RecordSale::class)->handle($this->requestToken, (int) $this->warehouseId, $this->customerId === '' ? null : (int) $this->customerId, $items, 'direct', $this->paymentMethod, $this->quotedPrices, $details, $this->sellerEmployeeId === '' ? null : (int) $this->sellerEmployeeId);
         $this->selectedSaleId = $sale->id;
         $this->completed = true;
         $this->redirectRoute('panel.sales.show', ['saleId' => $sale->id]);
     }
 
+    private function validatedContent(bool $submit): array
+    {
+        $this->validateContext();
+        $this->validate(['sellerEmployeeId' => 'nullable|integer|min:1', 'invoiceNote' => 'nullable|string|max:2000', 'paymentTerms' => 'required|in:cash',
+            'paymentMethod' => 'required|in:cash,card,terms',
+            'termsNote' => $submit && $this->paymentMethod === 'terms' ? 'required|string|max:2000' : 'nullable|string|max:2000',
+            'customerId' => $submit && $this->paymentMethod === 'terms' ? 'required|integer|exists:customers,id' : 'nullable|integer|exists:customers,id',
+            'paymentConfirmed' => $this->usesProforma || $this->paymentMethod === 'terms' ? 'boolean' : 'accepted']);
+        $items = array_map(fn (array $item) => [...$item, 'quantity' => WorkspaceAccess::digits((string) ($item['quantity'] ?? ''))], $this->items);
+
+        return [$items, $this->documentDetails()];
+    }
+
+    private function documentDetails(): array
+    {
+        return [
+            'note' => trim($this->invoiceNote),
+            ...($this->paymentMethod === 'terms' ? ['terms_note' => trim($this->termsNote)] : []),
+            ...($this->visitEnabled ? ['visit' => [
+                'name' => trim($this->visitName), 'address' => trim($this->visitAddress), 'province' => $this->visitProvince,
+                'city' => trim($this->visitCity), 'latitude' => $this->visitLatitude, 'longitude' => $this->visitLongitude,
+            ]] : []),
+        ];
+    }
+
+    private function draftState(): array
+    {
+        return [$this->warehouseId, $this->sellerEmployeeId, $this->customerId, $this->paymentMethod, $this->items, $this->quotedPrices, $this->documentDetails()];
+    }
+
+    private function persistProforma(array $items, array $details, bool $submit): Proforma
+    {
+        return app(ManageProforma::class)->save($this->requestToken, $this->proformaId, $this->proformaVersion, (int) $this->warehouseId,
+            $this->customerId === '' ? null : (int) $this->customerId, $items, $this->paymentMethod, $this->quotedPrices, $details,
+            $this->sellerEmployeeId === '' ? null : (int) $this->sellerEmployeeId, $submit);
+    }
+
+    private function autosaveChangedDraft(): void
+    {
+        if (! $this->usesProforma || $this->explicitDocumentSave || $this->completed || ($this->proformaId === null && $this->items === [])
+            || $this->draftState() === $this->draftBeforeRequest) {
+            return;
+        }
+        // Changes are saved once after all of the current Livewire request's mutations have run.
+        $this->resetValidation('autosave');
+        try {
+            [$items, $details] = $this->validatedContent(submit: false);
+            $document = $this->persistProforma($items, $details, submit: false);
+        } catch (ValidationException $error) {
+            $this->addError('autosave', $error->validator->errors()->first());
+
+            return;
+        }
+
+        if ($this->proformaId === null) {
+            $this->dispatch('invoice-draft-created', id: $document->id);
+        }
+        $this->proformaId = $document->id;
+        $this->proformaVersion = $document->version;
+    }
+
     public function render()
     {
         $this->guard('sales.manage');
-        $this->validate(['sort' => 'in:default,low,high', 'category' => 'string|max:160']);
+        Validator::make(['sort' => $this->sort, 'category' => $this->category],
+            ['sort' => 'in:default,low,high', 'category' => 'string|max:160'])->validate();
+        abort_if(count($this->items) > 100, 422);
+        $this->autosaveChangedDraft();
         $directory = app(InvoiceProductDirectory::class);
         $ledger = app(StockLedger::class);
         $cards = $directory->query($this->search, $this->category, $this->sort, $this->onlyAvailable ? $ledger->availableProductIds((int) $this->warehouseId) : null)->paginate(12, ['*'], 'productsPage');
         $variants = $this->detailProductId ? $directory->variants($this->detailProductId) : collect();
         $cartProducts = app(ProductDirectory::class)->search()->whereIn('id', collect($this->items)->pluck('product_id')->take(100))->get()->keyBy('id');
         $ids = $cards->getCollection()->flatMap(fn ($p) => $p->group ? $p->group->variants->pluck('id') : [$p->id])->merge($variants->pluck('id'))->merge($cartProducts->keys())->unique()->all();
-        abort_if(count($this->items) > 100, 422);
         $total = 0;
         $lineTotals = [];
         foreach ($this->items as $index => $item) {
@@ -438,17 +655,21 @@ class InvoiceWorkspace extends SalesPage
         $variantStock = $ledger->quantities((int) $this->warehouseId, $variants->pluck('id')->all());
 
         return view('sales::livewire.invoice-workspace', [
+            'canSubmitProforma' => FulfillmentAccess::available(),
+            'reservationHours' => max(1, min(168, (int) config('vira.proformas.hours'))),
             'sellers' => app(InvoiceSellerDirectory::class)->options(),
             'cards' => $cards, 'variants' => $variants, 'variant' => $variants->firstWhere('id', $this->variantId),
             'stock' => $ledger->quantities((int) $this->warehouseId, $ids), 'cartProducts' => $cartProducts, 'total' => $total, 'lineTotals' => $lineTotals,
             'categories' => $directory->categories(), 'warehouses' => $ledger->warehouses(),
             'customers' => mb_strlen(trim($this->customerSearch)) >= 2 ? app(CustomerDirectory::class)->options($customerTerm) : collect(),
             'provinces' => IranProvinces::all(),
+            'partyAddresses' => $this->customerId !== '' ? app(PartyAddressDirectory::class)->forInvoice((int) $this->customerId) : [],
             'cities' => app(CustomerDirectory::class)->visible()->where('province', $this->visitProvince)->whereNotNull('city')->where('city', '!=', '')->distinct()->orderBy('city')->pluck('city'),
-            'variantRows' => $variants->map(fn ($p) => ['id' => $p->id, 'sku' => $p->sku, 'name' => $p->name, 'size' => $p->size ?? '', 'color' => $p->color ?? '',
+            'variantRows' => $variants->map(fn ($p) => ['id' => $p->id, 'sku' => $p->sku, 'barcode' => $p->barcode, 'gtin' => $p->gtin,
+                'name' => $p->name, 'size' => $p->size ?? '', 'color' => $p->color ?? '', 'unit' => $p->unit ?: 'عدد',
                 'options' => $p->options ?? [], 'price' => $p->price_toman, 'stock' => $variantStock[$p->id] ?? 0])->values()->all(),
             'variantSeed' => collect($this->items)->pluck('quantity', 'product_id')->all(),
             'selectedCustomer' => $this->customerId !== '' ? app(CustomerDirectory::class)->find((int) $this->customerId) : null,
-        ])->layoutData(['title' => 'صدور فاکتور']);
+        ])->layoutData(['title' => $this->usesProforma ? 'پیش‌فاکتور فروش' : 'صدور فاکتور']);
     }
 }

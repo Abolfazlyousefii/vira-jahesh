@@ -207,6 +207,7 @@ class RetailWorkspaceTest extends TestCase
 
     public function test_sales_and_pos_pages_both_complete_sales_through_shared_action(): void
     {
+        config(['vira.proformas.enabled' => false]);
         $this->owner();
         [$product, $warehouse] = $this->stockedProduct(4);
         foreach ([SalesPage::class => 'direct', PosPage::class => 'pos'] as $component => $channel) {
@@ -279,21 +280,6 @@ class RetailWorkspaceTest extends TestCase
         $this->assertSame($owner->id, $activity->causer_id);
         $this->assertSame(125000, $activity->properties['old']['price_toman']);
         $this->assertSame(150000, $activity->properties['attributes']['price_toman']);
-    }
-
-    public function test_public_catalog_only_shows_published_active_products_without_internal_data(): void
-    {
-        $this->owner();
-        $product = $this->product();
-        $this->get('/shop')->assertOk()->assertDontSee('دفتر آبی');
-        $this->get('/shop/'.$product->id)->assertNotFound();
-        $product->update(['is_published' => true]);
-        $this->get('/shop')->assertOk()->assertSee('دفتر آبی')->assertDontSee('00003001');
-        $this->get('/shop/'.$product->id)->assertOk()->assertSee('125,000')->assertDontSee('00003001');
-        $product->update(['is_active' => false]);
-        $this->get('/shop/'.$product->id)->assertNotFound();
-        config(['vira.modules.Catalog.enabled' => false]);
-        $this->get('/shop')->assertNotFound();
     }
 
     public function test_mutations_recheck_permissions_and_module_state_on_every_request(): void

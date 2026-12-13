@@ -1,8 +1,7 @@
-<div class="commerce-surface c360 c360-directory">
-    <x-commerce.heading title="مشتریان" description="پرونده، سوابق خرید و ارتباط با مشتریان مجموعه" icon="users">
-        @if(app(\Modules\Sales\Actions\TransferDocumentDirectory::class)->canBrowse())
-            <a class="c360-button c360-button-outline" href="{{ route('panel.customers.transfers') }}"><i data-lucide="arrow-left-right"></i> انتقالات</a>
-        @endif
+<div class="commerce-surface c360 c360-directory vp-parties vp-mine">
+    <x-commerce.heading title="مشتریان من" description="پرونده، سوابق خرید و ارتباط با مشتریان مجموعه" icon="users">
+        <button type="button" class="c360-button c360-button-outline" wire:click="directoryOutput('print')" wire:loading.attr="disabled"><i data-lucide="printer" aria-hidden="true"></i> چاپ فهرست</button>
+        <button type="button" class="c360-button c360-button-outline" wire:click="directoryOutput('export')" wire:loading.attr="disabled"><i data-lucide="download" aria-hidden="true"></i> CSV</button>
         @can('customers.manage')
             <button id="customer-create-trigger" type="button" class="c360-button c360-button-primary" wire:click="create"><i data-lucide="user-plus"></i>مشتری جدید</button>
         @endcan
@@ -11,7 +10,23 @@
     <x-workspace.feedback :notice="$notice" />
     <x-commerce.loading target="search,provinceFilter,purchaseFrom,purchaseTo,purchaseFilter,followUpFilter,resetFilters,loadMore" />
 
+    <section class="vp-metrics" aria-label="خلاصه مشتریان من">
+        @foreach($metrics as $filter => [$label,$icon,$color,$count])
+            <button type="button" class="vp-card vp-metric {{ $color }}" wire:click="filterDirectory('{{ $filter }}')"
+                aria-pressed="{{ ($filter === 'all' && !$activeFilterCount) || ($filter !== 'all' && in_array($filter,[$purchaseFilter,$followUpFilter],true)) ? 'true' : 'false' }}">
+                <span class="vp-icon {{ $color }}"><i data-lucide="{{ $icon }}" aria-hidden="true"></i></span>
+                <span>{{ $label }}<strong>{{ number_format($count) }}</strong></span>
+            </button>
+        @endforeach
+    </section>
+
     <section class="c360-panel customer-directory-panel" aria-label="فهرست مشتریان">
+        <div class="vp-list-head">
+            <div><h2>فهرست مشتریان</h2><small>{{ number_format($totalCustomers) }} نتیجه</small></div>
+            @if(app(\Modules\Core\Actions\PartyDirectory::class)->canView('customer'))
+                <div class="vp-segment"><a href="{{ route('panel.parties') }}">اشخاص</a><span aria-current="page">مشتریان من</span></div>
+            @endif
+        </div>
         <div
             class="customer-directory-tools"
             x-data="commerceDialog"
@@ -19,7 +34,7 @@
             <div class="customer-list-toolbar">
                 <label class="c360-search customer-directory-search">
                     <i data-lucide="search"></i>
-                    <input type="search" wire:model.live.debounce.350ms="search" placeholder="جست‌وجو با نام یا شماره تماس..." maxlength="120" aria-label="جست‌وجوی مشتریان">
+                    <input type="search" wire:model.live.debounce.300ms="search" placeholder="جست‌وجو با نام یا شماره تماس..." maxlength="120" aria-label="جست‌وجوی مشتریان">
                 </label>
 
                 <button
@@ -193,94 +208,68 @@
 
         @if($customers->count())
             <div class="customer-infinite-scroll" x-data="customerInfiniteScroll($wire)">
-                <div
-                    class="customer-row-list"
-                    wire:loading.class="is-updating"
-                    wire:target="search,provinceFilter,purchaseFrom,purchaseTo,purchaseFilter,followUpFilter"
-                >
-                @foreach($customers as $customer)
-                    @php
-                        $nextFollowUp = $canCrm && $customer->next_follow_up_at
-                            ? \Illuminate\Support\Carbon::parse($customer->next_follow_up_at)->timezone('Asia/Tehran')
-                            : null;
-                    @endphp
-                    <article class="customer-row" wire:key="customer-{{ $customer->id }}">
-                        <a
-                            class="customer-row-main"
-                            href="{{ route('panel.customers.show', $customer->id) }}"
-                            aria-label="باز کردن پرونده {{ $customer->name }}"
-                        >
-                            <img
-                                class="customer-avatar-image"
-                                src="{{ app(\Modules\Customers\Support\CustomerAvatar::class)->dataUri($customer) }}"
-                                alt=""
-                                width="44"
-                                height="44"
-                                loading="lazy"
-                            >
-
-                            <span class="customer-row-identity">
-                                <strong>{{ $customer->name }}</strong>
-                                <small><bdi>{{ $customer->mobile }}</bdi></small>
-                            </span>
-
-                            <span class="customer-row-city">
-                                <small>استان / شهر</small>
-                                <strong>{{ $customer->province ?: 'استان ثبت نشده' }}</strong>
-                                @if($customer->city)
-                                    <span class="customer-row-city-name">{{ $customer->city }}</span>
-                                @endif
-                            </span>
-
-                            <span class="customer-row-history">
-                                @if($canSales)
-                                    <span class="customer-row-fact">
-                                        <small>آخرین خرید</small>
-                                        <strong>
-                                            {{ $customer->last_sale_at
-                                                ? \Morilog\Jalali\Jalalian::fromCarbon(\Illuminate\Support\Carbon::parse($customer->last_sale_at)->timezone('Asia/Tehran'))->format('Y/m/d')
-                                                : 'بدون سابقه خرید' }}
-                                        </strong>
-                                    </span>
-                                @endif
-
-                                @if($canCrm)
-                                    <span class="customer-row-fact">
-                                        <small>وضعیت پیگیری</small>
-                                        @if(!$nextFollowUp)
-                                            <x-commerce.badge tone="muted">بدون پیگیری باز</x-commerce.badge>
-                                        @elseif($nextFollowUp->lt(now('Asia/Tehran')->startOfDay()))
-                                            <x-commerce.badge tone="danger">عقب‌افتاده</x-commerce.badge>
-                                        @elseif($nextFollowUp->isSameDay(now('Asia/Tehran')))
-                                            <x-commerce.badge tone="warning">امروز</x-commerce.badge>
-                                        @else
-                                            <strong class="customer-status-badge is-upcoming">
-                                                {{ \Morilog\Jalali\Jalalian::fromCarbon($nextFollowUp)->format('Y/m/d') }}
-                                            </strong>
-                                        @endif
-                                    </span>
-                                @endif
-                            </span>
-                        </a>
-
-                        <div class="customer-row-actions" role="group" aria-label="عملیات {{ $customer->name }}">
-                            <a class="customer-row-action is-call" href="tel:{{ $customer->mobile }}" aria-label="تماس با {{ $customer->name }}" title="تماس">
-                                <i data-lucide="phone"></i>
-                            </a>
-                            @if($canManageCrm)
-                                <button class="customer-row-action is-follow-up" type="button" wire:click="createFollowUp({{ $customer->id }})" aria-label="ثبت پیگیری برای {{ $customer->name }}" title="پیگیری جدید">
-                                    <i data-lucide="calendar-plus"></i>
-                                </button>
+                <table class="vp-table vp-mine-table customer-row-list" wire:loading.class="is-updating"
+                    wire:target="search,provinceFilter,purchaseFrom,purchaseTo,purchaseFilter,followUpFilter">
+                    <thead><tr>
+                        <th scope="col">مشتری</th>
+                        @if($canSales)<th scope="col">آخرین خرید</th><th scope="col">فاکتورها</th>@endif
+                        @if($canCrm)<th scope="col">پیگیری بعدی</th>@endif
+                        <th scope="col">مسئول فروش</th><th scope="col">عملیات</th>
+                    </tr></thead>
+                    <tbody>
+                    @foreach($customers as $customer)
+                        @php
+                            $localDate = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value,'UTC')->timezone('Asia/Tehran') : null;
+                            $jalali = fn ($date) => $date ? \Morilog\Jalali\Jalalian::fromCarbon($date)->format('Y/m/d') : '—';
+                            $followUp = $canCrm ? $localDate($customer->next_follow_up_at) : null;
+                            $today = now('Asia/Tehran')->startOfDay();
+                            $tone = !$followUp ? 'slate' : ($followUp->lt($today) ? 'rose' : ($followUp->isSameDay($today) ? 'teal' : 'blue'));
+                        @endphp
+                        <tr wire:key="customer-{{ $customer->id }}">
+                            <td class="vp-party-main">
+                                <div class="vp-title">
+                                    <img class="vp-avatar customer-avatar-image" src="{{ app(\Modules\Customers\Support\CustomerAvatar::class)->dataUri($customer) }}" alt="" width="40" height="40" loading="lazy">
+                                    <div><a class="vp-person-link" href="{{ route('panel.customers.show',$customer->id) }}">{{ $customer->name }}</a>
+                                        <small><bdi>{{ $customer->mobile }}</bdi> @if($customer->party_id) · <bdi>{{ 'P-'.str_pad((string)$customer->party_id,6,'0',STR_PAD_LEFT) }}</bdi>@endif</small>
+                                        @if($customer->province || $customer->city)<small>{{ implode(' / ', array_filter([$customer->province,$customer->city])) }}</small>@endif
+                                    </div>
+                                </div>
+                            </td>
+                            @if($canSales)
+                                <td class="vp-mine-last"><strong>{{ $customer->last_sale_at ? $jalali($localDate($customer->last_sale_at)) : 'بدون سابقه' }}</strong></td>
+                                <td class="vp-mine-count">{{ $customer->visible_sale_count }} فاکتور</td>
                             @endif
-                            @can('customers.manage')
-                                <button class="customer-row-action" type="button" wire:click="edit({{ $customer->id }})" aria-label="ویرایش {{ $customer->name }}" title="ویرایش">
-                                    <i data-lucide="pencil"></i>
-                                </button>
-                            @endcan
-                        </div>
-                    </article>
-                @endforeach
-                </div>
+                            @if($canCrm)
+                                <td class="vp-mine-followup">
+                                    <span class="vp-badge {{ $tone }}">{{ ['slate'=>'بدون پیگیری باز','rose'=>'عقب‌افتاده','teal'=>'پیگیری امروز','blue'=>$jalali($followUp)][$tone] }}</span>
+                                    @if($followUp)<small>{{ $customer->next_follow_up_title }} · {{ $jalali($followUp) }}</small>@endif
+                                </td>
+                            @endif
+                            <td class="vp-mine-seller">{{ $customer->assignedEmployee?->name ?: 'تعیین نشده' }}</td>
+                            <td class="vp-party-action">
+                                <div class="vp-actions">
+                                    @if($canManageCrm)
+                                        <button class="vp-btn vp-icon-btn" type="button" wire:click="createFollowUp({{ $customer->id }})" aria-label="ثبت پیگیری برای {{ $customer->name }}" title="ثبت پیگیری"><i data-lucide="calendar-plus" aria-hidden="true"></i></button>
+                                    @endif
+                                    <details class="vp-menu" x-data @click.outside="$el.open=false" @keydown.escape.stop="$el.open=false; $el.querySelector('summary').focus()">
+                                        <summary class="vp-btn" aria-label="عملیات {{ $customer->name }}"><i data-lucide="ellipsis" aria-hidden="true"></i><span>عملیات</span></summary>
+                                        <div>
+                                            <a href="{{ route('panel.customers.show',$customer->id) }}"><i data-lucide="contact-round" aria-hidden="true"></i> پرونده مشتری</a>
+                                            @if($customer->mobile)<a href="tel:{{ $customer->mobile }}"><i data-lucide="phone" aria-hidden="true"></i> تماس</a>@endif
+                                            @if($canSales && auth()->user()->can('sales.manage'))
+                                                <a href="{{ route('panel.sales.create',['customer'=>$customer->id]) }}"><i data-lucide="receipt-text" aria-hidden="true"></i> صدور فاکتور</a>
+                                            @endif
+                                            @can('customers.manage')
+                                                <button type="button" wire:click="edit({{ $customer->id }})" @click="$el.closest('details').open=false"><i data-lucide="pencil" aria-hidden="true"></i> ویرایش مشتری</button>
+                                            @endcan
+                                        </div>
+                                    </details>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
 
                 <div class="customer-infinite-footer">
                     @if($hasMore)
@@ -330,7 +319,7 @@
                     @elseif($activeFilterCount > 0)
                         ترکیب فیلترها نتیجه‌ای نداشت؛ فیلترها را تغییر دهید یا پاک کنید.
                     @else
-                        برای شروع، اولین مشتری مجموعه را ثبت کنید.
+                        مشتری فعالی در محدوده دسترسی شما ثبت نشده است.
                     @endif
                 </p>
                 @if($search !== '' || $activeFilterCount > 0)

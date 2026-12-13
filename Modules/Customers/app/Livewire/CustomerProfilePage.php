@@ -90,6 +90,10 @@ class CustomerProfilePage extends WorkspacePage
         $this->followUpForm['kind'] = 'task';
         $this->followUpForm['assigned_user_id'] = (string) auth()->id();
         $this->followUpForm['due_date'] = Jalalian::fromCarbon(now('Asia/Tehran'))->format('Y/m/d');
+        if (request()->boolean('followup')) {
+            WorkspaceAccess::check('Crm', 'crm.view');
+            $this->openFollowUpModal();
+        }
     }
 
     public function setTab(string $tab): void

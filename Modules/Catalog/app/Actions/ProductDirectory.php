@@ -15,18 +15,15 @@ final class ProductDirectory
         return Product::query()->where('products.is_active', true);
     }
 
-    public function search(string $search = '', bool $public = false): Builder
+    public function search(string $search = ''): Builder
     {
         $search = mb_substr(WorkspaceAccess::digits($search), 0, 160);
 
         return Product::query()->with(['media', 'group.media'])->sellable()->whereNotNull('price_toman')
-            ->when($public, fn ($q) => $q->where('is_published', true)->select(['id', 'group_id', 'color', 'size', 'name', 'category', 'price_toman', 'description']))
-            ->when($search !== '', fn ($q) => $q->where(function ($q) use ($search, $public): void {
-                $q->where('name', 'like', '%'.$search.'%')->orWhere('category', 'like', '%'.$search.'%');
-                if (! $public) {
-                    $q->orWhere('sku', 'like', '%'.$search.'%')->orWhere('barcode', $search)
-                        ->orWhereHas('legacyCodeAlias', fn ($aliases) => $aliases->where('old_sku', 'like', '%'.$search.'%'));
-                }
+            ->when($search !== '', fn ($q) => $q->where(function ($q) use ($search): void {
+                $q->where('name', 'like', '%'.$search.'%')->orWhere('category', 'like', '%'.$search.'%')
+                    ->orWhere('sku', 'like', '%'.$search.'%')->orWhere('barcode', $search)
+                    ->orWhereHas('legacyCodeAlias', fn ($aliases) => $aliases->where('old_sku', 'like', '%'.$search.'%'));
             }))->orderBy('name');
     }
 
@@ -42,11 +39,6 @@ final class ProductDirectory
         }
 
         return $product;
-    }
-
-    public function publicSiblings(Product $product)
-    {
-        return $product->group_id ? $this->search('', true)->where('group_id', $product->group_id)->get() : collect();
     }
 
     public function exists(int $id): bool

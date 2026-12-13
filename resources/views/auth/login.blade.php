@@ -3,12 +3,12 @@
         $smsLoginEnabled = \Modules\Core\Models\SmsSetting::query()->whereKey(1)->where('is_enabled', true)->exists();
         $otpMode = session()->has('auth.otp.challenge_id') || $errors->has('phone') || $errors->has('code') || old('phone');
     @endphp
-    <main class="workspace-select vira-login">
+    <main class="vira-login">
         <section class="workspace-select-card admin-login-card" aria-labelledby="login-heading">
-            <a class="vira-login-brand" href="{{ url('/') }}" aria-label="ویرا، بازگشت به فروشگاه">
+            <div class="vira-login-brand">
                 <img src="{{ asset('images/vira-symbol.svg') }}" width="42" height="42" alt="">
                 <span lang="en" dir="ltr">VIRA</span>
-            </a>
+            </div>
             <div class="workspace-select-intro">
                 <h1 id="login-heading">ورود به ویرا</h1>
                 <p>برای دسترسی به محیط مدیریت وارد شوید.</p>
@@ -77,7 +77,6 @@
                 @endif
             </div>
 
-            <a class="s-link vira-login-back" href="{{ url('/') }}">بازگشت به فروشگاه <span aria-hidden="true">↗</span></a>
         </section>
     </main>
 </x-layouts.base>

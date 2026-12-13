@@ -10,9 +10,9 @@ class FoundationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_storefront_is_public_and_panel_requires_login(): void
+    public function test_panel_and_root_require_login(): void
     {
-        $this->get('/')->assertOk()->assertSee('ویرا');
+        $this->get('/')->assertRedirect('/login');
         $this->get('/panel')->assertRedirect('/login');
     }
 
@@ -30,28 +30,7 @@ class FoundationTest extends TestCase
         $this->get('/panel/modules')->assertOk()->assertSee('کالاهای انبار');
     }
 
-    public function test_owner_enters_the_unified_dashboard(): void
-    {
-        $this->seed();
-        $owner = User::factory()->create();
-        $owner->assignRole('owner');
-
-        $this->actingAs($owner)->get('/workspace')->assertOk()->assertSee('مدیریت سایت')->assertSee('نرم‌افزار داخلی');
-    }
-
-    public function test_website_only_staff_is_redirected_to_site_admin_and_cannot_open_erp(): void
-    {
-        $this->seed();
-        $manager = User::factory()->create();
-        $manager->assignRole('website_operator');
-        $manager->givePermissionTo(['website.manage', 'storefront.manage']);
-
-        $this->actingAs($manager)->get('/workspace')->assertRedirect('/site-admin');
-        $this->get('/site-admin')->assertRedirect('/site-admin/settings');
-        $this->get('/panel')->assertForbidden();
-    }
-
-    public function test_erp_only_staff_is_redirected_to_internal_panel_and_cannot_open_site_admin(): void
+    public function test_erp_staff_is_redirected_to_internal_panel(): void
     {
         $this->seed();
         $operator = User::factory()->create();
@@ -59,24 +38,16 @@ class FoundationTest extends TestCase
 
         $this->actingAs($operator)->get('/workspace')->assertRedirect('/panel');
         $this->get('/panel')->assertOk();
-        $this->get('/site-admin')->assertForbidden();
     }
 
-    public function test_user_without_workspace_permissions_cannot_open_workspace_selector(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->get('/workspace')->assertForbidden();
-    }
-
-    public function test_disabled_crm_is_blocked_without_breaking_storefront(): void
+    public function test_disabled_crm_is_blocked_without_breaking_erp(): void
     {
         $this->seed();
         $manager = User::factory()->create();
         $manager->assignRole('owner');
         config(['vira.modules.Crm.enabled' => false]);
         $this->actingAs($manager)->get('/panel/crm')->assertNotFound();
-        $this->get('/')->assertOk();
+        $this->get('/')->assertRedirect('/panel');
         $this->get('/panel')->assertOk();
     }
 
@@ -111,7 +82,7 @@ class FoundationTest extends TestCase
         $this->post('/login', ['email' => $user->email, 'password' => 'Secure-test-password-123'])
             ->assertRedirect('/admin');
         $this->assertAuthenticatedAs($user);
-        $this->get('/workspace')->assertOk()->assertSee('مدیریت سایت')->assertSee('نرم‌افزار داخلی');
+        $this->get('/workspace')->assertRedirect('/panel');
         $this->post('/logout')->assertRedirect('/');
         $this->assertGuest();
         $this->get('/register')->assertNotFound();
@@ -126,17 +97,5 @@ class FoundationTest extends TestCase
         $this->post('/login', ['email' => 'unknown@example.test', 'password' => 'invalid'])
             ->assertStatus(429);
         $this->assertGuest();
-    }
-
-    public function test_disabling_website_admin_hides_that_destination_without_blocking_erp(): void
-    {
-        $this->seed();
-        $owner = User::factory()->create();
-        $owner->assignRole('owner');
-        config(['vira.modules.WebsiteAdmin.enabled' => false]);
-
-        $this->actingAs($owner)->get('/workspace')->assertRedirect('/panel');
-        $this->get('/site-admin')->assertNotFound();
-        $this->get('/panel')->assertOk();
     }
 }

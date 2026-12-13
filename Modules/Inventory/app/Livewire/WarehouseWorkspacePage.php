@@ -8,9 +8,10 @@ use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Modules\Core\Livewire\WorkspacePage;
 use Modules\Core\Support\WorkspaceAccess;
-use Modules\Inventory\Actions\CreateWarehouse;
+use Modules\Inventory\Actions\SupplierDirectory;
 use Modules\Inventory\Actions\WarehouseDocumentDirectory;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Inventory\Models\WarehouseTransferShortcut;
 use Morilog\Jalali\Jalalian;
 
 class WarehouseWorkspacePage extends WorkspacePage
@@ -20,9 +21,13 @@ class WarehouseWorkspacePage extends WorkspacePage
     protected string $permission = 'inventory.view';
 
     #[Locked]
-    public bool $archive = false;
+    public bool $purchases = false;
 
-    public string $mode = 'warehouses';
+    #[Locked]
+    public string $documentKind = '';
+
+    #[Url]
+    public string $search = '';
 
     #[Url]
     public string $kind = '';
@@ -31,7 +36,13 @@ class WarehouseWorkspacePage extends WorkspacePage
     public string $warehouse = '';
 
     #[Url]
+    public string $supplier = '';
+
+    #[Url]
     public string $status = '';
+
+    #[Url]
+    public string $actor = '';
 
     #[Url]
     public string $from = '';
@@ -39,24 +50,29 @@ class WarehouseWorkspacePage extends WorkspacePage
     #[Url]
     public string $to = '';
 
+    #[Url]
+    public string $sort = 'new';
+
     public string $dateFrom = '';
 
     public string $dateTo = '';
 
-    public string $sort = 'new';
-
     #[Locked]
     public int $limit = 20;
 
-    public array $newWarehouse = ['name' => '', 'location' => '', 'custodian' => ''];
+    #[Locked]
+    public array $detail = [];
 
-    public function mount(bool $archive = false): void
+    public function mount(bool $purchases = false, string $documentKind = ''): void
     {
         parent::mount();
-        $this->archive = $archive;
+        abort_unless($documentKind === '' || isset(WarehouseDocumentDirectory::ARCHIVE_TYPES[$documentKind]), 404);
+        $this->purchases = $purchases || $documentKind === 'purchase';
+        $this->documentKind = $this->purchases ? 'purchase' : $documentKind;
+        $this->limit = min(500, max(20, request()->integer('loaded', 20)));
         app(WarehouseDocumentDirectory::class)->query($this->filters());
         foreach (['from' => 'dateFrom', 'to' => 'dateTo'] as $key => $field) {
-            if ($this->$key && preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->$key)) {
+            if ($this->$key !== '') {
                 $this->$field = Jalalian::fromCarbon(Carbon::parse($this->$key, 'Asia/Tehran'))->format('Y/m/d');
             }
         }
@@ -64,12 +80,17 @@ class WarehouseWorkspacePage extends WorkspacePage
 
     public function filters(): array
     {
-        return ['search' => mb_substr($this->search, 0, 160), 'kind' => $this->kind, 'warehouse' => $this->warehouse, 'status' => $this->status, 'from' => $this->from, 'to' => $this->to];
+        return array_filter([
+            'search' => mb_substr($this->search, 0, 160), 'kind' => $this->documentKind ?: $this->kind,
+            'warehouse' => $this->warehouse, 'supplier' => $this->supplier, 'status' => $this->status,
+            'actor' => $this->actor, 'from' => $this->from, 'to' => $this->to, 'sort' => $this->sort,
+        ], fn ($value) => $value !== '');
     }
 
     public function applyFilters(): void
     {
         $this->guard();
+        $dates = [];
         foreach (['dateFrom' => 'from', 'dateTo' => 'to'] as $field => $target) {
             try {
                 $value = WorkspaceAccess::digits($this->$field);
@@ -77,37 +98,48 @@ class WarehouseWorkspacePage extends WorkspacePage
                 if ($date && $date->format('Y/m/d') !== $value) {
                     throw new \RuntimeException;
                 }
-                $this->$target = $date?->toCarbon()->format('Y-m-d') ?? '';
+                $dates[$target] = $date?->toCarbon()->format('Y-m-d') ?? '';
             } catch (\Throwable) {
                 throw ValidationException::withMessages([$field => 'تاریخ شمسی معتبر را با الگوی ۱۴۰۵/۰۹/۲۱ وارد کنید.']);
             }
         }
-        app(WarehouseDocumentDirectory::class)->query($this->filters());
+        app(WarehouseDocumentDirectory::class)->query([...$this->filters(), ...$dates]);
+        $this->from = $dates['from'];
+        $this->to = $dates['to'];
         $this->limit = 20;
+        $this->resetValidation();
         $this->dispatch('warehouse-close');
     }
 
     public function clearFilters(): void
     {
         $this->guard();
-        $this->reset('kind', 'warehouse', 'status', 'from', 'to', 'dateFrom', 'dateTo', 'search', 'limit');
+        $this->reset('kind', 'warehouse', 'supplier', 'status', 'actor', 'from', 'to', 'dateFrom', 'dateTo', 'search', 'sort', 'limit');
         $this->resetValidation();
         $this->dispatch('warehouse-close');
     }
 
-    public function saveWarehouse(): void
+    public function clearAdvancedFilters(): void
     {
-        $this->guard('inventory.manage');
-        app(CreateWarehouse::class)->handle($this->newWarehouse);
-        $this->newWarehouse = ['name' => '', 'location' => '', 'custodian' => ''];
-        $this->notice = 'انبار جدید ساخته شد؛ موجودی اولیه آن صفر است.';
+        $this->guard();
+        $this->reset('supplier', 'actor', 'from', 'to', 'dateFrom', 'dateTo', 'limit');
+        $this->resetValidation();
         $this->dispatch('warehouse-close');
     }
 
-    public function more(): void
+    public function more(string $filterKey): void
     {
         $this->guard();
-        $this->limit += 20;
+        if (hash_equals($this->filterKey(), $filterKey)) {
+            $this->limit += 20;
+        }
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['kind', 'warehouse', 'supplier', 'status', 'actor', 'search', 'sort'], true)) {
+            $this->limit = 20;
+        }
     }
 
     public function updatedSearch(): void
@@ -115,25 +147,47 @@ class WarehouseWorkspacePage extends WorkspacePage
         $this->limit = 20;
     }
 
+    public function preview(string $source, int $id): void
+    {
+        $this->guard();
+        $detail = app(WarehouseDocumentDirectory::class)->find($source, $id);
+        abort_if($this->documentKind !== '' && $detail['kind'] !== $this->documentKind, 404);
+        $this->detail = [
+            ...array_intersect_key($detail, array_flip(['source', 'id', 'number', 'type_label', 'kind', 'status', 'warehouse_name', 'target_warehouse_name', 'supplier_name', 'actor', 'posted_actor', 'posted_at', 'created_at', 'reason', 'reference', 'lines', 'purchase_amounts', 'can_edit'])),
+        ];
+        $this->dispatch('warehouse-preview');
+    }
+
     public function render()
     {
         $this->guard();
         $directory = app(WarehouseDocumentDirectory::class);
-        $all = $directory->query([]);
-        $warehouses = Warehouse::orderBy('name')->get();
-        $counts = (clone $all)->selectRaw('warehouse_id as wid, COUNT(*) as n')->groupBy('warehouse_id')->pluck('n', 'wid')->all();
-        foreach ((clone $all)->whereNotNull('target_warehouse_id')->selectRaw('target_warehouse_id as wid, COUNT(*) as n')->groupBy('target_warehouse_id')->pluck('n', 'wid') as $id => $n) {
-            $counts[$id] = ($counts[$id] ?? 0) + $n;
-        }
-        $query = $directory->query($this->filters())->orderBy('created_at', $this->sort === 'old' ? 'asc' : 'desc')->orderBy('source')->orderBy('id', $this->sort === 'old' ? 'asc' : 'desc');
+        $filters = $this->filters();
+        $direction = $this->sort === 'old' ? 'asc' : 'desc';
+        $query = $directory->query($filters)->orderBy('created_at', $direction)->orderBy('source')->orderBy('id', $direction);
+        $scope = $this->documentKind === '' ? [] : ['kind' => $this->documentKind];
+        $facets = $directory->query(array_diff_key($filters, ['status' => true]))->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
+        $heading = match (true) {
+            $this->purchases => 'رسیدهای خرید',
+            $this->documentKind !== '' => 'آرشیو '.WarehouseDocumentDirectory::ARCHIVE_TYPES[$this->documentKind],
+            default => 'حواله‌های انبار',
+        };
 
         return view('inventory::livewire.warehouse-workspace', [
-            'warehouses' => $warehouses, 'warehouseCounts' => $counts,
-            'visibleWarehouses' => $warehouses->filter(fn ($w) => str_contains(mb_strtolower($w->name.' '.$w->location), mb_strtolower($this->search))),
+            'heading' => $heading,
+            'warehouses' => Warehouse::orderBy('name')->get(),
+            'suppliers' => $this->documentKind === '' || $this->purchases ? app(SupplierDirectory::class)->visible()->orderBy('name')->get(['id', 'name']) : collect(),
+            'actors' => $directory->query($scope)->whereNotNull('actor')->select('user_id', 'actor')->distinct()->orderBy('actor')->get(),
             'types' => WarehouseDocumentDirectory::TYPES,
-            'typeCounts' => (clone $all)->selectRaw('kind, COUNT(*) as n')->groupBy('kind')->pluck('n', 'kind'),
-            'total' => (clone $all)->count(), 'draftCount' => (clone $all)->where('status', 'draft')->count(),
-            'documents' => $this->archive ? (clone $query)->limit($this->limit)->get() : collect(), 'count' => $this->archive ? (clone $query)->count() : 0,
-        ])->layoutData(['title' => $this->archive ? 'آرشیو حواله‌ها' : 'انبارها و حواله‌ها']);
+            'shortcuts' => $this->documentKind === '' && auth()->user()->can('inventory.manage') ? WarehouseTransferShortcut::with(['warehouse', 'target'])->orderBy('name')->get() : collect(),
+            'documents' => (clone $query)->limit($this->limit)->get(),
+            'count' => (clone $query)->reorder()->count(),
+            'facets' => $facets, 'filterKey' => $this->filterKey(),
+        ])->layoutData(['title' => $heading]);
+    }
+
+    private function filterKey(): string
+    {
+        return hash('sha256', json_encode($this->filters(), JSON_THROW_ON_ERROR));
     }
 }

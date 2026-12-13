@@ -1,0 +1,11 @@
+{
+    "name": "jahesh/accounting",
+    "description": "حسابداری و دفترکل",
+    "type": "library",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Accounting\\": "app/"
+        }
+    }
+}

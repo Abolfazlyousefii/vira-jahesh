@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>گردش سفارش فروش | دموی ویرا</title>
+    <link rel="icon" href="./vira.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./style.css">
+    <script defer src="./lucide.js"></script>
+    <script type="module" src="./app.js"></script>
+</head>
+<body>
+    <a class="skip-link" href="#workspace">رفتن به کارتابل</a>
+    <div class="shell">
+        <aside class="sidebar" aria-label="کارتابل‌های سفارش فروش">
+            <div class="brand"><img src="./vira.svg" alt="" width="36" height="36"><div><strong lang="en" dir="ltr">VIRA</strong><small>مدیریت یکپارچهٔ کسب‌وکار</small></div></div>
+            <nav id="navigation" aria-label="مراحل گردش سفارش"></nav>
+        </aside>
+        <div class="shell-body">
+            <header class="topbar">
+                <div class="location"><i data-lucide="layout-panel-top" aria-hidden="true"></i><span>فروش</span><i data-lucide="chevron-left" aria-hidden="true"></i><strong>گردش سفارش</strong></div>
+                <div class="top-actions"><span class="demo-tag"><span></span>دمو <span class="demo-extra">با دادهٔ آزمایشی</span></span><button type="button" class="icon-button" data-action="reset" aria-label="بازنشانی دمو" title="بازنشانی دمو"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button></div>
+            </header>
+            <main id="workspace" tabindex="-1">
+                <section id="overview" class="overview" aria-labelledby="page-title"></section>
+                <div class="workbench">
+                    <section class="panel queue" aria-labelledby="queue-title">
+                        <div class="panel-head"><div><h2 id="queue-title">فاکتورهای در انتظار مالی</h2><p id="queue-count" aria-live="polite"></p></div><i data-lucide="list-filter" aria-hidden="true"></i></div>
+                        <div class="queue-tools">
+                            <label class="search"><i data-lucide="search" aria-hidden="true"></i><input id="search" type="search" maxlength="90" autocomplete="off" placeholder="نام مشتری یا شماره فاکتور…" aria-label="جست‌وجوی فاکتور"></label>
+                            <label class="filter" id="method-filter"><span class="visually-hidden">شرایط پرداخت</span><select id="payment-type"><option value="">همه روش‌ها</option><option value="mixed">نقد و چک</option><option value="cash">نقد</option><option value="cheque">چک</option></select></label>
+                        </div>
+                        <div id="queue-list"></div>
+                    </section>
+                    <section class="panel detail" id="detail" aria-labelledby="detail-title"></section>
+                </div>
+            </main>
+        </div>
+    </div>
+    <dialog id="modal" aria-labelledby="modal-title"><form id="modal-form" novalidate></form></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

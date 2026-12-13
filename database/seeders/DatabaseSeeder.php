@@ -3,6 +3,9 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\Accounting\Support\AccountingAccess;
+use Modules\Core\Support\StaffAccess;
+use Modules\Inventory\Support\StocktakeAccess;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -14,14 +17,11 @@ class DatabaseSeeder extends Seeder
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $permissions = [
             'panel.access',
-            'website.access',
-            'website.manage',
             'modules.manage',
-            'storefront.manage',
             'settings.manage',
             'users.manage',
         ];
-        foreach (['customers', 'catalog', 'inventory', 'sales', 'crm', 'pos'] as $module) {
+        foreach (['customers', 'catalog', 'inventory', 'sales', 'crm', 'pos', ...array_keys(StaffAccess::FULFILLMENT_PERMISSIONS), ...array_keys(StocktakeAccess::SECTIONS), ...array_keys(AccountingAccess::SECTIONS)] as $module) {
             $permissions[] = $module.'.view';
             $permissions[] = $module.'.manage';
         }
@@ -30,7 +30,6 @@ class DatabaseSeeder extends Seeder
         }
         Role::findOrCreate('owner', 'web')->syncPermissions($permissions);
         Role::findOrCreate('operator', 'web')->syncPermissions(['panel.access']);
-        Role::findOrCreate('website_operator', 'web')->syncPermissions(['website.access']);
         Role::findOrCreate('staff', 'web')->syncPermissions([]);
     }
 }

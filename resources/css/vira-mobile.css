@@ -1,6 +1,5 @@
-/* ERP mobile adaptation, loaded after screen styles. Public and website shells stay independent. */
-#jstudio .v4-app :is(.panel-mobile-brand,.panel-mobile-search-toggle,.panel-mobile-search-close,.mobile-workspace-switch) { display:none; }
-#jstudio .v4-app .v-account-popover a.mobile-workspace-switch { display:none; }
+/* ERP mobile adaptation, loaded after screen styles. */
+#jstudio .v4-app :is(.panel-mobile-brand,.panel-mobile-search-toggle,.panel-mobile-search-close) { display:none; }
 #jstudio .v4-app .v4-search-results { display:block; }
 @media (max-width:920px) {
     html:has(#jstudio .v4-app.sidebar-open), html:has(#jstudio .v4-app dialog[open]) { overflow:hidden; }
@@ -21,8 +20,7 @@
     #jstudio .v4-app :is(.mobile-menu,.panel-mobile-search-toggle,.panel-mobile-search-close) svg { width:20px; height:20px; }
     #jstudio .v4-app .top-actions { gap:8px; flex:none; margin:0; }
     #jstudio .v4-app .top-actions :is(.create-button,.user-chip) { min-width:44px; width:44px; height:44px; padding:0; border-radius:9px; display:grid; place-items:center; }
-    #jstudio .v4-app .create-button span, #jstudio .v4-app .desktop-workspace-switch { display:none; }
-    #jstudio .v4-app .v-account-popover a.mobile-workspace-switch { display:flex; }
+    #jstudio .v4-app .create-button span { display:none; }
     #jstudio .v4-app .global-search { display:none; }
     #jstudio .v4-app.mobile-search-open .global-search {
         display:flex; position:absolute; inset:100% 0 auto; max-width:none; width:100%; gap:8px;

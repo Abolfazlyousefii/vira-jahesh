@@ -1,11 +1,13 @@
 @import 'tailwindcss';
 @import '@fontsource/vazir/400.css';
 @import '@fontsource/vazir/700.css';
-@import './vira-public-landing.css';
-@import './website-admin.css';
 @import './vira-loading.css';
 @import './vira-security.css';
 @import './commerce-followups.css';
+@import './vira-fulfillment.css';
+@import './vira-accounting.css';
+@import './vira-party-ledger.css';
+@import './vira-stocktake.css';
 @source '../../Modules/**/*.blade.php';
 @source '../views/**/*.blade.php';
 

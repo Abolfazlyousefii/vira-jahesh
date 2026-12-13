@@ -27,7 +27,8 @@ class ViraDashboardExperienceTest extends TestCase
             ->assertSee('انبار و لجستیک')
             ->assertSee('عملیات و پرسنل')
             ->assertSee('فروش حضوری')
-            ->assertSee('انبارها و حواله‌ها')
+            ->assertSee('حواله‌های انبار')
+            ->assertSee('تنظیمات انبار و لجستیک')
             ->assertDontSee('مشاهده همه ماژول‌ها')
             ->assertSee('جست‌وجوی بخش‌ها')
             ->assertDontSee('تم بنفش')
@@ -60,6 +61,7 @@ class ViraDashboardExperienceTest extends TestCase
             ->assertOk()
             ->assertDontSee('href="'.route('panel.inventory').'"', false)
             ->assertDontSee('href="'.route('panel.inventory.documents').'"', false)
+            ->assertDontSee('href="'.route('panel.inventory.types').'"', false)
             ->assertSee('انبار و لجستیک')
             ->assertSee('href="'.route('panel.catalog').'"', false)
             ->assertSee('بازرگانی');

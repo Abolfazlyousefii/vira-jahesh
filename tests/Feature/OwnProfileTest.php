@@ -19,19 +19,8 @@ class OwnProfileTest extends TestCase
         $this->actingAs($user)->get('/account')->assertForbidden();
         $user->assignRole('owner');
         $this->get('/account')->assertOk()->assertSee('پروفایل من');
-        config(['vira.modules.Core.enabled' => false, 'vira.modules.WebsiteAdmin.enabled' => false]);
+        config(['vira.modules.Core.enabled' => false]);
         $this->get('/account')->assertForbidden();
-    }
-
-    public function test_website_only_operator_can_manage_own_profile_without_erp_entry(): void
-    {
-        $this->seed();
-        $user = User::factory()->create();
-        $user->givePermissionTo('website.access');
-        $this->actingAs($user)->get('/account')->assertOk();
-        $this->get('/panel')->assertForbidden();
-        $this->put('/account/name', ['name' => 'همکار سایت'])->assertRedirect('/account');
-        $this->assertSame('همکار سایت', $user->fresh()->name);
     }
 
     public function test_name_update_only_changes_the_signed_in_user(): void

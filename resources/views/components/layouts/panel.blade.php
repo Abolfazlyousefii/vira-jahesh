@@ -2,26 +2,70 @@
 @inject('moduleAccess', 'App\Support\ModuleAccess')
 @php
     $user = auth()->user();
-    $destinations = app(\App\Support\WorkspaceDestinationResolver::class)->for($user);
-    $canWebsite = $destinations['website'];
-    $canErp = $destinations['erp'];
-    $homeRoute = $canErp ? 'panel.dashboard' : 'website.dashboard';
+    $homeRoute = 'panel.dashboard';
     // Each child is filtered independently; navigation and search share these destinations.
-    $enabled = fn (array $item): bool => $canErp && $moduleAccess->available($item['module']) && $user->can($item['permission']);
+    $enabled = fn (array $item): bool => $moduleAccess->available($item['module']) && $user->can($item['permission']);
     $link = fn ($module, $permission, $route, $title, $icon) => compact('module', 'permission', 'route', 'title', 'icon');
+    $partyDirectory = app(\Modules\Core\Actions\PartyDirectory::class);
+    $responsibility = app(\Modules\Core\Support\SalesResponsibilityAccess::class);
+    $canSeeSalesManagement = $user->hasRole('owner') || (($employee = $responsibility->employee()) && $responsibility->isSalesManager($employee));
+    $canSeeSupplierParties = $partyDirectory->canView('supplier');
+    $section = fn (string $label, array $tabs, array $aliases = []) => $tabs[0] + [
+        'tabLabel' => $label, 'tabs' => $tabs, 'matches' => [...array_column($tabs, 'route'), ...$aliases],
+    ];
+    $invoiceDetailRoute = request()->routeIs('panel.sales.show')
+        && (! $canSeeSalesManagement || in_array(request()->query('from'), ['mine', 'in-progress'], true));
+    $customerSection = $section('نمای مشتریان', [
+        $link('Customers', 'customers.view', 'panel.customers', 'مشتریان من', 'users'),
+        ...(app(\Modules\Sales\Actions\TransferDocumentDirectory::class)->canBrowse() ? [
+            $link('Customers', 'customers.view', 'panel.customers.transfers', 'انتقالات مشتریان', 'arrow-left-right'),
+        ] : []),
+    ], ['panel.customers.show']);
+    $myInvoicesSection = $section('فاکتورها و پیش‌فاکتورها', [
+        $link('Sales', 'sales.view', 'panel.sales.mine', 'فاکتورهای من', 'receipt-text') + ['tabTitle' => 'همهٔ فاکتورها'],
+        ...(\Modules\Sales\Support\FulfillmentAccess::available() ? [
+            $link('Sales', 'sales.view', 'panel.sales.in-progress', 'فاکتورهای در جریان من', 'activity') + ['tabTitle' => 'در جریان'],
+        ] : []),
+        $link('Sales', 'sales.view', 'panel.sales.proformas', 'پیش‌فاکتورها', 'file-text'),
+    ], ['panel.sales.create', ...($invoiceDetailRoute ? ['panel.sales.show'] : [])]);
+    $salesSection = $section('نمای مدیریت فروش', [
+        $link('Sales', 'sales.view', 'panel.sales', 'فروش و فاکتورها', 'receipt-text') + ['tabTitle' => 'آرشیو فاکتورها'],
+        $link('Sales', 'sales.view', 'panel.reports', 'گزارش‌های فروش', 'chart-no-axes-combined'),
+    ], $invoiceDetailRoute ? [] : ['panel.sales.show']);
+    $warehouseQueues = [];
+    foreach (\Modules\Sales\Support\FulfillmentAccess::warehouseNavigation() as $desk => $details) {
+        $warehouseQueues[] = $link('Sales', 'panel.access', 'panel.fulfillment.'.$desk, $details['title'], $details['icon']);
+    }
     $groups = [
-        ['key' => 'commerce', 'title' => 'بازرگانی', 'icon' => 'users', 'items' => [
-            $link('Customers', 'customers.view', 'panel.customers', 'مشتریان', 'users'),
-            ...(app(\Modules\Sales\Actions\TransferDocumentDirectory::class)->canBrowse() ? [
-                $link('Customers', 'customers.view', 'panel.customers.transfers', 'انتقالات مشتریان', 'arrow-left-right'),
+        ['key' => 'commerce', 'title' => 'بازرگانی و فروش', 'icon' => 'users', 'items' => [
+            $customerSection,
+            $myInvoicesSection,
+            $link('Crm', 'crm.view', 'panel.crm', \Modules\Crm\Livewire\FollowUpsPage::TITLE, 'contact-round'),
+            ...($canSeeSalesManagement && ($partyDirectory->canView('customer') || $canSeeSupplierParties) ? [
+                $link('Core', 'panel.access', 'panel.parties', 'اشخاص و طرف‌حساب‌ها', 'users'),
             ] : []),
-            $link('Crm', 'crm.view', 'panel.crm', 'ارتباطات و پیگیری', 'contact-round'),
-            $link('Sales', 'sales.view', 'panel.sales', 'فروش و فاکتورها', 'receipt-text'),
-            $link('Sales', 'sales.view', 'panel.reports', 'گزارش‌های فروش', 'chart-no-axes-combined'),
+            ...($canSeeSalesManagement ? [$salesSection] : []),
+        ]],
+        ['key' => 'finance', 'title' => 'مالی', 'icon' => 'wallet-cards', 'items' => [
+            $link('Accounting', 'accounting.view', 'panel.accounting', 'دفتر حسابداری', 'calculator') + ['matches' => ['panel.accounting', 'panel.accounting.create', 'panel.accounting.journal']],
+            $link('Accounting', 'accounting.view', 'panel.accounting.parties', 'گردش حساب اشخاص', 'book-open-text'),
+            ...(\Modules\Sales\Support\FulfillmentAccess::canView('finance') ? [
+                $link('Sales', 'fulfillment-finance.view', 'panel.fulfillment.finance', 'بررسی مالی فاکتورها', 'wallet-cards'),
+            ] : []),
         ]],
         ['key' => 'inventory', 'title' => 'انبار و لجستیک', 'icon' => 'boxes', 'items' => [
             $link('Catalog', 'catalog.view', 'panel.catalog', 'کالاهای انبار', 'package'),
-            $link('Inventory', 'inventory.view', 'panel.inventory', 'انبارها و حواله‌ها', 'boxes'),
+            $link('Inventory', 'inventory.view', 'panel.inventory', 'حواله‌های انبار', 'files'),
+            ...(!$canSeeSalesManagement && $canSeeSupplierParties ? [
+                $link('Inventory', 'inventory.view', 'panel.parties', 'اشخاص و طرف‌حساب‌ها', 'users'),
+            ] : []),
+            ...$warehouseQueues,
+            ...(config('vira.reservation_overview.enabled') ? [
+                $link('Inventory', 'inventory.view', 'panel.inventory.reservations', 'رزرو موجودی', 'clock'),
+            ] : []),
+            ...(\Modules\Inventory\Support\StocktakeAccess::canEnter() ? [
+                $link('Inventory', 'panel.access', 'panel.inventory.stocktakes', 'انبارگردانی', 'clipboard-check'),
+            ] : []),
         ]],
         ['key' => 'pos', 'title' => 'فروش حضوری', 'icon' => 'scan-line', 'items' => [
             $link('Pos', 'pos.view', 'panel.pos', 'صندوق فروش حضوری', 'scan-line'),
@@ -32,21 +76,30 @@
         ['key' => 'settings', 'title' => 'تنظیمات مجموعه', 'icon' => 'settings', 'items' => [
             $link('Core', 'settings.manage', 'panel.settings', 'اطلاعات مجموعه', 'settings'),
             $link('Core', 'settings.manage', 'panel.settings.sms', 'تنظیمات پیامکی', 'message-square'),
+            ...($user->can('inventory.view') && $user->can('inventory.manage') ? [
+                $link('Inventory', 'settings.manage', 'panel.warehouse-settings', 'تنظیمات انبار و لجستیک', 'warehouse'),
+            ] : []),
             $link('Core', 'modules.manage', 'panel.modules', 'ماژول‌های مجموعه', 'blocks'),
         ]],
     ];
     foreach ($groups as &$group) {
         $group['items'] = array_values(array_filter($group['items'], $enabled));
-        $group['active'] = collect($group['items'])->contains(fn ($item) => request()->routeIs($item['route'].'*'));
+        $group['active'] = collect($group['items'])->contains(fn ($item) => request()->routeIs(...($item['matches'] ?? [$item['route'].'*'])));
     }
     unset($group);
     $groups = array_values(array_filter($groups, fn ($group) => count($group['items'])));
     $searchItems = [['title' => 'میز کار', 'route' => $homeRoute, 'icon' => 'layout-dashboard']];
+    $pageTabs = [];
+    $pageTabLabel = '';
     foreach ($groups as $group) {
-        $searchItems = array_merge($searchItems, $group['items']);
-    }
-    if ($canWebsite) {
-        $searchItems[] = ['title' => 'مدیریت سایت', 'route' => 'website.dashboard', 'icon' => 'globe'];
+        foreach ($group['items'] as $item) {
+            $tabs = array_values(array_filter($item['tabs'] ?? [$item], $enabled));
+            $searchItems = [...$searchItems, ...$tabs];
+            if (count($tabs) > 1 && request()->routeIs(...array_column($tabs, 'route'))) {
+                $pageTabs = $tabs;
+                $pageTabLabel = $item['tabLabel'];
+            }
+        }
     }
     $quickActions = array_values(array_filter([
         ['module' => 'Sales', 'permission' => 'sales.manage', 'route' => 'panel.sales.create', 'title' => 'صدور فاکتور', 'icon' => 'receipt-text'],
@@ -57,11 +110,11 @@
     $navigationAccent = collect($groups)->firstWhere('active', true)['key'] ?? 'home';
     // One semantic accent per workspace area; the application shell remains navy/teal.
     $area = match (true) {
-        request()->routeIs('panel.customers*') => 'customers',
+        request()->routeIs('panel.customers*', 'panel.parties*') => 'customers',
         request()->routeIs('panel.crm*') => 'crm',
         request()->routeIs('panel.catalog*') => 'catalog',
-        request()->routeIs('panel.inventory*') => 'inventory',
-        request()->routeIs('panel.sales*', 'panel.pos*', 'panel.reports*') => 'sales',
+        request()->routeIs('panel.inventory*', 'panel.fulfillment.picking', 'panel.fulfillment.dispatch') => 'inventory',
+        request()->routeIs('panel.sales*', 'panel.pos*', 'panel.reports*', 'panel.fulfillment.finance') => 'sales',
         default => 'core',
     };
 @endphp
@@ -99,18 +152,12 @@
                             </div>
                         </div>
                     @endif
-                    @if($canWebsite && $canErp)
-                        <a class="icon-button desktop-workspace-switch" href="{{ route('workspace.select') }}" aria-label="تغییر محیط" title="تغییر محیط"><i data-lucide="arrow-left-right"></i></a>
-                    @endif
                     <div class="v-account-menu" x-data="{ accountOpen: false }" @click.outside="accountOpen=false" @keydown.escape.stop="accountOpen=false; $refs.accountToggle.focus()">
                         <button type="button" class="user-chip" x-ref="accountToggle" @click="accountOpen=!accountOpen" :aria-expanded="accountOpen" aria-controls="vira-account-menu" aria-label="پروفایل من">{{ mb_substr($user->name, 0, 1) }}</button>
                         <div class="v-account-popover" id="vira-account-menu" x-show="accountOpen" x-cloak>
                             <strong>{{ $user->name }}</strong><small>{{ $user->hasRole('owner') ? 'مدیر مجموعه' : 'همکار مجموعه' }}</small>
                             <a href="{{ route('account.profile') }}"><i data-lucide="user-round"></i>پروفایل و تغییر نام</a>
                             <a href="{{ route('account.profile') }}#account-password"><i data-lucide="shield-check"></i>تغییر رمز ورود</a>
-                            @if($canWebsite && $canErp)
-                                <a class="mobile-workspace-switch" href="{{ route('workspace.select') }}"><i data-lucide="arrow-left-right"></i>تغییر محیط کاری</a>
-                            @endif
                             <form method="post" action="{{ route('logout') }}">@csrf<button type="submit"><i data-lucide="log-out"></i>خروج از حساب</button></form>
                         </div>
                     </div>
@@ -120,7 +167,18 @@
                 @unless(request()->routeIs($homeRoute) || request()->routeIs('panel.customers.show'))
                     <div class="v4-panel-breadcrumb">ویرا / {{ $title }}</div>
                 @endunless
-                <div class="v4-panel-body">{{ $slot }}</div>
+                <div class="v4-panel-body">
+                    @if($pageTabs)
+                        <nav class="commerce-page-nav" aria-label="{{ $pageTabLabel }}" data-commerce-pages>
+                            @foreach($pageTabs as $tab)
+                                <a href="{{ route($tab['route']) }}" @if(request()->routeIs($tab['route'])) aria-current="page" @endif>
+                                    {{ $tab['tabTitle'] ?? $tab['title'] }}
+                                </a>
+                            @endforeach
+                        </nav>
+                    @endif
+                    {{ $slot }}
+                </div>
             </div>
         </main>
         <aside class="sidebar" id="vira-mobile-navigation" x-ref="navigation" @keydown.tab="trapMenu($event)" :inert="smallScreen && !menu" aria-label="منوی اصلی" :role="menu ? 'dialog' : 'complementary'" :aria-modal="menu ? 'true' : null">
@@ -140,7 +198,8 @@
                             </button>
                             <div id="vira-nav-group-{{ $index }}" class="nav-sublist" x-show="open" x-cloak>
                                 @foreach($group['items'] as $item)
-                                    <a href="{{ route($item['route']) }}" data-vira-area="{{ $item['module'] }}" class="nav-sub-link {{ request()->routeIs($item['route']) ? 'active' : '' }}" @if(request()->routeIs($item['route'])) aria-current="page" @endif>{{ $item['title'] }}</a>
+                                    @php($activeItem = request()->routeIs(...($item['matches'] ?? [$item['route']])) || ($item['route'] === 'panel.parties' && request()->routeIs('panel.parties.*')) || ($item['route'] === 'panel.inventory' && request()->routeIs('panel.inventory.*') && ! request()->routeIs('panel.inventory.stocktakes*', 'panel.inventory.reservations')) || ($item['route'] === 'panel.inventory.stocktakes' && request()->routeIs('panel.inventory.stocktakes.*')) || ($item['route'] === 'panel.warehouse-settings' && request()->routeIs('panel.warehouse-settings.*')))
+                                    <a href="{{ route($item['route']) }}" data-vira-area="{{ $item['module'] }}" class="nav-sub-link {{ $activeItem ? 'active' : '' }}" @if($activeItem) aria-current="{{ isset($item['tabs']) && !request()->routeIs($item['route']) ? 'location' : 'page' }}" @endif>{{ $item['title'] }}</a>
                                 @endforeach
                             </div>
                         </div>

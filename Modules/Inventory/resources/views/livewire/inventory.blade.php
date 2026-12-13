@@ -3,10 +3,9 @@
     <div class="s-controls"><a class="s-btn" href="{{ route('panel.inventory.documents') }}">خرید، تأمین‌کنندگان و انتقال</a></div>
     <x-workspace.feedback :notice="$notice" />
     @can('inventory.manage')
-        @if($warehouses->isEmpty() || $showForm)
+        @if($warehouses->isEmpty() && auth()->user()->can('settings.manage'))
             <section class="s-panel v-form-panel">
-                @if($warehouses->isEmpty())<h2>اولین انبار را بسازید</h2><p class="s-muted">مثلاً «انبار اصلی» یا «فروشگاه».</p>@endif
-                <form wire:submit="createWarehouse" class="v-toolbar"><x-workspace.field label="نام انبار جدید" name="warehouseName"><input wire:model="warehouseName" maxlength="100" placeholder="انبار اصلی" required></x-workspace.field><button class="s-btn" wire:loading.attr="disabled" wire:target="createWarehouse">افزودن انبار</button></form>
+                <a class="s-btn" href="{{ route('panel.warehouse-settings.create') }}">تعریف انبار در تنظیمات</a>
             </section>
         @endif
         @if($showForm && $warehouses->isNotEmpty())

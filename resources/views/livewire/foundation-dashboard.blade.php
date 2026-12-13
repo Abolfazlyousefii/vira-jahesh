@@ -2,12 +2,12 @@
     // The dashboard is a presentation of already-authorized, module-filtered widget resolvers.
     $indexed = collect($widgets)->keyBy('key');
     $visible = fn (string $key): bool => isset($indexed[$key]) && $indexed[$key]['is_visible'];
-    $metricKeys = ['sales.today', 'customers.count', 'crm.open', 'catalog.count', 'inventory.units', 'pos.count', 'storefront.published'];
+    $metricKeys = ['sales.today', 'customers.count', 'crm.open', 'catalog.count', 'inventory.units', 'pos.count'];
     $metrics = collect($metricKeys)->filter($visible)->take(3)->map(fn ($key) => $indexed[$key])->values();
     $featured = ['sales.trend', 'crm.due', 'sales.recent'];
     $pinned = array_merge($metrics->pluck('key')->all(), $featured);
     $extras = collect($widgets)->filter(fn ($w) => $w['is_visible'] && !in_array($w['key'], $pinned, true))->values();
-    $icons = ['sales.today' => 'wallet', 'customers.count' => 'users', 'crm.open' => 'clock', 'catalog.count' => 'package', 'inventory.units' => 'boxes', 'pos.count' => 'scan-line', 'storefront.published' => 'store'];
+    $icons = ['sales.today' => 'wallet', 'customers.count' => 'users', 'crm.open' => 'clock', 'catalog.count' => 'package', 'inventory.units' => 'boxes', 'pos.count' => 'scan-line'];
     $colors = ['teal', 'blue', 'purple'];
 @endphp
 <div class="v4-dashboard dashboard-layout v5-workdesk">

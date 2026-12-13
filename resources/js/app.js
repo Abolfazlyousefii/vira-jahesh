@@ -1,16 +1,21 @@
 import '../css/vira-warehouse-workspace.css';
+import '../css/vira-warehouse-reservations.css';
+import '../css/vira-parties.css';
+import { partyDirectory } from './party-directory.js';
 import { salesDashboardCharts, salesReportUi } from './sales-dashboard.js';
 import { commerceDialog, preserveCommerceDialogFocus, trapCommerceDialogTab } from './commerce-dialogs.js';
+import { journalEditorUi } from './journal-editor.js';
 import { panelNavigation } from './panel-navigation.js';
 import { productWorkspace } from './product-workspace.js';
 import { productRowMenu } from './product-row-menu.js';
 import '../css/vira-invoice-composer-v3.css';
+import '../css/vira-proforma-composer.css';
 import { createVariantDraft, invoiceComposer } from './invoice-composer-v3.js';
 import '../css/vira-invoice-workspace.css';
 import '../css/vira-invoice-archive.css';
 import '../css/vira-invoice-detail.css';
 import { createInvoiceVisitMap } from './invoice-visit-map.js';
-import { createInvoiceArchive, createInvoiceActions } from './invoice-archive.js';
+import { createArchiveScroll, createInvoiceArchive, createInvoiceActions } from './invoice-archive.js';
 import './bootstrap';
 import { localizePersianDigits, observePersianDigits } from './persian-digits.js';
 import '../css/vira-phase1.css';
@@ -55,7 +60,11 @@ import {
     Sun,
     ShieldCheck,
     Package,
+    LogIn,
     LogOut,
+    ClipboardList,
+    ClipboardPaste,
+    Warehouse,
     Check,
     ChevronLeft,
     ArrowLeft,
@@ -122,9 +131,55 @@ import {
     ShieldBan,
     CirclePause,
     Archive,
+    Building2,
+    BriefcaseBusiness,
+    Ellipsis,
+    FileText,
+    Files,
+    BookOpen,
+    BookOpenText,
+    BookOpenCheck,
+    Sheet,
+    ArrowDownLeft,
+    ArrowUpRight,
+    ChevronUp,
+    ChevronsUpDown,
+    ListChecks,
+    Calculator,
+    ListTree,
+    Save,
+    Scale,
+    Layers,
+    ShoppingBag,
+    Truck,
+    WalletCards,
+    Zap,
 } from 'lucide';
 
 const iconSet = {
+    Building2,
+    BriefcaseBusiness,
+    Ellipsis,
+    FileText,
+    Files,
+    BookOpen,
+    BookOpenText,
+    BookOpenCheck,
+    Sheet,
+    ArrowDownLeft,
+    ArrowUpRight,
+    ChevronUp,
+    ChevronsUpDown,
+    ListChecks,
+    Calculator,
+    ListTree,
+    Save,
+    Scale,
+    Layers,
+    ShoppingBag,
+    Truck,
+    WalletCards,
+    Zap,
     Upload,
     PackageOpen,
     Layers2,
@@ -157,7 +212,11 @@ const iconSet = {
     Sun,
     ShieldCheck,
     Package,
+    LogIn,
     LogOut,
+    ClipboardList,
+    ClipboardPaste,
+    Warehouse,
     Check,
     ChevronLeft,
     ArrowLeft,
@@ -272,11 +331,14 @@ Livewire.hook('morphed', refreshAppUi);
 Livewire.hook('morphed', () => queueMicrotask(() => preserveCommerceDialogFocus(document)));
 document.addEventListener('keydown', (event) => trapCommerceDialogTab(event, document));
 Alpine.data('commerceDialog', commerceDialog);
+Alpine.data('journalEditorUi', journalEditorUi);
 Alpine.data('panelNavigation', panelNavigation);
 Alpine.data('productWorkspace', productWorkspace);
 Alpine.data('productRowMenu', productRowMenu);
+Alpine.data('partyDirectory', partyDirectory);
 Alpine.data('invoiceVisitMap', createInvoiceVisitMap);
 Alpine.data('invoiceArchive', createInvoiceArchive);
+Alpine.data('warehouseInfiniteScroll', createArchiveScroll);
 Alpine.data('invoiceActions', createInvoiceActions);
 Livewire.start();
 refreshAppUi();

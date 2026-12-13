@@ -210,7 +210,7 @@ class CommerceAccessPhaseOneTest extends TestCase
     public function test_unique_constraint_race_returns_generic_error_without_revealing_hidden_identity(): void
     {
         $f = $this->fixture();
-        // A competing write arrives after lookup and before insert; the DB remains the arbiter.
+        // Simulate a conflict after lookup. Both test inserts share the same transaction.
         Customer::creating(function (Customer $customer) use ($f): void {
             if ($customer->mobile === '09125558899') {
                 DB::table('customers')->insert(['name' => 'هویت محرمانه رقیب', 'mobile' => $customer->mobile, 'assigned_employee_id' => $f['outsider']->id]);
@@ -223,7 +223,8 @@ class CommerceAccessPhaseOneTest extends TestCase
             $this->assertArrayHasKey('mobile', $e->errors());
             $this->assertStringNotContainsString('هویت محرمانه', json_encode($e->errors(), JSON_UNESCAPED_UNICODE));
         }
-        $this->assertSame(1, Customer::where('mobile', '09125558899')->count());
+        $this->assertSame(0, Customer::where('mobile', '09125558899')->count());
+        $this->assertDatabaseCount('parties', 0);
     }
 
     public function test_customer_mutation_rechecks_permission_and_disabled_module(): void

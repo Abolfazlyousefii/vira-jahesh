@@ -11,8 +11,10 @@ use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductGroup;
 use Modules\Inventory\Actions\StockLedger;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Sales\Actions\ManageProforma;
 use Modules\Sales\Actions\RecordSale;
 use Modules\Sales\Livewire\InvoiceWorkspace;
+use Modules\Sales\Models\Proforma;
 use Modules\Sales\Models\Sale;
 use Tests\TestCase;
 
@@ -47,6 +49,9 @@ class InvoiceWorkspaceTest extends TestCase
             ->set('visitEnabled', true)->set('visitName', 'مغازه مشتری')->set('visitAddress', 'نشانی آزمون')
             ->set('visitLatitude', '35.700100')->set('visitLongitude', '51.405700')
             ->call('goToStep', 3)->set('paymentConfirmed', true)->call('completeSale')->assertHasNoErrors();
+        $this->assertDatabaseCount('sales', 0);
+        $document = Proforma::sole();
+        app(ManageProforma::class)->review($document->id, $document->version, 'approve', 'دریافت بررسی شد', received: true);
         $sale = Sale::firstOrFail();
         $this->assertSame(400006, $sale->total_toman);
         $this->assertSame('تحویل پس از تماس', $sale->invoice_note);
@@ -59,6 +64,7 @@ class InvoiceWorkspaceTest extends TestCase
 
     public function test_confirmation_stock_and_price_changes_are_enforced_before_posting(): void
     {
+        config(['vira.proformas.enabled' => false]);
         $f = $this->fixture();
         $page = Livewire::test(InvoiceWorkspace::class)->call('addItem', $f['a']->id);
         $page->call('completeSale')->assertHasErrors('paymentConfirmed');

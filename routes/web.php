@@ -2,12 +2,8 @@
 
 use App\Http\Controllers\Auth\LoginOtpController;
 use App\Http\Controllers\OwnProfileController;
-use App\Http\Controllers\WorkspaceSelectorController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Modules\WebsiteAdmin\Http\Controllers\OriginalShopController;
-
-Route::get('/internal/original-shop-session', [OriginalShopController::class, 'verify']);
 
 Route::middleware('guest')->group(function (): void {
     Route::post('/login/two-factor/cancel', function (Request $request) {
@@ -26,12 +22,12 @@ Route::middleware('guest')->group(function (): void {
         ->name('login.otp.cancel');
 });
 
-// Both management environments share Fortify authentication and the web session.
-Route::middleware('auth')->get('/admin', WorkspaceSelectorController::class)->name('admin');
-
-Route::middleware('auth')
-    ->get('/workspace', WorkspaceSelectorController::class)
-    ->name('workspace.select');
+// Keep the former entry URLs for existing sign-in flows and bookmarks.
+Route::middleware(['auth', 'module.active:Core', 'can:panel.access'])->group(function (): void {
+    Route::get('/', fn () => redirect()->route('panel.dashboard'))->name('home');
+    Route::get('/admin', fn () => redirect()->route('panel.dashboard'))->name('admin');
+    Route::get('/workspace', fn () => redirect()->route('panel.dashboard'))->name('workspace.select');
+});
 
 Route::middleware(['auth', 'throttle:20,1'])->group(function () {
     Route::get('/account', [OwnProfileController::class, 'show'])->name('account.profile');

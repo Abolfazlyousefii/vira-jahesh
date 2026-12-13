@@ -1,0 +1,7 @@
+{
+    "name": "Accounting",
+    "alias": "accounting",
+    "description": "حسابداری و دفترکل",
+    "priority": 20,
+    "providers": ["Modules\\Accounting\\Providers\\AccountingServiceProvider"]
+}

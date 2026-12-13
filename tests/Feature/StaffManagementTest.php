@@ -7,6 +7,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Modules\Core\Livewire\StaffPage;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -156,94 +157,40 @@ class StaffManagementTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
-    public function test_owner_can_create_website_manager_without_granting_erp_access(): void
+    public function test_staff_editor_rejects_retired_website_permission_input(): void
     {
         $this->owner();
 
         Livewire::test(StaffPage::class)
             ->call('create')
-            ->set('form.name', 'مدیر سایت')
+            ->set('form.name', 'همکار')
             ->set('form.phone', '09120000003')
-            ->set('password', 'Secure-site-manager-123!')
-            ->set('password_confirmation', 'Secure-site-manager-123!')
+            ->set('password', 'Secure-staff-password-123!')
+            ->set('password_confirmation', 'Secure-staff-password-123!')
             ->set('form.access.website', 'manage')
             ->call('save')
-            ->assertHasNoErrors();
+            ->assertHasErrors('form.access');
 
-        $manager = User::where('phone', '09120000003')->firstOrFail();
-        $this->assertTrue($manager->hasRole('website_operator'));
-        $this->assertFalse($manager->hasRole('operator'));
-        $this->assertTrue($manager->can('website.access'));
-        $this->assertTrue($manager->can('website.manage'));
-        $this->assertTrue($manager->can('storefront.manage'));
-        $this->assertFalse($manager->can('panel.access'));
-
-        $this->actingAs($manager)->get('/workspace')->assertRedirect('/site-admin');
-        $this->get('/site-admin')->assertRedirect('/site-admin/settings');
-        $this->get('/panel')->assertForbidden();
+        $this->assertDatabaseCount('users', 1);
     }
 
-    public function test_staff_member_can_receive_both_website_and_erp_workspaces(): void
+    public function test_editing_legacy_website_staff_does_not_grant_panel_access(): void
     {
         $this->owner();
-
-        Livewire::test(StaffPage::class)
-            ->call('create')
-            ->set('form.name', 'مدیر فروشگاه')
-            ->set('form.phone', '09120000004')
-            ->set('password', 'Secure-dual-manager-123!')
-            ->set('password_confirmation', 'Secure-dual-manager-123!')
-            ->set('form.access.website', 'manage')
-            ->set('form.access.pos', 'manage')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $manager = User::where('phone', '09120000004')->firstOrFail();
-        $this->assertTrue($manager->hasRole('website_operator'));
-        $this->assertTrue($manager->hasRole('operator'));
-        $this->assertTrue($manager->can('website.access'));
-        $this->assertTrue($manager->can('pos.manage'));
-
-        $this->actingAs($manager)->get('/workspace')->assertOk()->assertSee('مدیریت سایت')->assertSee('نرم‌افزار داخلی');
-        $this->get('/site-admin')->assertRedirect('/site-admin/settings');
-        $this->get('/panel/pos')->assertOk();
-    }
-
-    public function test_editing_legacy_storefront_manager_keeps_site_access_in_new_workspace(): void
-    {
-        $this->owner();
+        $role = Role::findOrCreate('website_operator', 'web');
+        $role->givePermissionTo(Permission::findOrCreate('website.access', 'web'));
         $employee = User::factory()->create();
-        $employee->assignRole('operator');
-        $employee->givePermissionTo('storefront.manage');
+        $employee->assignRole($role);
 
         Livewire::test(StaffPage::class)
             ->call('edit', $employee->id)
-            ->assertSet('form.access.website', 'manage')
+            ->assertDontSee('مدیریت سایت')
             ->call('save')
             ->assertHasNoErrors();
 
         $employee->refresh();
-        $this->assertTrue($employee->hasRole('website_operator'));
-        $this->assertTrue($employee->can('website.access'));
-        $this->assertTrue($employee->can('website.manage'));
-        $this->assertTrue($employee->can('storefront.manage'));
-    }
-
-    public function test_editing_read_only_website_staff_does_not_grant_management(): void
-    {
-        $this->owner();
-        $employee = User::factory()->create();
-        $employee->assignRole('website_operator');
-
-        Livewire::test(StaffPage::class)
-            ->call('edit', $employee->id)
-            ->assertSet('form.access.website', 'view')
-            ->call('save')
-            ->assertHasNoErrors();
-
-        $employee->refresh();
-        $this->assertTrue($employee->can('website.access'));
-        $this->assertFalse($employee->can('website.manage'));
-        $this->assertFalse($employee->can('storefront.manage'));
+        $this->assertTrue($employee->hasRole('staff'));
+        $this->assertFalse($employee->can('panel.access'));
+        $this->actingAs($employee)->get('/workspace')->assertForbidden()->assertSee('خروج از حساب');
     }
 }

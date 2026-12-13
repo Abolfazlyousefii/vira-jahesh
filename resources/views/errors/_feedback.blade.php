@@ -25,10 +25,11 @@
         h1 { margin:18px 0 6px; font-size:21px; line-height:1.8; color:#173b49; }
         p { margin:0 auto; max-width:360px; color:#6b8790; font-size:13px; }
         .actions { margin-top:28px; display:flex; gap:11px; justify-content:center; flex-wrap:wrap; }
-        a { border-radius:11px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:8px 18px; text-decoration:none; font-size:12px; font-weight:700; }
+        a, button { border-radius:11px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:8px 18px; text-decoration:none; font-family:inherit; font-size:12px; font-weight:700; }
+        button { cursor:pointer; }
         .primary { background:#0a9588; color:#fff; }
         .secondary { background:#f1f7f6; color:#2c6c72; border:1px solid #dcebe8; }
-        a:focus-visible { outline:3px solid #75c4bc; outline-offset:3px; }
+        :is(a, button):focus-visible { outline:3px solid #75c4bc; outline-offset:3px; }
         small { display:block; margin-top:24px; font-size:10px; color:#9bb0b5; }
         @media (max-width:420px) { .error-panel { padding:26px 18px; } h1 { font-size:18px; } }
     </style>
@@ -41,7 +42,12 @@
     <p>{{ $description }}</p>
     <nav class="actions" aria-label="راه‌های ادامه">
         <a class="primary" href="{{ url('/') }}">بازگشت به صفحه اصلی</a>
-        @if($status === 419)
+        @if($status === 403 && auth()->guard('web')->hasUser())
+            <form method="post" action="{{ route('logout') }}">
+                @csrf
+                <button class="secondary" type="submit">خروج از حساب</button>
+            </form>
+        @elseif($status === 419)
             <a class="secondary" href="{{ url('/login') }}">ورود دوباره</a>
         @else
             <a class="secondary" href="{{ url('/login') }}">ورود به حساب</a>

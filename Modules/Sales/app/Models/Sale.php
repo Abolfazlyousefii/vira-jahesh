@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Models\Employee;
 use Modules\Core\Support\SalesResponsibilityAccess;
 use Modules\Core\Support\WorkspaceAccess;
+use Modules\Inventory\Models\Warehouse;
 
 class Sale extends Model
 {
@@ -56,6 +58,21 @@ class Sale extends Model
         return $this->hasMany(SaleItem::class);
     }
 
+    public function fulfillmentOrder(): HasOne
+    {
+        return $this->hasOne(FulfillmentOrder::class);
+    }
+
+    public function proforma(): HasOne
+    {
+        return $this->hasOne(Proforma::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
     public function issuer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
@@ -73,7 +90,7 @@ class Sale extends Model
 
     public static function invoiceNumberFor(int $id): string
     {
-        return (string) (4000 + $id);
+        return str_pad((string) $id, 5, '0', STR_PAD_LEFT);
     }
 
     public static function idForInvoiceNumber(string $number): ?int
@@ -83,7 +100,8 @@ class Sale extends Model
             return null;
         }
 
-        return (int) $number >= 4001 ? (int) $number - 4000 : (int) $number;
+        // The old four-digit numbers remain searchable. Five or more digits are canonical.
+        return strlen($number) === 4 && (int) $number >= 4001 ? (int) $number - 4000 : (int) $number;
     }
 
     public function getIssuanceSellerNameAttribute(): string

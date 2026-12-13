@@ -22,12 +22,13 @@ final class ProductStockSnapshot
         if ($warehouse) {
             Warehouse::findOrFail($warehouse);
         }
-        $rows = StockBalance::whereIn('product_id', $ids)->when($warehouse, fn ($q) => $q->where('warehouse_id', $warehouse))->get();
+        $rows = StockBalance::whereIn('product_id', $ids)->when($warehouse, fn ($q) => $q->where('warehouse_id', $warehouse))
+            ->select('stock_balances.*')->withFree()->get();
 
         return collect($ids)->mapWithKeys(fn ($id) => [$id => [
             'physical' => (int) $rows->where('product_id', $id)->sum('quantity'),
             'blocked' => (int) $rows->where('product_id', $id)->sum('blocked'),
-            'free' => (int) $rows->where('product_id', $id)->sum(fn ($row) => $row->quantity - $row->blocked),
+            'free' => (int) $rows->where('product_id', $id)->sum('free_quantity'),
             'version' => $warehouse ? (int) ($rows->firstWhere('product_id', $id)?->version ?? 0) : null,
         ]])->all();
     }
@@ -43,7 +44,7 @@ final class ProductStockSnapshot
     public function breakdown(array $ids)
     {
         WorkspaceAccess::check('Inventory', 'inventory.view');
-        $balances = StockBalance::whereIn('product_id', $ids)->get()->groupBy('warehouse_id');
+        $balances = StockBalance::whereIn('product_id', $ids)->select('stock_balances.*')->withFree()->get()->groupBy('warehouse_id');
 
         // Reading a missing balance is zero; never create a balance on a read path.
         return $this->warehouses()->map(fn ($warehouse) => [
@@ -51,7 +52,7 @@ final class ProductStockSnapshot
             'stocks' => ($balances->get($warehouse->id) ?? collect())->mapWithKeys(fn ($row) => [$row->product_id => [
                 'physical' => (int) $row->quantity,
                 'blocked' => (int) $row->blocked,
-                'free' => (int) ($row->quantity - $row->blocked),
+                'free' => (int) $row->free_quantity,
             ]])->all(),
         ]);
     }

@@ -3,14 +3,28 @@
 namespace Modules\Sales\Livewire;
 
 use App\Support\ModuleAccess;
+use Livewire\Attributes\Locked;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Customers\Actions\CustomerDirectory;
+use Modules\Sales\Actions\FulfillInvoice;
+use Modules\Sales\Actions\InvoiceFulfillmentHistory;
+use Modules\Sales\Models\Proforma;
+use Modules\Sales\Support\FulfillmentAccess;
 
 class InvoiceDetail extends SalesPage
 {
+    #[Locked]
+    public string $backRoute = 'panel.sales';
+
     public function mount(?int $saleId = null): void
     {
         parent::mount();
+        $this->backRoute = match (request()->query('from')) {
+            'mine' => 'panel.sales.mine',
+            'in-progress' => FulfillmentAccess::available() ? 'panel.sales.in-progress' : 'panel.sales.mine',
+            'proforma' => 'panel.sales.proformas',
+            default => 'panel.sales',
+        };
         $this->selectSale((int) $saleId);
     }
 
@@ -38,7 +52,9 @@ class InvoiceDetail extends SalesPage
     public function render()
     {
         $this->guard();
-        $sale = $this->saleQuery()->with(['issuer:id,name', 'assignedEmployee:id,name', 'items.returns.user'])->findOrFail($this->selectedSaleId);
+        $tracking = FulfillmentAccess::available();
+        $sale = $this->saleQuery()->with(['issuer:id,name', 'assignedEmployee:id,name', 'items.returns.user', 'fulfillmentOrder:id,sale_id,status,history,dispatch_document_id', 'proforma:id,sale_id'])
+            ->findOrFail($this->selectedSaleId);
         $returnLine = $sale->items->firstWhere('id', $this->returnItemId);
         $quantity = WorkspaceAccess::digits($this->returnQuantity);
         $validQuantity = $returnLine && ctype_digit($quantity) && strlen($quantity) <= 7 && (int) $quantity >= 1
@@ -49,6 +65,10 @@ class InvoiceDetail extends SalesPage
 
         return view('sales::livewire.invoice-detail', [
             'selectedSale' => $sale,
+            'fulfillmentStatus' => $tracking ? (FulfillInvoice::LABELS[$sale->fulfillmentOrder?->status] ?? null) : null,
+            'fulfillmentHistory' => app(InvoiceFulfillmentHistory::class)->entries($sale, $tracking),
+            'canReturn' => $sale->payment_method !== 'terms' && (! $sale->proforma || $sale->fulfillmentOrder?->status === 'shipped'),
+            'canOpenProforma' => $sale->proforma && Proforma::visible()->whereKey($sale->proforma->id)->exists(),
             'returnLine' => $returnLine,
             'returnPreviewToman' => $validQuantity ? (int) $quantity * $returnLine->unit_price_toman : null,
             'returnHistory' => $returns,

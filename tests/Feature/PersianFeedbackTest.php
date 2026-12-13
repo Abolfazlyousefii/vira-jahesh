@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Modules\Catalog\Livewire\ProductsPage;
 use Tests\TestCase;
@@ -78,5 +80,29 @@ class PersianFeedbackTest extends TestCase
         $this->assertSame('پیوند بازیابی رمز عبور معتبر نیست یا منقضی شده است.', __('passwords.token'));
         $this->assertStringContainsString('ثانیه', __('auth.throttle', ['seconds' => '۲۰']));
         $this->assertSame('fa', config('app.fallback_locale'));
+    }
+
+    public function test_json_failures_are_localized_and_web_failures_hide_debug_details(): void
+    {
+        config(['app.debug' => true]);
+        Route::get('/test/failed-action', fn () => throw new \RuntimeException('Internal diagnostic detail'));
+        Route::get('/test/limited-action', fn () => abort(429, 'Too Many Attempts.', ['Retry-After' => '60']));
+        Route::get('/test/invalid-data', function () {
+            throw ValidationException::withMessages([
+                'first' => ['عنوان را وارد کنید.'],
+                'second' => ['Invalid input.'],
+            ]);
+        });
+
+        $this->get('/test/failed-action')->assertStatus(500)
+            ->assertSee('مشکلی در پردازش درخواست پیش آمد')->assertDontSee('Internal diagnostic detail');
+        $this->getJson('/test/failed-action')->assertStatus(500)
+            ->assertExactJson(['message' => 'مشکلی در سامانه پیش آمد.']);
+        $this->getJson('/test/limited-action')->assertStatus(429)->assertHeader('Retry-After', '60')
+            ->assertJsonPath('message', 'تعداد درخواست‌ها بیش از حد مجاز است.');
+        $this->getJson('/test/invalid-data')->assertUnprocessable()
+            ->assertJsonPath('errors.first.0', 'عنوان را وارد کنید.')
+            ->assertJsonPath('errors.second.0', 'مقدار واردشده معتبر نیست.')
+            ->assertJsonPath('message', 'اطلاعات واردشده معتبر نیست.');
     }
 }

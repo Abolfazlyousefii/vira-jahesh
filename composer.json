@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "jahesh/vira",
     "type": "project",
-    "description": "Vira — modular retail management and storefront by Jahesh",
+    "description": "Vira — modular business management, inventory and accounting by Jahesh",
     "keywords": [
         "laravel",
         "framework"
@@ -52,7 +52,7 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "npx concurrently -c \"#a78bfa,#38bdf8,#34d399\" \"php artisan serve --host=127.0.0.1 --port=8000\" \"php artisan queue:work --queue=critical,default,notifications --tries=3 --timeout=60\" \"npm run dev\" --names=server,queue,vite --kill-others"
+            "npx concurrently -c \"#a78bfa,#38bdf8,#34d399,#fbbf24\" \"php artisan serve --host=127.0.0.1 --port=8000\" \"php artisan queue:work --queue=critical,default,notifications --tries=3 --timeout=60\" \"npm run dev\" \"php artisan schedule:work\" --names=server,queue,vite,scheduler --kill-others"
         ],
         "test": [
             "@php artisan config:clear --ansi",

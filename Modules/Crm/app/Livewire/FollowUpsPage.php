@@ -19,6 +19,8 @@ class FollowUpsPage extends WorkspacePage
 {
     use FollowUpActivityForms;
 
+    public const TITLE = 'ارتباط و پیگیری‌های من';
+
     #[Locked]
     public string $followUpRequestToken = '';
 
@@ -363,6 +365,6 @@ class FollowUpsPage extends WorkspacePage
             'customerOptions' => $customerOptions,
             'selectedCustomer' => $selectedCustomer,
             'canSearchCustomers' => $canSearchCustomers,
-        ])->layoutData(['title' => 'پیگیری مشتریان']);
+        ])->layoutData(['title' => self::TITLE]);
     }
 }

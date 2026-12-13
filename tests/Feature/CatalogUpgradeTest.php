@@ -119,11 +119,11 @@ class CatalogUpgradeTest extends TestCase
     {
         Storage::fake('public');
         $this->owner();
-        $page = Livewire::test(ProductsPage::class)->call('create')->set('form.name', 'کیف')->set('form.sku', '00002001')->set('form.price_toman', '1000')->set('form.is_published', true)->set('productImage', UploadedFile::fake()->image('bag.png'))->call('save')->assertHasNoErrors();
+        $page = Livewire::test(ProductsPage::class)->call('create')->set('form.name', 'کیف')->set('form.sku', '00002001')->set('form.price_toman', '1000')->set('productImage', UploadedFile::fake()->image('bag.png'))->call('save')->assertHasNoErrors();
         $product = Product::firstOrFail();
         $this->assertCount(1, $product->getMedia('product-image'));
         $firstPath = $product->getFirstMedia('product-image')->getPathRelativeToRoot();
-        $this->get('/shop/'.$product->id)->assertOk()->assertSee('storage/', false);
+        $this->assertStringContainsString('/storage/', $product->imageUrl());
         $page->call('edit', $product->id)->set('productImage', UploadedFile::fake()->image('new.png'))->call('save')->assertHasNoErrors();
         $this->assertCount(1, $product->fresh()->getMedia('product-image'));
         Storage::disk('public')->assertMissing($firstPath);
@@ -131,7 +131,7 @@ class CatalogUpgradeTest extends TestCase
         $this->assertCount(0, $product->fresh()->getMedia('product-image'));
     }
 
-    public function test_group_photo_is_shared_and_only_published_active_siblings_are_public(): void
+    public function test_group_photo_is_shared_between_variants(): void
     {
         Storage::fake('public');
         $this->owner();
@@ -139,11 +139,6 @@ class CatalogUpgradeTest extends TestCase
         $products = Product::orderBy('id')->get();
         $this->assertNotSame('', $products[0]->imageUrl());
         $this->assertSame($products[0]->imageUrl(), $products[1]->imageUrl());
-        $this->get('/shop/'.$products[0]->id)->assertOk()->assertDontSee($products[1]->sku)->assertDontSee('آبی / L');
-        $products[1]->update(['is_published' => true]);
-        $this->get('/shop/'.$products[0]->id)->assertOk()->assertSee('آبی / L');
-        $products[1]->update(['is_active' => false]);
-        $this->get('/shop/'.$products[1]->id)->assertNotFound();
     }
 
     public function test_svg_upload_is_rejected_and_unauthorized_or_disabled_module_cannot_mutate_catalog(): void

@@ -8,6 +8,7 @@ use Modules\Catalog\Actions\ProductDirectory;
 use Modules\Core\Livewire\WorkspacePage;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Inventory\Actions\RecordStockDocument;
+use Modules\Inventory\Actions\SaveSupplier;
 use Modules\Inventory\Actions\StockLedger;
 use Modules\Inventory\Models\StockDocument;
 use Modules\Inventory\Models\Supplier;
@@ -70,10 +71,7 @@ class StockDocumentsPage extends WorkspacePage
     public function saveSupplier(): void
     {
         $this->guard('inventory.manage');
-        $this->supplierName = trim($this->supplierName);
-        $this->supplierPhone = WorkspaceAccess::digits($this->supplierPhone);
-        $data = $this->validate(['supplierName' => 'required|string|max:120', 'supplierPhone' => ['nullable', 'regex:/^[0-9+() -]{5,20}$/']]);
-        $supplier = Supplier::create(['name' => $data['supplierName'], 'phone' => $data['supplierPhone'] ?: null]);
+        $supplier = app(SaveSupplier::class)->handle($this->supplierName, $this->supplierPhone);
         $this->supplierId = (string) $supplier->id;
         $this->reset('supplierName', 'supplierPhone');
         $this->notice = 'تأمین‌کننده اضافه و برای رسید انتخاب شد.';

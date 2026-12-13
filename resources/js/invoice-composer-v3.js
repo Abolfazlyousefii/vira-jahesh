@@ -38,7 +38,7 @@ export function createVariantDraft(wire, rows, seed) {
             const term = digits(this.search).toLocaleLowerCase('fa');
             return (!this.size || row.size === this.size) && (!this.color || row.color === this.color)
                 && (!this.selectedOnly || Number(digits(this.quantities[row.id])) > 0)
-                && (!term || digits([row.name, row.sku, row.size, row.color, ...Object.values(row.options)].join(' ')).toLocaleLowerCase('fa').includes(term));
+                && (!term || digits([row.name, row.sku, row.barcode, row.gtin, row.size, row.color, ...Object.values(row.options)].join(' ')).toLocaleLowerCase('fa').includes(term));
         },
         get visible() { return this.rows.filter(row => this.matches(row)); },
         get sizes() { return [...new Set(this.rows.map(row => row.size).filter(Boolean))]; },
@@ -73,8 +73,27 @@ export function createVariantDraft(wire, rows, seed) {
 }
 
 export function invoiceComposer() {
+    let cameraSession = 0;
+    let cameraStream;
+    let cameraControls;
+    let checkoutObserver;
     return {
-        customerOpen: false, customerActive: -1, origin: null,
+        customerOpen: false, customerEditing: false, customerActive: -1, origin: null, online: globalThis.navigator?.onLine !== false,
+        checkoutInView: true,
+        cameraReady: false, cameraStarting: false, cameraStatus: '', scanCode: '', scanFeedback: '', scanBusy: false,
+        init() {
+            this.$nextTick(() => {
+                if (!this.$refs.checkoutSummary) return;
+                checkoutObserver = new IntersectionObserver(([entry]) => { this.checkoutInView = entry.isIntersecting; });
+                checkoutObserver.observe(this.$refs.checkoutSummary);
+            });
+        },
+        keepDraftUrl(id) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('customer');
+            url.searchParams.set('proforma', id);
+            window.history.replaceState(window.history.state, '', url);
+        },
         open(dialog) { if (!dialog.open) { this.origin = document.activeElement; dialog.showModal(); } },
         async close(dialog) {
             if (!dialog.open || dialog.dataset.closing) return;
@@ -93,6 +112,91 @@ export function invoiceComposer() {
             }
         },
         restore() { if (this.origin?.isConnected) this.origin.focus(); else this.$refs.addProducts?.focus(); },
+        openScanner() {
+            this.scanCode = '';
+            this.scanFeedback = '';
+            this.open(this.$refs.scanner);
+            this.startScanner();
+        },
+        async startScanner() {
+            const ticket = ++cameraSession;
+            this.scanFeedback = '';
+            this.cameraStarting = true;
+            this.cameraStatus = 'در حال آماده‌سازی دوربین…';
+            try {
+                if (!navigator.mediaDevices?.getUserMedia) {
+                    this.cameraStatus = 'دوربین اینجا در دسترس نیست. کد را دستی وارد کنید.';
+                    return;
+                }
+                const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
+                if (ticket !== cameraSession) {
+                    stream.getTracks().forEach(track => track.stop());
+                    return;
+                }
+                cameraStream = stream;
+                const {BrowserMultiFormatReader} = await import('@zxing/browser');
+                if (ticket !== cameraSession) return;
+                const controls = await new BrowserMultiFormatReader().decodeFromStream(stream, this.$refs.camera, (result, _error, scanning) => {
+                    if (!result || ticket !== cameraSession) return;
+                    scanning.stop();
+                    this.readBarcode(result.getText());
+                });
+                if (ticket !== cameraSession) {
+                    controls.stop();
+                    return;
+                }
+                cameraControls = controls;
+                this.cameraReady = true;
+            } catch {
+                if (ticket === cameraSession) {
+                    this.stopScanner();
+                    this.cameraStatus = 'دوربین در دسترس نیست. کد را دستی وارد کنید.';
+                }
+            } finally {
+                if (ticket === cameraSession) this.cameraStarting = false;
+            }
+        },
+        stopScanner() {
+            ++cameraSession;
+            cameraControls?.stop();
+            cameraControls = undefined;
+            cameraStream?.getTracks().forEach(track => track.stop());
+            cameraStream = undefined;
+            this.cameraReady = false;
+            this.cameraStarting = false;
+        },
+        closeScanner() {
+            const dialog = this.$refs.scanner;
+            if (!dialog?.open) return;
+            this.stopScanner();
+            dialog.close();
+            this.restore();
+        },
+        async readBarcode(code) {
+            const value = digits(code);
+            if (this.scanBusy || !this.online || !this.$refs.scanner?.open) return;
+            if (!value) {
+                this.scanFeedback = 'بارکد یا کد کالا را وارد کنید.';
+                this.$refs.manualCode?.focus();
+                return;
+            }
+            this.scanCode = value;
+            this.scanBusy = true;
+            this.scanFeedback = '';
+            this.stopScanner();
+            this.cameraStatus = 'در حال بررسی کد…';
+            try {
+                const accepted = await this.$wire.scanBarcode(value);
+                if (accepted) this.closeScanner();
+                else this.cameraStatus = 'برای اسکن دوباره، دوربین را فعال کنید.';
+            } catch {
+                this.scanFeedback = 'ارتباط با ویرا برقرار نشد. دوباره تلاش کنید.';
+                this.cameraStatus = 'دوربین متوقف شد.';
+            } finally {
+                this.scanBusy = false;
+            }
+        },
+        destroy() { checkoutObserver?.disconnect(); this.stopScanner(); },
         customerKey(event) {
             const buttons = [...this.$refs.customerResults?.querySelectorAll('button[data-customer]') ?? []];
             if (event.key === 'Escape') { this.customerOpen = false; return; }

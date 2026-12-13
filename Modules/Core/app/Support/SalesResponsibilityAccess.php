@@ -71,6 +71,17 @@ final class SalesResponsibilityAccess
         return $employee && $employee->is_active ? $employee->id : null;
     }
 
+    public function assignmentCandidates()
+    {
+        if (! $this->canTransfer('customers')) {
+            return collect();
+        }
+
+        return $this->employees()->where('is_active', true)->whereHas('user', fn ($query) => $query->where('is_active', true))
+            ->with(['user.permissions', 'user.roles.permissions'])->orderBy('name')->get()
+            ->filter(fn (Employee $employee) => $employee->user->can('panel.access') && $employee->user->can('customers.view'));
+    }
+
     /** Null is installation-wide; [] denies access. Never cache across requests or users. */
     public function employeeIds(): ?array
     {

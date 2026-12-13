@@ -31,4 +31,11 @@ final class WarehouseProductDirectory
 
         return Product::with(['media', 'group.media'])->whereIn('id', $ids)->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())->get()->keyBy('id');
     }
+
+    public function idsBySku(array $skus): array
+    {
+        WorkspaceAccess::check('Inventory', 'inventory.manage');
+
+        return Product::whereIn('sku', $skus)->pluck('id', 'sku')->all();
+    }
 }

@@ -35,7 +35,7 @@ class CoreServiceProvider extends ModuleServiceProvider
             $registry->register(
                 'shortcuts', 'دسترسی سریع', 'Core', 'panel.access',
                 'core::dashboard.widgets.shortcuts',
-                fn () => ['storefront' => app(ModuleAccess::class)->available('Storefront')], 200
+                fn () => [], 200
             );
 
             return $registry;

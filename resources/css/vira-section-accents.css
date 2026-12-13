@@ -2,6 +2,8 @@
 #jstudio .v4-app { --frame-bg: #edf2f5; --frame-line: #d9e2e8; --navigation-ink: #147d80; --navigation-soft: #e3efef; }
 #jstudio .v4-app :is([data-navigation-group="commerce"]),
 #jstudio .v4-app[data-navigation-accent="commerce"] { --navigation-ink: #3568b0; --navigation-soft: #e5edf9; }
+#jstudio .v4-app [data-navigation-group="finance"],
+#jstudio .v4-app[data-navigation-accent="finance"] { --navigation-ink: #247459; --navigation-soft: #e2f1e9; }
 #jstudio .v4-app :is([data-navigation-group="catalog"]),
 #jstudio .v4-app[data-navigation-accent="catalog"] { --navigation-ink: #7960ad; --navigation-soft: #ede8f5; }
 #jstudio .v4-app :is([data-navigation-group="inventory"]),

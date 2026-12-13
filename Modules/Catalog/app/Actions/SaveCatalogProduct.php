@@ -276,7 +276,6 @@ final class SaveCatalogProduct
             $prefix.'.gtin' => ['nullable', new Gtin, Rule::unique('products', 'gtin')->ignore($id)],
             $prefix.'.minimum_stock' => 'sometimes|integer|between:0,1000000',
             $prefix.'.is_active' => ['required', 'boolean'],
-            $prefix.'.is_published' => ['required', 'boolean'],
         ];
     }
 

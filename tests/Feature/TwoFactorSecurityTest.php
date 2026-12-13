@@ -130,16 +130,15 @@ class TwoFactorSecurityTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_non_management_user_is_denied_and_website_only_user_can_enroll(): void
+    public function test_only_erp_staff_can_enroll(): void
     {
         $this->seed();
         $user = User::factory()->create(['password' => 'test-only-password']);
         $this->actingAs($user)->get('/account/security')->assertForbidden();
         $this->post('/account/security/enable', ['current_password' => 'test-only-password'])->assertForbidden();
-        $user->givePermissionTo('website.access');
+        $user->assignRole('operator');
         $this->get('/account/security')->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
         $this->post('/account/security/enable', ['current_password' => 'test-only-password'])->assertOk();
-        $this->get('/panel')->assertForbidden();
     }
 
     public function test_disabling_the_account_invalidates_pending_challenge(): void

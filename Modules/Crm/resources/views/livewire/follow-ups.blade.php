@@ -1,5 +1,5 @@
 <div class="commerce-surface v-workspace v-unified-workspace v-guided-operations v-crm-followups">
-    <x-commerce.heading title="پیگیری مشتریان" description="کارهای امروز و پیگیری‌های بعدی مشتریان را یک‌جا مدیریت کنید." icon="calendar-days" focus-ref="operationsHeading">
+    <x-commerce.heading :title="\Modules\Crm\Livewire\FollowUpsPage::TITLE" description="کارهای امروز و پیگیری‌های بعدی مشتریان را یک‌جا مدیریت کنید." icon="calendar-days" focus-ref="operationsHeading">
         @can('crm.manage')<button type="button" class="s-btn s-mainbtn" wire:click="create"><i data-lucide="plus"></i> پیگیری جدید</button>@endcan
     </x-commerce.heading>
     <x-workspace.feedback :notice="$notice" />

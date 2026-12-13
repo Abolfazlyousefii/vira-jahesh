@@ -4,7 +4,6 @@ namespace Modules\Core\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Support\WorkspaceDestinationResolver;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -87,8 +86,7 @@ final class AccountSecurityController extends Controller
 
     private function authorizeAccount(Request $request): void
     {
-        $areas = app(WorkspaceDestinationResolver::class)->for($request->user());
-        abort_unless($areas['erp'] || $areas['website'], 403);
+        abort_unless($request->user()->can('panel.access'), 403);
     }
 
     private function validateCode(Request $request): void

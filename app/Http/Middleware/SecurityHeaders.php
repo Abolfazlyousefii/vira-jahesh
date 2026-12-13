@@ -24,9 +24,9 @@ final class SecurityHeaders
             $response->headers->set('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=()');
         }
         // Do not trigger another user/database lookup while rendering an exception.
-        if (auth()->guard('web')->hasUser() || $request->is('panel', 'panel/*', 'site-admin', 'site-admin/*', 'workspace', 'admin',
+        if (auth()->guard('web')->hasUser() || $request->is('/', 'panel', 'panel/*', 'workspace', 'admin',
             'account', 'account/*', 'login', 'login/*', 'logout', 'forgot-password', 'reset-password', 'reset-password/*',
-            'two-factor-challenge', 'user/*', 'livewire*', 'internal/original-shop-session')) {
+            'two-factor-challenge', 'user/*', 'livewire*')) {
             $response->headers->set('Cache-Control', 'no-store, private');
         }
 

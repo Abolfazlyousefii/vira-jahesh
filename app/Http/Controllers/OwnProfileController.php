@@ -3,15 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Fortify\UpdateUserPassword;
-use App\Support\WorkspaceDestinationResolver;
+use App\Support\ModuleAccess;
 use Illuminate\Http\Request;
 
 class OwnProfileController extends Controller
 {
     private function authorizeManagement(Request $request): void
     {
-        $destinations = app(WorkspaceDestinationResolver::class)->for($request->user());
-        abort_unless($destinations['erp'] || $destinations['website'], 403);
+        abort_unless(app(ModuleAccess::class)->available('Core') && $request->user()->can('panel.access'), 403);
     }
 
     public function show(Request $request)

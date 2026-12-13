@@ -11,6 +11,7 @@ use Modules\Catalog\Models\Product;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Inventory\Models\ProductStockOperation as Operation;
 use Modules\Inventory\Models\StockBalance;
+use Modules\Inventory\Support\StocktakeFreeze;
 
 final class ProductStockOperation
 {
@@ -43,6 +44,7 @@ final class ProductStockOperation
                 $op = Operation::create(['request_token' => $token, 'request_hash' => $hash, 'kind' => $kind, 'warehouse_id' => $warehouse, 'target_warehouse_id' => $target, 'reason' => $reason, 'lines' => [], 'user_id' => auth()->id()]);
                 $recorded = [];
                 foreach ($lines as $line) {
+                    app(StocktakeFreeze::class)->check($warehouse, $line['product_id'], 'lines');
                     $balance = StockBalance::firstOrCreate(['warehouse_id' => $warehouse, 'product_id' => $line['product_id']], ['quantity' => 0]);
                     $balance = StockBalance::whereKey($balance->id)->lockForUpdate()->firstOrFail();
                     $before = ['quantity' => (int) $balance->quantity, 'blocked' => (int) $balance->blocked, 'version' => (int) $balance->version];

@@ -14,7 +14,7 @@ final class InvoiceProductDirectory
         $term = str_replace(['%', '_'], '', WorkspaceAccess::digits(mb_substr($search, 0, 160)));
         $matches = app(ProductDirectory::class)->search()->reorder()
             ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$term.'%')->orWhere('sku', 'like', '%'.$term.'%')
-                ->orWhere('barcode', $term)->orWhere('category', 'like', '%'.$term.'%')
+                ->orWhere('barcode', $term)->orWhere('gtin', $term)->orWhere('category', 'like', '%'.$term.'%')
                 ->orWhereHas('group', fn ($group) => $group->where('name', 'like', '%'.$term.'%')->orWhere('sku', 'like', '%'.$term.'%'))
                 ->orWhereHas('legacyCodeAlias', fn ($alias) => $alias->where('old_sku', 'like', '%'.$term.'%'))))
             ->when($category !== '', fn ($q) => $q->where('category', $category))
@@ -37,6 +37,25 @@ final class InvoiceProductDirectory
         $product = app(ProductDirectory::class)->search()->findOrFail($productId);
 
         return app(ProductDirectory::class)->search()->when($product->group_id, fn ($q) => $q->where('group_id', $product->group_id), fn ($q) => $q->whereKey($productId))->get();
+    }
+
+    public function exactScan(string $code): ?Product
+    {
+        WorkspaceAccess::check('Sales', 'sales.manage');
+        $products = app(ProductDirectory::class)->search();
+
+        return (clone $products)->where('barcode', $code)->first()
+            ?? (clone $products)->where('gtin', $code)->first()
+            ?? $products->where('sku', $code)->first();
+    }
+
+    public function familyForCode(string $code): ?Product
+    {
+        WorkspaceAccess::check('Sales', 'sales.manage');
+
+        return app(ProductDirectory::class)->search()
+            ->whereHas('group', fn ($group) => $group->where('sku', $code))
+            ->orderBy('id')->first();
     }
 
     public function memberIds(int $productId): array

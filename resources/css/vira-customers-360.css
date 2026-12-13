@@ -1,6 +1,6 @@
 /* Vira Customers 360: five restrained accents over a navy/neutral application shell.
    teal=actions, blue=customers, purple=CRM, amber=inventory, coral=sales/refunds.
-   These styles are scoped to the V4 panel; Storefront remains independent. */
+   These styles are scoped to the V4 panel. */
 #jstudio .v4-app {
   --navy: #193847;
   --navy-deep: #15313e;
@@ -24,7 +24,6 @@
 #jstudio .v4-app .nav-link[data-vira-area='Inventory'] { --nav-color: #e6b47a; }
 #jstudio .v4-app .nav-link[data-vira-area='Sales'],
 #jstudio .v4-app .nav-link[data-vira-area='Pos'] { --nav-color: #f09b9a; }
-#jstudio .v4-app .nav-link[data-vira-area='Storefront'] { --nav-color: #77b6ee; }
 #jstudio .v4-app .nav-link[data-vira-area='Core'] { --nav-color: #95ddd0; }
 #jstudio .v4-app .nav-link[data-vira-area] .icon { color: var(--nav-color); opacity: .85; }
 #jstudio .v4-app .nav-link[data-vira-area].active { background: rgba(255,255,255,.085); box-shadow: inset -3px 0 0 var(--nav-color); }
@@ -238,5 +237,4 @@
 #jstudio .v4-app .workspace[data-vira-section='catalog'],
 #jstudio .v4-app .workspace[data-vira-section='inventory'] { --s-primary: #bd8040; --s-soft: #fcf3e8; }
 #jstudio .v4-app .workspace[data-vira-section='sales'] { --s-primary: #c36d70; --s-soft: #fbefef; }
-#jstudio .v4-app .workspace[data-vira-section='storefront'],
 #jstudio .v4-app .workspace[data-vira-section='core'] { --s-primary: #128f84; --s-soft: #e8f6f2; }

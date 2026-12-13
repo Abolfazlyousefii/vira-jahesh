@@ -12,7 +12,6 @@
 #jstudio .invoice-composer-v3 svg{width:18px;height:18px;flex-shrink:0}
 #jstudio .invoice-composer-v3 button{font-family:inherit;cursor:pointer}
 #jstudio .invoice-composer-v3 button:disabled{opacity:.5;cursor:not-allowed}
-#jstudio .invoice-composer-v3 .ic-surface{background:#fff;border:1px solid var(--border);border-radius:13px;min-width:0}
 #jstudio .invoice-composer-v3 .ic-heading,#jstudio .invoice-composer-v3 .ic-heading>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #jstudio .invoice-composer-v3 .ic-heading{margin:0 0 20px}
 #jstudio .invoice-composer-v3 .ic-icon{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;flex-shrink:0}
@@ -24,9 +23,6 @@
 #jstudio .invoice-composer-v3 .amber{color:var(--amber);background:var(--amber-soft)}
 #jstudio .invoice-composer-v3 .sky{color:var(--sky);background:var(--sky-soft)}
 #jstudio .invoice-composer-v3 .red{color:var(--red);background:var(--red-soft)}
-#jstudio .invoice-composer-v3 .ic-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
-#jstudio .invoice-composer-v3 .ic-editor{min-width:0}
-#jstudio .invoice-composer-v3 .ic-context{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(120px,1fr)) minmax(115px,.9fr);gap:16px;padding:18px;margin-bottom:18px}
 #jstudio .invoice-composer-v3 :is(label,.ic-field){font-size:12px;display:block;color:#526c7c}
 #jstudio .invoice-composer-v3 .ic-field{display:flex;flex-direction:column;gap:7px}
 #jstudio .invoice-composer-v3 .ic-label-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
@@ -42,12 +38,8 @@
 #jstudio .invoice-composer-v3 .ic-results button{display:flex;justify-content:space-between;gap:8px;text-align:start;padding:10px;border:0;border-radius:6px;background:#fff;width:100%;color:var(--ink);font-size:12px}
 #jstudio .invoice-composer-v3 .ic-results button:hover,#jstudio .invoice-composer-v3 .ic-results button:focus{background:var(--blue-soft)}
 #jstudio .invoice-composer-v3 .ic-results p{padding:10px}
-#jstudio .invoice-composer-v3 .ic-select,#jstudio .invoice-composer-v3 .ic-date{display:flex;align-items:center;gap:7px;min-height:43px}
-#jstudio .invoice-composer-v3 .ic-select select{border:0;background:none;min-width:0;width:100%;padding:5px 0}
 #jstudio .invoice-composer-v3 :is(input:not([type=checkbox]),textarea,select){color:var(--ink);font:12px/1.8 Vazir,Tahoma,sans-serif}
 #jstudio .invoice-composer-v3 input[type=checkbox]{accent-color:var(--teal);width:16px;height:16px;flex-shrink:0}
-#jstudio .invoice-composer-v3 .ic-section-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px}
-#jstudio .invoice-composer-v3 .ic-section-heading>div{display:flex;align-items:center;gap:9px}
 #jstudio .invoice-composer-v3 .ic-badge{display:inline-block;padding:2px 6px;border-radius:5px;font-size:11px;white-space:nowrap}
 #jstudio .invoice-composer-v3 .ic-quick-search{padding:0 18px 14px;position:relative}
 #jstudio .invoice-composer-v3 .ic-quick-search>.ic-search{border-color:#dce8e7;background:#fcfefd}
@@ -67,37 +59,12 @@
 #jstudio .invoice-composer-v3 .ic-quantity button{border:0;width:30px;flex-shrink:0;padding:0;background:#fcfdff;color:#617d91;font-size:16px}
 #jstudio .invoice-composer-v3 .ic-quantity input{width:42px;min-width:0;border:0;border-radius:0;padding:0;text-align:center;background:transparent}
 #jstudio .invoice-composer-v3 .ic-remove{border:0;background:var(--rose-soft);color:var(--rose);border-radius:7px;width:30px;height:30px;font-size:20px}
-#jstudio .invoice-composer-v3 .ic-add-another{border:0;border-radius:0 0 12px 12px;background:#fff;width:100%;padding:14px;color:var(--lavender);font-size:12px}
 #jstudio .invoice-composer-v3 .ic-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:35px 12px;color:var(--muted)}
-#jstudio .invoice-composer-v3 .ic-extras{display:flex;gap:10px;align-items:start;flex-wrap:wrap;margin-top:16px}
-#jstudio .invoice-composer-v3 .ic-extras details{background:white;border:1px solid var(--border);border-radius:10px;min-width:140px;padding:0;flex:1}
-#jstudio .invoice-composer-v3 .ic-extras summary{display:flex;align-items:center;gap:8px;list-style:none;padding:11px 14px;cursor:pointer;color:var(--peach);background:var(--peach-soft);border-radius:9px}
-#jstudio .invoice-composer-v3 .ic-extras .ic-visit summary{color:var(--rose);background:var(--rose-soft)}
-#jstudio .invoice-composer-v3 .ic-extras details>label,#jstudio .invoice-composer-v3 .ic-extras .ic-location-fields{margin:12px}
 #jstudio .invoice-composer-v3 :is(textarea,.ic-customer-dialog input,.ic-location-fields input,.ic-location-fields select){width:100%;border:1px solid #dce5ed;border-radius:7px;background:white;padding:9px 10px;margin-top:5px;min-height:40px}
 #jstudio .invoice-composer-v3 .ic-location-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#jstudio .invoice-composer-v3 .ic-summary-column{position:sticky;top:94px}
-#jstudio .invoice-composer-v3 .ic-summary{padding:20px}
-#jstudio .invoice-composer-v3 .ic-summary header{display:flex;align-items:center;gap:10px;margin-bottom:20px}
-#jstudio .invoice-composer-v3 .ic-summary header .ic-icon{width:42px;height:45px}
-#jstudio .invoice-composer-v3 .ic-summary h2{margin-bottom:4px}
-#jstudio .invoice-composer-v3 .ic-summary-line{display:flex;align-items:center;justify-content:space-between;padding:8px 0 16px;color:var(--muted);font-size:12px}
-#jstudio .invoice-composer-v3 .ic-grand-total{background:#e5f4ed;border:1px solid #cde7da;border-radius:11px;color:#36785c;padding:16px;margin-bottom:20px}
-#jstudio .invoice-composer-v3 .ic-grand-total>span{display:block;font-size:12px;margin-bottom:7px}
-#jstudio .invoice-composer-v3 .ic-grand-total strong{font-size:25px}
-#jstudio .invoice-composer-v3 .ic-grand-total>div{font-size:11px;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
-#jstudio .invoice-composer-v3 .ic-payments{margin:0;padding:0;border:0}
-#jstudio .invoice-composer-v3 .ic-payments legend{font-size:12px;margin-bottom:10px}
-#jstudio .invoice-composer-v3 .ic-payments>div{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-#jstudio .invoice-composer-v3 .ic-payment{display:flex;align-items:center;flex-direction:column;gap:7px;border:1px solid transparent;border-radius:10px;padding:12px 5px;min-height:68px;font-size:11px;opacity:.72}
-#jstudio .invoice-composer-v3 .ic-payment.selected{opacity:1;border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
 #jstudio .invoice-composer-v3 .ic-checkbox{display:flex;align-items:center;gap:8px;font-size:12px;margin:16px 0;line-height:1.9}
 #jstudio .invoice-composer-v3 .ic-submit{background:var(--navy);color:white;border-color:var(--navy);font-weight:700;justify-content:space-between}
-#jstudio .invoice-composer-v3 .ic-summary .ic-submit{width:100%;margin-top:16px;min-height:44px}
-#jstudio .invoice-composer-v3 .ic-footnote{font-size:11px;color:var(--muted);line-height:1.9;margin-top:12px}
 #jstudio .invoice-composer-v3 .ic-error{color:#a52e38;font-size:12px;line-height:1.9;margin:8px 0}
-#jstudio .invoice-composer-v3 .ic-terms{margin-top:14px}
-#jstudio .invoice-composer-v3 .ic-balance{display:flex;flex-direction:column;gap:4px;color:var(--lavender);font-size:12px;padding-top:10px}
 #jstudio .invoice-composer-v3 .ic-drawer{position:fixed;inset:0 0 0 auto;margin:0;height:100dvh;max-height:100dvh;width:min(760px,94vw);max-width:100%;padding:0;border:0;border-inline-end:1px solid var(--border);border-radius:0;background:white;color:var(--ink);overflow:hidden}
 #jstudio .invoice-composer-v3 dialog::backdrop{background:#17354455;backdrop-filter:blur(3px)}
 #jstudio .invoice-composer-v3 .ic-drawer-header{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border)}
@@ -140,14 +107,12 @@
 #jstudio .invoice-composer-v3 :is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid var(--teal);outline-offset:3px}
 #jstudio .invoice-composer-v3 .ic-search:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #416cc410}
 #jstudio .invoice-composer-v3 .ic-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media(max-width:1200px){#jstudio .invoice-composer-v3 .ic-layout{grid-template-columns:minmax(0,1fr) 270px;gap:14px}#jstudio .invoice-composer-v3 .ic-context{grid-template-columns:1fr 1fr;padding:14px}#jstudio .invoice-composer-v3 .ic-customer{grid-column:1/-1}#jstudio .invoice-composer-v3 .ic-cart th,#jstudio .invoice-composer-v3 .ic-cart td{padding:10px 8px}}
-@media(max-width:960px){#jstudio .invoice-composer-v3 .ic-layout{grid-template-columns:1fr}#jstudio .invoice-composer-v3 .ic-summary-column{position:static}#jstudio .invoice-composer-v3 .ic-summary .ic-submit{position:sticky;bottom:12px;box-shadow:0 3px 14px #17354420}#jstudio .invoice-composer-v3 .ic-cart{min-width:650px}}
-@media(max-width:600px){#jstudio .invoice-composer-v3 .ic-heading{align-items:flex-start;gap:8px}#jstudio .invoice-composer-v3 .ic-heading h1{font-size:20px}#jstudio .invoice-composer-v3 .ic-heading>a{font-size:10px;padding:7px}#jstudio .invoice-composer-v3 .ic-context{gap:12px}#jstudio .invoice-composer-v3 .ic-section-heading{padding:12px;gap:6px}#jstudio .invoice-composer-v3 .ic-section-heading>div{gap:6px}#jstudio .invoice-composer-v3 .ic-section-heading h2{font-size:13px}#jstudio .invoice-composer-v3 .ic-section-heading .ic-icon{display:none}#jstudio .invoice-composer-v3 .ic-cart{min-width:0}#jstudio .invoice-composer-v3 .ic-cart thead{display:none}#jstudio .invoice-composer-v3 .ic-cart tbody{display:block}#jstudio .invoice-composer-v3 .ic-cart tr{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;position:relative;border-bottom:1px solid var(--border)}#jstudio .invoice-composer-v3 .ic-cart td{padding:0;border:0;min-width:0}#jstudio .invoice-composer-v3 .ic-cart td:first-child{grid-column:1/-1;padding-inline-end:25px}#jstudio .invoice-composer-v3 .ic-cart td:last-child{position:absolute;inset-inline-end:10px;top:12px}#jstudio .invoice-composer-v3 .ic-cart td:not(:first-child):not(:last-child)::before{content:attr(data-label);display:block;font-size:10px;color:var(--muted);margin-bottom:3px}#jstudio .invoice-composer-v3 .ic-extras{display:block}#jstudio .invoice-composer-v3 .ic-extras details{margin-bottom:10px}#jstudio .invoice-composer-v3 .ic-drawer{width:100vw}#jstudio .invoice-composer-v3 .ic-catalog-view{padding:14px}#jstudio .invoice-composer-v3 .ic-catalog-grid{gap:9px}#jstudio .invoice-composer-v3 .ic-catalog-grid article{padding:8px}#jstudio .invoice-composer-v3 .ic-catalog-grid article>div{flex-direction:column;gap:4px}#jstudio .invoice-composer-v3 .ic-variant-table th,#jstudio .invoice-composer-v3 .ic-variant-table td{padding:8px 5px}#jstudio .invoice-composer-v3 .ic-variant-table .ic-quantity{width:90px}#jstudio .invoice-composer-v3 .ic-variant-table .ic-quantity button{width:25px}#jstudio .invoice-composer-v3 .ic-variant-table .ic-quantity input{width:38px}#jstudio .invoice-composer-v3 .ic-variant-table td{font-size:10px}#jstudio .invoice-composer-v3 .ic-variant-title,#jstudio .invoice-composer-v3 .ic-variant-filters,#jstudio .invoice-composer-v3 .ic-variant-footer{padding:12px}#jstudio .invoice-composer-v3 .ic-variant-content>.ic-search{margin:0 12px}#jstudio .invoice-composer-v3 .ic-variant-footer .ic-submit{min-width:145px}#jstudio .invoice-composer-v3 .ic-variant-filters .ic-checkbox{width:100%}#jstudio .invoice-composer-v3 .ic-variant-table td:nth-child(2){max-width:115px;overflow-wrap:anywhere}}
+@media(max-width:1200px){#jstudio .invoice-composer-v3 .ic-customer{grid-column:1/-1}#jstudio .invoice-composer-v3 .ic-cart th,#jstudio .invoice-composer-v3 .ic-cart td{padding:10px 8px}}
+@media(max-width:960px){#jstudio .invoice-composer-v3 .ic-cart{min-width:650px}}
+@media(max-width:600px){#jstudio .invoice-composer-v3 .ic-heading{align-items:flex-start;gap:8px}#jstudio .invoice-composer-v3 .ic-heading h1{font-size:20px}#jstudio .invoice-composer-v3 .ic-heading>a{font-size:10px;padding:7px}#jstudio .invoice-composer-v3 .ic-cart{min-width:0}#jstudio .invoice-composer-v3 .ic-cart thead{display:none}#jstudio .invoice-composer-v3 .ic-cart tbody{display:block}#jstudio .invoice-composer-v3 .ic-cart tr{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;position:relative;border-bottom:1px solid var(--border)}#jstudio .invoice-composer-v3 .ic-cart td{padding:0;border:0;min-width:0}#jstudio .invoice-composer-v3 .ic-cart td:first-child{grid-column:1/-1;padding-inline-end:25px}#jstudio .invoice-composer-v3 .ic-cart td:last-child{position:absolute;inset-inline-end:10px;top:12px}#jstudio .invoice-composer-v3 .ic-cart td:not(:first-child):not(:last-child)::before{content:attr(data-label);display:block;font-size:10px;color:var(--muted);margin-bottom:3px}#jstudio .invoice-composer-v3 .ic-drawer{width:100vw}#jstudio .invoice-composer-v3 .ic-catalog-view{padding:14px}#jstudio .invoice-composer-v3 .ic-catalog-grid{gap:9px}#jstudio .invoice-composer-v3 .ic-catalog-grid article{padding:8px}#jstudio .invoice-composer-v3 .ic-catalog-grid article>div{flex-direction:column;gap:4px}#jstudio .invoice-composer-v3 .ic-variant-table th,#jstudio .invoice-composer-v3 .ic-variant-table td{padding:8px 5px}#jstudio .invoice-composer-v3 .ic-variant-table .ic-quantity{width:90px}#jstudio .invoice-composer-v3 .ic-variant-table .ic-quantity button{width:25px}#jstudio .invoice-composer-v3 .ic-variant-table .ic-quantity input{width:38px}#jstudio .invoice-composer-v3 .ic-variant-table td{font-size:10px}#jstudio .invoice-composer-v3 .ic-variant-title,#jstudio .invoice-composer-v3 .ic-variant-filters,#jstudio .invoice-composer-v3 .ic-variant-footer{padding:12px}#jstudio .invoice-composer-v3 .ic-variant-content>.ic-search{margin:0 12px}#jstudio .invoice-composer-v3 .ic-variant-footer .ic-submit{min-width:145px}#jstudio .invoice-composer-v3 .ic-variant-filters .ic-checkbox{width:100%}#jstudio .invoice-composer-v3 .ic-variant-table td:nth-child(2){max-width:115px;overflow-wrap:anywhere}}
 @media(pointer:coarse){#jstudio .invoice-composer-v3 .ic-quantity{height:44px}#jstudio .invoice-composer-v3 .ic-close{width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){#jstudio .invoice-composer-v3 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
-#jstudio .invoice-composer-v3 .ic-mobile-dock{display:none}
-@media(max-width:960px){#jstudio .invoice-composer-v3{padding-bottom:85px}#jstudio .invoice-composer-v3 .ic-mobile-dock{display:flex;position:fixed;inset:auto 0 0;z-index:40;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dce5ed;box-shadow:0 -4px 20px #17354408}#jstudio .invoice-composer-v3 .ic-mobile-dock>span{font-size:15px;font-weight:700;color:var(--mint)}#jstudio .invoice-composer-v3 .ic-summary{scroll-margin-top:85px}}
+@media(max-width:960px){#jstudio .invoice-composer-v3{padding-bottom:85px}}
 
 #jstudio .invoice-composer-v3 .v-product-thumb{display:inline-grid;place-items:center;flex-shrink:0;overflow:hidden}#jstudio .invoice-composer-v3 .v-product-thumb img{width:100%;height:100%;object-fit:contain}
 
@@ -163,29 +128,11 @@
  #jstudio .invoice-composer-v3 .ic-variant-table th:nth-child(5){width:98px}
  #jstudio .invoice-composer-v3 .ic-variant-table td:nth-child(2){max-width:none}
 }
-
-/* Keep the reference accents on surfaces/icons; strengthen small text contrast. */
-#jstudio .invoice-composer-v3 .ic-badge.mint,#jstudio .invoice-composer-v3 .ic-payment.mint{color:#2c7052}
 #jstudio .invoice-composer-v3 .ic-badge.amber{color:#815b13}
-#jstudio .invoice-composer-v3 .ic-extras .ic-note summary{color:#91502f}
-#jstudio .invoice-composer-v3 .ic-extras .ic-visit summary{color:#8e456c}
-/* Invoice composer polish: compact hierarchy and short, interruptible feedback. */
-#jstudio .invoice-composer-v3 .ic-context{padding:14px 16px;gap:12px;margin-bottom:14px;border-block-start:3px solid var(--blue-soft)}
 #jstudio .invoice-composer-v3 .ic-heading{margin-bottom:16px}
-#jstudio .invoice-composer-v3 .ic-section-heading{padding:13px 16px;background:#faf9fd;border-radius:12px 12px 0 0;border-bottom:1px solid #eee8f5}
 #jstudio .invoice-composer-v3 .ic-quick-search{padding:12px 16px}
 #jstudio .invoice-composer-v3 .ic-empty{padding:24px 12px;gap:10px;min-height:180px;background:#fdfcfe;border-radius:0 0 12px 12px}
 #jstudio .invoice-composer-v3 .ic-empty>.ic-icon{width:48px;height:48px;border-radius:15px}
-#jstudio .invoice-composer-v3 .ic-summary{padding:17px;border-block-start:3px solid #cde7da;box-shadow:0 5px 20px #17354405}
-#jstudio .invoice-composer-v3 .ic-summary header{margin-bottom:12px}
-#jstudio .invoice-composer-v3 .ic-grand-total{padding:13px 15px;margin-bottom:16px}
-#jstudio .invoice-composer-v3 .ic-grand-total strong{font-variant-numeric:tabular-nums;font-size:27px;color:#276b4e}
-#jstudio .invoice-composer-v3 .ic-payment{position:relative;opacity:1;background:#f8fafc;color:#536b7b;border-color:#e4e9ec;min-height:64px;padding:10px 5px}
-#jstudio .invoice-composer-v3 .ic-payment.blue.selected{background:var(--blue-soft);color:#345caa}
-#jstudio .invoice-composer-v3 .ic-payment.mint.selected{background:var(--mint-soft);color:#2c7052}
-#jstudio .invoice-composer-v3 .ic-payment.lavender.selected{background:var(--lavender-soft);color:#7544a8}
-#jstudio .invoice-composer-v3 .ic-payment.selected::after{content:'✓';position:absolute;inset-block-start:3px;inset-inline-end:6px;font-size:11px}
-#jstudio .invoice-composer-v3 .ic-submit-hint{margin-top:9px;color:#536b7b;font-size:11px;line-height:1.9}
 #jstudio .invoice-composer-v3 .ic-drawer-header{background:#f4f7fc;min-height:74px;border-bottom-color:#dce5f3}
 #jstudio .invoice-composer-v3 .ic-catalog-grid article{padding:12px;box-shadow:0 2px 6px #17354403}
 #jstudio .invoice-composer-v3 .ic-catalog-card{gap:7px}
@@ -199,23 +146,17 @@
 #jstudio .invoice-composer-v3 .ic-loading{padding:8px 0;color:var(--blue);font-size:12px}
 #jstudio .invoice-composer-v3 .ic-pending{opacity:.45;pointer-events:none}
 #jstudio .invoice-composer-v3 .ic-spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;vertical-align:middle;animation:ic-spin .7s linear infinite}
-#jstudio .invoice-composer-v3 :is(.ic-button,.ic-payment,.ic-search,.ic-catalog-grid article,.ic-quantity button,.ic-remove,.ic-close){transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease,transform .15s ease}
-#jstudio .invoice-composer-v3 :is(.ic-button,.ic-payment,.ic-close,.ic-quantity button):active:not(:disabled){transform:translateY(1px)}
 #jstudio .invoice-composer-v3 .ic-drawer[open]{animation:ic-drawer-in .22s cubic-bezier(.2,.8,.2,1)}
 #jstudio .invoice-composer-v3 .ic-customer-dialog[open]{animation:ic-dialog-in .18s ease-out}
 #jstudio .invoice-composer-v3 dialog[open]::backdrop{animation:ic-backdrop-in .18s ease-out}
 #jstudio .invoice-composer-v3 .ic-cart tbody tr{animation:ic-line-in .55s ease-out}
 #jstudio .invoice-composer-v3 .ic-variant-view{animation:ic-view-in .16s ease-out}
-#jstudio .invoice-composer-v3 .ic-extras details[open]>:not(summary){animation:ic-view-in .18s ease-out}
-#jstudio .invoice-composer-v3 .ic-extras summary::after{content:'＋';margin-inline-start:auto;font-size:15px}
-#jstudio .invoice-composer-v3 .ic-extras details[open] summary::after{content:'−'}
 @media(hover:hover){
  #jstudio .invoice-composer-v3 .ic-catalog-grid article:hover{border-color:#b9c9e8;box-shadow:0 5px 16px #1735440b}
  #jstudio .invoice-composer-v3 .ic-button.quiet:hover{background:#f4f7fb;border-color:#c5d2df}
  #jstudio .invoice-composer-v3 .ic-button.ic-submit:hover:not(:disabled){background:#224a5e;box-shadow:0 4px 10px #17354418}
  #jstudio .invoice-composer-v3 .ic-quantity button:hover{background:var(--blue-soft);color:var(--blue)}
  #jstudio .invoice-composer-v3 .ic-remove:hover{background:#fbe0e0;color:#a52e38}
- #jstudio .invoice-composer-v3 .ic-payment:hover{border-color:#afc0cf}
 }
 @keyframes ic-drawer-in{from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:translateX(0)}}
 @keyframes ic-dialog-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -224,11 +165,135 @@
 @keyframes ic-line-in{from{background:#dff3e8}to{background:transparent}}
 @keyframes ic-spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){
- #jstudio .invoice-composer-v3 .ic-context{padding:12px;gap:9px}
  #jstudio .invoice-composer-v3 .ic-catalog-card> :is(img,.v-product-thumb){height:96px}
  #jstudio .invoice-composer-v3 .ic-catalog-grid article{padding:9px}
  #jstudio .invoice-composer-v3 .ic-catalog-grid article>div{align-items:stretch}
  #jstudio .invoice-composer-v3 .ic-catalog-grid article>div>button{width:100%;min-height:40px}
 }
+
 @media(pointer:coarse){#jstudio .invoice-composer-v3 .ic-remove{width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){#jstudio .invoice-composer-v3 *,#jstudio .invoice-composer-v3 *::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#jstudio .invoice-composer-v3 { max-width: 1080px; margin-inline: auto; }
+#jstudio .invoice-composer-v3 .ic-sheet {
+    --sheet-inset: 20px;
+    background: white;
+    border: 1px solid #dce5eb;
+    border-radius: 12px;
+    min-width: 0;
+}
+#jstudio .invoice-composer-v3 .ic-heading { gap: 8px 12px; margin-bottom: 12px; }
+#jstudio .invoice-composer-v3 .ic-heading-title { min-width: 0; flex-wrap: wrap; justify-content: flex-start; gap: 0 12px; }
+#jstudio .invoice-composer-v3 .ic-heading-title h1 { line-height: 1.45; }
+#jstudio .invoice-composer-v3 .ic-heading > a { flex-shrink: 0; }
+#jstudio .invoice-composer-v3 .ic-save-status { color: #516c7c; font-size: 11px; }
+#jstudio .invoice-composer-v3 .ic-save-status bdi { margin-inline-start: 4px; white-space: nowrap; }
+#jstudio .invoice-composer-v3 .ic-autosave-confirmed { color: #20694f; }
+#jstudio .invoice-composer-v3 .ic-autosave-offline { margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: #faefd9; color: #794d15; }
+#jstudio .invoice-composer-v3 .ic-context {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 12px 16px;
+    padding: 14px var(--sheet-inset);
+}
+#jstudio .invoice-composer-v3 .ic-context .ic-field { gap: 4px; min-width: 0; }
+#jstudio .invoice-composer-v3 .ic-customer-entry { position: relative; }
+#jstudio .invoice-composer-v3 .ic-customer-add { padding: 6px; width: 43px; flex-shrink: 0; }
+#jstudio .invoice-composer-v3 .ic-label-row { margin-bottom: 4px; min-height: 22px; }
+#jstudio .invoice-composer-v3 .ic-label-row .ic-text { padding: 0 5px; }
+#jstudio .invoice-composer-v3 .ic-results { top: calc(100% + 4px); }
+#jstudio .invoice-composer-v3 .ic-control {
+    width: 100%;
+    min-width: 0;
+    height: 43px;
+    padding-inline: 8px;
+    border: 1px solid #dce5ed;
+    border-radius: 8px;
+    background-color: white;
+}
+#jstudio .invoice-composer-v3 .ic-item-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px var(--sheet-inset);
+    background: #f5f8fb;
+    border-block: 1px solid #e3ebf0;
+}
+#jstudio .invoice-composer-v3 .ic-item-caption { display: flex; align-items: baseline; gap: 8px; }
+#jstudio .invoice-composer-v3 .ic-quick-search { padding: 0; min-width: 0; }
+#jstudio .invoice-composer-v3 .ic-quick-search > .ic-search { background: white; border-color: #dce5ed; }
+#jstudio .invoice-composer-v3 .ic-quick-results { inset-inline: 0; top: calc(100% + 4px); }
+#jstudio .invoice-composer-v3 .ic-quick-results > span { display: block; padding: 8px; }
+#jstudio .invoice-composer-v3 .ic-quick-results button { gap: 10px; align-items: center; }
+#jstudio .invoice-composer-v3 .ic-quick-results button:is(:hover, :focus-visible) { background: var(--blue-soft); }
+#jstudio .invoice-composer-v3 .ic-sheet-empty { text-align: center; padding: 28px 12px; color: #526c7c; }
+#jstudio .invoice-composer-v3 .ic-cart :is(th,td) { padding: 9px 10px; }
+#jstudio .invoice-composer-v3 .ic-cart :is(th,td):first-child { padding-inline-start: var(--sheet-inset); }
+#jstudio .invoice-composer-v3 .ic-cart th { color: #536f81; }
+#jstudio .invoice-composer-v3 .ic-product :is(img,.v-product-thumb) { width: 36px; height: 36px; }
+#jstudio .invoice-composer-v3 .ic-remove { background: transparent; color: #9c3f56; }
+#jstudio .invoice-composer-v3 .ic-remove:hover { background: #fbe0e0; }
+#jstudio .invoice-composer-v3 .ic-items-error { padding: 4px var(--sheet-inset); }
+#jstudio .invoice-composer-v3 .ic-options { border-block: 1px solid #e3ebf0; }
+#jstudio .invoice-composer-v3 .ic-options > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px var(--sheet-inset);
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+    color: #294d60;
+}
+#jstudio .invoice-composer-v3 .ic-options > summary::-webkit-details-marker { display: none; }
+#jstudio .invoice-composer-v3 .ic-options summary small { margin-inline-start: 5px; }
+#jstudio .invoice-composer-v3 .ic-option-chevron { margin-inline-start: auto; }
+#jstudio .invoice-composer-v3 .ic-options[open] .ic-option-chevron { rotate: 180deg; }
+#jstudio .invoice-composer-v3 .ic-option-fields {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,2fr);
+    align-items: start;
+    gap: 9px 14px;
+    padding: 0 var(--sheet-inset) 12px;
+}
+#jstudio .invoice-composer-v3 .ic-visit-fields { grid-column: 1/-1; }
+#jstudio .invoice-composer-v3 .ic-option-fields .ic-checkbox { display: flex; margin: 4px 0; min-height: 40px; }
+#jstudio .invoice-composer-v3 .ic-location-fields { grid-template-columns: repeat(2, minmax(0,1fr)); margin-block: 8px; }
+#jstudio .invoice-composer-v3 .ic-checkout {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(100px, auto) auto;
+    align-items: end;
+    gap: 8px 17px;
+    padding: 12px var(--sheet-inset);
+    background: #f7fafb;
+    border-radius: 0 0 12px 12px;
+}
+#jstudio .invoice-composer-v3 .ic-checkout .ic-field { gap: 4px; }
+#jstudio .invoice-composer-v3 .ic-payment-field { max-width: 210px; }
+#jstudio .invoice-composer-v3 .ic-checkout .ic-checkbox { display: flex; margin: 6px 0 0; }
+#jstudio .invoice-composer-v3 .ic-checkout-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding-block-end: 4px; color: #1d5e51; min-width: 0; }
+#jstudio .invoice-composer-v3 .ic-checkout-total > span { flex-basis: 100%; color: #4c6575; font-size: 11px; }
+#jstudio .invoice-composer-v3 .ic-checkout-total > strong { color: #234e42; font-size: 21px; line-height: 1.5; overflow-wrap: anywhere; }
+#jstudio .invoice-composer-v3 .ic-checkout-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+#jstudio .invoice-composer-v3 .ic-checkout-actions .ic-button { min-height: 43px; }
+#jstudio .invoice-composer-v3 :is(.ic-checkout-help, .ic-checkout-error, .ic-terms-fields) { grid-column: 1/-1; }
+#jstudio .invoice-composer-v3 .ic-terms-fields { grid-row: 2; }
+
+@media (max-width: 600px) {
+    #jstudio .invoice-composer-v3 .ic-sheet { --sheet-inset: 11px; }
+    #jstudio .invoice-composer-v3 .ic-heading { align-items: center; }
+    #jstudio .invoice-composer-v3 .ic-heading-title { display: block; }
+    #jstudio .invoice-composer-v3 .ic-context { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    #jstudio .invoice-composer-v3 .ic-context .ic-control,
+    #jstudio .invoice-composer-v3 :is(.ic-button,.ic-search) { min-height: 44px; }
+    #jstudio .invoice-composer-v3 .ic-item-toolbar { grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+    #jstudio .invoice-composer-v3 .ic-quick-search { grid-column: 1/-1; grid-row: 2; }
+    #jstudio .invoice-composer-v3 .ic-cart tr { gap: 8px; padding: 10px 11px; }
+    #jstudio .invoice-composer-v3 .ic-cart td { height: auto; min-height: 0; padding: 0; }
+    #jstudio .invoice-composer-v3 .ic-cart td:first-child { padding-inline: 0 32px; }
+    #jstudio .invoice-composer-v3 .ic-option-fields { grid-template-columns: minmax(0,1fr); }
+    #jstudio .invoice-composer-v3 .ic-options summary small { display: none; }
+    #jstudio .invoice-composer-v3 .ic-checkout { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px 10px; }
+    #jstudio .invoice-composer-v3 .ic-checkout-actions { grid-column: 1/-1; }
+}

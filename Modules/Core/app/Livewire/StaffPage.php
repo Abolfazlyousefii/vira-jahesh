@@ -465,10 +465,10 @@ class StaffPage extends WorkspacePage
         $this->linkingEmployeeId = null;
         $this->form = [...$user->only(['name', 'phone', 'is_active']), 'access' => StaffAccess::empty()];
         foreach ($this->form['access'] as $section => $level) {
+            $prefix = StaffAccess::permissionPrefix($section);
             $this->form['access'][$section] = match ($section) {
-                'website' => ($user->can('website.manage') || $user->can('storefront.manage')) ? 'manage' : ($user->can('website.access') ? 'view' : 'none'),
                 'settings' => $user->can('settings.manage') ? 'manage' : 'none',
-                default => $user->can($section.'.manage') ? 'manage' : ($user->can($section.'.view') ? 'view' : 'none'),
+                default => $user->can($prefix.'.manage') ? 'manage' : ($user->can($prefix.'.view') ? 'view' : 'none'),
             };
         }
         $this->reset('password', 'password_confirmation', 'notice');
@@ -510,6 +510,10 @@ class StaffPage extends WorkspacePage
             'password' => [$existing ? 'nullable' : 'required', 'string', 'min:12', 'max:128', 'confirmed'],
         ];
         foreach (StaffAccess::sections() as $section => $label) {
+            if (StaffAccess::ownerControlled($section) && ! isset($this->form['access'][$section])) {
+                $prefix = StaffAccess::permissionPrefix($section);
+                $this->form['access'][$section] = $existing?->can($prefix.'.manage') ? 'manage' : ($existing?->can($prefix.'.view') ? 'view' : 'none');
+            }
             $rules['form.access.'.$section] = ['required', Rule::in($section === 'settings' ? ['none', 'manage'] : ['none', 'view', 'manage'])];
         }
 
@@ -604,30 +608,19 @@ class StaffPage extends WorkspacePage
 
     private function rolesForAccess(array $access): array
     {
-        $erpSections = ['customers', 'catalog', 'inventory', 'sales', 'pos', 'crm', 'settings'];
-        $roles = [];
-
+        $erpSections = ['customers', 'catalog', 'inventory', 'sales', 'pos', 'crm', 'settings', ...array_keys(StaffAccess::FULFILLMENT_PERMISSIONS)];
         foreach ($erpSections as $section) {
             if (($access[$section] ?? 'none') !== 'none') {
-                $roles[] = 'operator';
-                break;
+                return ['operator'];
             }
         }
 
-        if (($access['website'] ?? 'none') !== 'none') {
-            $roles[] = 'website_operator';
-        }
-
-        if ($roles === []) {
-            $roles[] = 'staff';
-        }
-
-        return $roles;
+        return ['staff'];
     }
 
     private function checkBaseRole(): void
     {
-        if (StaffAccess::operatorRoleReady() === false || StaffAccess::websiteOperatorRoleReady() === false || StaffAccess::staffRoleReady() === false) {
+        if (StaffAccess::operatorRoleReady() === false || StaffAccess::staffRoleReady() === false) {
             throw ValidationException::withMessages(['form.access' => 'نقش پایهٔ کارکنان دسترسی سفارشی دارد؛ پیش از ساخت یا ویرایش همکار، تنظیم نقش را بررسی کنید.']);
         }
     }

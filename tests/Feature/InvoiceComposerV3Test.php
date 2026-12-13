@@ -12,9 +12,11 @@ use Modules\Catalog\Models\ProductGroup;
 use Modules\Customers\Models\Customer;
 use Modules\Inventory\Actions\StockLedger;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Sales\Actions\ManageProforma;
 use Modules\Sales\Actions\RecordReturn;
 use Modules\Sales\Actions\RecordSale;
 use Modules\Sales\Livewire\InvoiceWorkspace;
+use Modules\Sales\Models\Proforma;
 use Modules\Sales\Models\Sale;
 use Tests\TestCase;
 
@@ -48,7 +50,7 @@ class InvoiceComposerV3Test extends TestCase
         $quantities = $f['products']->take(20)->mapWithKeys(fn ($p) => [$p->id => '۲'])->all();
         $page = Livewire::test(InvoiceWorkspace::class)->call('openProduct', $first->id)
             ->assertViewHas('variants', fn ($v) => $v->count() === 80)
-            ->call('applyVariants', $quantities)->assertHasNoErrors()
+            ->call('applyVariants', $quantities)->assertHasNoErrors()->assertSet('catalogOpen', true)
             ->assertSet('items', fn ($v) => count($v) === 20 && array_sum(array_column($v, 'quantity')) === 40)
             ->assertViewHas('total', 4000040);
         $page->call('openProduct', $first->id)->call('applyVariants', $quantities)
@@ -57,6 +59,37 @@ class InvoiceComposerV3Test extends TestCase
         $this->assertDatabaseCount('sales', 0);
         $this->assertSame(10, app(StockLedger::class)->quantities($f['warehouse']->id, [$first->id])[$first->id]);
         $page->call('openProduct', $first->id)->call('applyVariants', [])->assertSet('items', []);
+    }
+
+    public function test_proforma_scanner_selects_only_exact_sellable_items_and_uses_the_central_warehouse(): void
+    {
+        $fixture = $this->fixture(2);
+        $fixture['warehouse']->update(['name' => 'مرکزی', 'purpose' => 'central']);
+        Warehouse::create(['name' => 'آغاز فهرست', 'purpose' => 'returns']);
+        [$first, $second] = $fixture['products'];
+        $first->update(['barcode' => '2000000000015']);
+        $second->update(['barcode' => '2000000000022', 'sale_enabled' => false]);
+
+        $page = Livewire::test(InvoiceWorkspace::class)
+            ->assertSet('warehouseId', (string) $fixture['warehouse']->id)
+            ->call('scanBarcode', '۲۰۰۰۰۰۰۰۰۰۰۱۵')
+            ->assertHasNoErrors()
+            ->assertSet('items.0.product_id', $first->id)
+            ->assertSet('items.0.quantity', 1)
+            ->call('scanBarcode', $fixture['group']->sku)
+            ->assertSet('detailProductId', $first->id)
+            ->assertSet('items.0.quantity', 1)
+            ->call('scanBarcode', '20000')
+            ->assertHasErrors('barcode')
+            ->call('scanBarcode', $second->barcode)
+            ->assertHasErrors('barcode')
+            ->assertSet('items.0.quantity', 1);
+        $this->assertSame('draft', Proforma::sole()->status);
+        $this->assertSame(10, app(StockLedger::class)->quantities($fixture['warehouse']->id, [$first->id])[$first->id]);
+        config(['vira.modules.Catalog.enabled' => false]);
+        $page->call('scanBarcode', $first->barcode)->assertNotFound();
+        config(['vira.modules.Catalog.enabled' => true, 'vira.proformas.enabled' => false]);
+        Livewire::test(InvoiceWorkspace::class)->call('scanBarcode', $first->barcode)->assertNotFound();
     }
 
     public function test_hidden_invalid_foreign_and_short_stock_quantities_cannot_partially_replace_cart(): void
@@ -96,7 +129,12 @@ class InvoiceComposerV3Test extends TestCase
         $customer = Customer::create(['name' => 'مشتری', 'mobile' => '09123456789']);
         $page = Livewire::test(InvoiceWorkspace::class)->call('addItem', $p->id)->set('paymentMethod', 'terms')
             ->call('completeSale')->assertHasErrors(['termsNote', 'customerId']);
-        $page->call('selectCustomer', $customer->id)->set('termsNote', 'پرداخت پس از تحویل')->call('completeSale')->assertHasNoErrors();
+        $page->update(calls: [['method' => 'completeSale', 'params' => [], 'path' => '']], updates: ['termsNote' => 'پرداخت پس از تحویل'])
+            ->assertHasErrors('customerId')->assertSee('مشتری فروش شرایطی را انتخاب کنید.');
+        $page->call('selectCustomer', $customer->id)->call('completeSale')->assertHasNoErrors();
+        $this->assertDatabaseCount('sales', 0);
+        $document = Proforma::sole();
+        app(ManageProforma::class)->review($document->id, $document->version, 'approve', 'شرایط فروش تأیید شد');
         $sale = Sale::firstOrFail();
         $this->assertSame(0, $sale->received_toman);
         $this->assertSame(100001, $sale->balance_toman);

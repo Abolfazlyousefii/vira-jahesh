@@ -6,6 +6,5 @@
     "Sales": true,
     "Crm": true,
     "Pos": true,
-    "Storefront": true,
-    "WebsiteAdmin": true
+    "Accounting": true
 }

@@ -19,9 +19,9 @@ final class CatalogStockProjection
         $balance = StockBalance::whereColumn('product_id', 'products.id')->when($warehouse, fn ($q) => $q->where('warehouse_id', $warehouse));
         $products->selectSub((clone $balance)->selectRaw('COALESCE(SUM(quantity),0)'), 'physical')
             ->selectSub((clone $balance)->selectRaw('COALESCE(SUM(blocked),0)'), 'blocked')
-            ->selectSub((clone $balance)->selectRaw('COALESCE(SUM(quantity - blocked),0)'), 'free');
+            ->selectSub((clone $balance)->sumFree(), 'free');
         if ($filter !== '') {
-            $free = (clone $balance)->selectRaw('COALESCE(SUM(quantity - blocked),0)');
+            $free = (clone $balance)->sumFree();
             if ($filter === 'available') {
                 $products->where($free, '>', 0);
             } elseif ($filter === 'empty') {

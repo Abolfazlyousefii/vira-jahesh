@@ -9,14 +9,21 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Modules\Catalog\Actions\WarehouseProductDirectory;
 use Modules\Catalog\Models\Product;
+use Modules\Core\Models\Employee;
+use Modules\Inventory\Actions\ProductStockOperation;
+use Modules\Inventory\Actions\SaveSupplier;
 use Modules\Inventory\Actions\SaveWarehouseDocument;
 use Modules\Inventory\Actions\WarehouseDocumentDirectory;
 use Modules\Inventory\Livewire\WarehouseDocumentEditor;
+use Modules\Inventory\Livewire\WarehouseSettingsPage;
+use Modules\Inventory\Livewire\WarehouseWorkspacePage;
 use Modules\Inventory\Models\StockBalance;
 use Modules\Inventory\Models\StockDocument;
-use Modules\Inventory\Models\Supplier;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseDocument;
+use Modules\Inventory\Models\WarehouseTransferShortcut;
+use Modules\Sales\Actions\RecordReturn;
+use Modules\Sales\Actions\RecordSale;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
@@ -41,6 +48,170 @@ class WarehouseWorkspaceTest extends TestCase
             'reason' => 'تکمیل شعبه', 'reference' => 'REQ-1', 'lines' => [['product_id' => $a->id, 'quantity' => 3, 'note' => 'سالم'], ['product_id' => $b->id, 'quantity' => 5]]];
 
         return compact('user', 'source', 'target', 'a', 'b', 'payload');
+    }
+
+    public function test_operational_archive_and_warehouse_settings_have_separate_roles(): void
+    {
+        $f = $this->fixture();
+        $this->get(route('panel.inventory'))->assertOk()->assertSee('حواله‌های انبار')->assertSee('آرشیو حواله‌ها')->assertSee('تنظیمات انبار')->assertDontSee('تعریف انبار');
+        $this->get('/panel/inventory/types')->assertRedirect(route('panel.inventory'));
+        $this->get('/panel/settings/warehouses')->assertOk()->assertSee('تعریف انبار')->assertSee('تنظیم انبار مرکزی');
+
+        $reader = User::factory()->create();
+        $reader->assignRole('operator');
+        $reader->givePermissionTo('inventory.view');
+        $this->actingAs($reader)->get(route('panel.inventory'))->assertOk()->assertDontSee('ثبت سند جدید')
+            ->assertDontSee('href="'.route('panel.sales').'"', false);
+        $this->get('/panel/settings/warehouses')->assertForbidden();
+
+        config(['vira.modules.Inventory.enabled' => false]);
+        $this->actingAs($f['user'])->get('/panel/inventory/types')->assertNotFound();
+    }
+
+    public function test_purchase_receipts_are_reached_and_highlighted_under_warehouse_documents(): void
+    {
+        $this->fixture();
+        $overview = route('panel.inventory');
+        $purchaseArchive = route('panel.inventory.purchases');
+
+        $this->get('/panel')->assertOk()->assertDontSee('href="'.$purchaseArchive.'"', false);
+        $this->get($overview)->assertOk()->assertSee('href="'.$purchaseArchive.'"', false)
+            ->assertSee('href="'.route('panel.inventory.documents.create', ['kind' => 'purchase']), false);
+        $this->get($purchaseArchive)->assertOk()->assertSee('<h1>رسیدهای خرید</h1>', false)
+            ->assertSee('href="'.$overview.'" data-vira-area="Inventory" class="nav-sub-link active"', false);
+
+        $reader = User::factory()->create();
+        $reader->givePermissionTo(['panel.access', 'inventory.view']);
+        $this->actingAs($reader)->get($purchaseArchive)->assertOk()->assertDontSee('ثبت خرید');
+        $this->get(route('panel.inventory.documents.create', ['kind' => 'purchase']))->assertForbidden();
+
+        config(['vira.modules.Inventory.enabled' => false]);
+        $this->get($purchaseArchive)->assertNotFound();
+    }
+
+    public function test_archive_distinguishes_warehouse_posting_from_supplier_accounting(): void
+    {
+        $f = $this->fixture();
+        $f['source']->update(['purpose' => 'central']);
+        $supplier = app(SaveSupplier::class)->handle('تأمین‌کننده آزمون');
+        $save = app(SaveWarehouseDocument::class);
+        $draft = $save->handle((string) Str::uuid(), $f['payload']);
+        $purchase = $save->handle((string) Str::uuid(), [
+            'kind' => 'purchase', 'warehouse_id' => $f['source']->id, 'supplier_id' => $supplier->id,
+            'reason' => 'رسید آزمون', 'lines' => [['product_id' => $f['a']->id, 'quantity' => 2, 'unit_cost_toman' => 1200]],
+        ], finalize: true);
+
+        $this->get(route('panel.inventory'))->assertOk()->assertSee('قطعی انبار')->assertSee('پیش‌نویس');
+        $this->get(route('panel.inventory.purchases'))->assertOk()->assertSee('مبلغ رسید به تومان')->assertSee('2,400')
+            ->assertSee('پرداخت تأمین‌کننده و صدور سند حسابداری در ویرا در دسترس نیست.');
+        Livewire::test(WarehouseWorkspacePage::class)->call('preview', 'new', $draft->id)
+            ->assertSee('پیش‌نویس اثری بر موجودی ندارد.');
+        Livewire::test(WarehouseWorkspacePage::class, ['purchases' => true])->call('preview', 'new', $purchase->id)
+            ->assertSee('موجودی انبار مقصد افزایش یافته است.')->assertSee('پرداخت تأمین‌کننده و صدور سند حسابداری در ویرا در دسترس نیست.');
+    }
+
+    public function test_clearing_advanced_filters_keeps_the_current_archive_and_quick_filters(): void
+    {
+        $f = $this->fixture();
+
+        Livewire::test(WarehouseWorkspacePage::class, ['documentKind' => 'transfer'])
+            ->set('search', 'تکمیل')->set('warehouse', (string) $f['source']->id)->set('status', 'draft')
+            ->set('actor', (string) $f['user']->id)->set('dateFrom', '۱۴۰۵/۰۹/۰۱')->call('applyFilters')
+            ->assertSee('فیلترهای تکمیلی فعال')->call('clearAdvancedFilters')
+            ->assertSet('actor', '')->assertSet('from', '')->assertSet('dateFrom', '')->assertSet('limit', 20)
+            ->assertSet('documentKind', 'transfer')->assertSet('search', 'تکمیل')
+            ->assertSet('warehouse', (string) $f['source']->id)->assertSet('status', 'draft');
+    }
+
+    public function test_type_archives_keep_their_own_scope_through_search_preview_and_export(): void
+    {
+        $f = $this->fixture();
+        $action = app(SaveWarehouseDocument::class);
+        $action->handle((string) Str::uuid(), [...$f['payload'], 'reason' => 'یادداشت انتقال آزمایشی']);
+        $showroom = $action->handle((string) Str::uuid(), [...$f['payload'], 'kind' => 'showroom', 'reason' => 'یادداشت شوروم آزمایشی']);
+
+        $this->get('/panel/inventory/types/transfer?kind=showroom')->assertOk()->assertSee('آرشیو انتقال بین‌انباری')->assertSee('یادداشت انتقال آزمایشی')->assertDontSee('یادداشت شوروم آزمایشی');
+        $this->get('/panel/inventory/types/showroom')->assertOk()->assertSee('یادداشت شوروم آزمایشی')->assertDontSee('یادداشت انتقال آزمایشی');
+        $this->get('/panel/inventory/types/transfer/print-list?kind=showroom')->assertOk()->assertSee('یادداشت انتقال آزمایشی')->assertDontSee('یادداشت شوروم آزمایشی');
+        $csv = $this->get('/panel/inventory/types/transfer/csv?kind=showroom')->assertOk()->assertDownload('warehouse-documents.csv')->streamedContent();
+        $this->assertStringContainsString('یادداشت انتقال آزمایشی', $csv);
+        $this->assertStringNotContainsString('یادداشت شوروم آزمایشی', $csv);
+        Livewire::test(WarehouseWorkspacePage::class, ['documentKind' => 'transfer'])->call('clearFilters')->assertSee('یادداشت انتقال آزمایشی')
+            ->assertDontSee('یادداشت شوروم آزمایشی')->call('preview', 'new', $showroom->id)->assertNotFound();
+        $this->get('/panel/inventory/types/waste')->assertNotFound();
+    }
+
+    public function test_related_archives_use_existing_scoped_returns_and_stock_counts(): void
+    {
+        $f = $this->fixture();
+        $f['a']->update(['price_toman' => 1000, 'is_active' => true]);
+        $sale = app(RecordSale::class)->handle((string) Str::uuid(), $f['source']->id, null, [['product_id' => $f['a']->id, 'quantity' => 2]], 'direct');
+        app(RecordReturn::class)->handle((string) Str::uuid(), $sale->items()->sole()->id, 1, 'دلیل ویژه مرجوعی', 'cash', true);
+        $version = StockBalance::where('warehouse_id', $f['source']->id)->where('product_id', $f['b']->id)->value('version');
+        $count = app(ProductStockOperation::class)->handle((string) Str::uuid(), 'count', $f['source']->id, null, [['product_id' => $f['b']->id, 'quantity' => 8, 'version' => $version]], 'دلیل ویژه اصلاح');
+
+        $this->get('/panel/inventory/types/sale-return')->assertOk()->assertSee('دلیل ویژه مرجوعی')->assertSee(route('panel.sales.show', $sale->id))->assertDontSee('دلیل ویژه اصلاح');
+        $this->get('/panel/inventory/types/stock-count')->assertOk()->assertSee('دلیل ویژه اصلاح')->assertDontSee('دلیل ویژه مرجوعی');
+        $this->get(route('panel.inventory.documents.show', ['source' => 'stock-count', 'documentId' => $count->id]))->assertOk()->assertSee('دلیل ویژه اصلاح');
+
+        $viewer = User::factory()->create();
+        $viewer->givePermissionTo(['panel.access', 'inventory.view', 'catalog.view']);
+        $this->actingAs($viewer)->get('/panel/inventory/types/sale-return')->assertForbidden();
+        $this->get('/panel/inventory/types/sale-return/csv?kind=transfer')->assertForbidden();
+        $viewer->givePermissionTo('sales.view');
+        Employee::create(['user_id' => $viewer->id, 'name' => $viewer->name, 'position_title' => 'فروشنده', 'is_active' => true]);
+        $this->get('/panel/inventory/types/sale-return')->assertOk()->assertDontSee('دلیل ویژه مرجوعی');
+        $this->get('/panel/inventory/types/sale-return/print-list')->assertOk()->assertDontSee('دلیل ویژه مرجوعی');
+        $this->assertDatabaseCount('stock_movements', 3);
+    }
+
+    public function test_independent_receipt_and_issue_use_a_single_stock_effect_and_keep_audit(): void
+    {
+        $f = $this->fixture();
+        $save = app(SaveWarehouseDocument::class);
+        $input = [...$f['payload'], 'target_warehouse_id' => null];
+        $receiptId = (string) Str::uuid();
+        $receipt = $save->handle($receiptId, [...$input, 'kind' => 'receipt'], finalize: true);
+        $this->assertSame($receipt->id, $save->handle($receiptId, [...$input, 'kind' => 'receipt'], finalize: true)->id);
+        $this->assertDatabaseCount('stock_movements', 2);
+        $this->assertDatabaseHas('stock_movements', ['reference' => 'warehouse-document:'.$receipt->id, 'delta' => 3]);
+
+        $issue = $save->handle((string) Str::uuid(), [...$input, 'kind' => 'issue'], finalize: true);
+        $this->assertDatabaseHas('stock_movements', ['reference' => 'warehouse-document:'.$issue->id, 'delta' => -3]);
+        $this->assertDatabaseHas('stock_balances', ['product_id' => $f['a']->id, 'warehouse_id' => $f['source']->id, 'quantity' => 10]);
+        $this->assertDatabaseCount('stock_documents', 0);
+        $this->get(route('panel.inventory.documents.csv', ['kind' => 'issue']))->assertOk()->assertDownload('warehouse-documents.csv');
+    }
+
+    public function test_shortcut_prefills_transfer_and_warehouse_rename_keeps_document_snapshot(): void
+    {
+        $f = $this->fixture();
+        $doc = app(SaveWarehouseDocument::class)->handle((string) Str::uuid(), $f['payload'], finalize: true);
+        Livewire::test(WarehouseSettingsPage::class, ['editor' => true, 'warehouseId' => $f['source']->id])
+            ->set('form.name', 'نام تازه انبار')->call('saveWarehouse')->assertRedirect(route('panel.warehouse-settings'));
+        $this->assertSame('مرکزی', $doc->fresh()->warehouse_name);
+        $this->assertSame('نام تازه انبار', $f['source']->fresh()->name);
+        Livewire::test(WarehouseSettingsPage::class)->set('shortcut.name', 'ارسال به شعبه')
+            ->set('shortcut.warehouse_id', (string) $f['source']->id)->set('shortcut.target_warehouse_id', (string) $f['target']->id)
+            ->call('saveShortcut')->assertHasNoErrors();
+        $shortcut = WarehouseTransferShortcut::sole();
+        Livewire::withQueryParams(['shortcut' => $shortcut->id])->test(WarehouseDocumentEditor::class)
+            ->assertSet('kind', 'transfer')->assertSet('warehouseId', (string) $f['source']->id)->assertSet('targetWarehouseId', (string) $f['target']->id);
+        $this->assertDatabaseCount('stock_movements', 4);
+    }
+
+    public function test_warehouse_excel_rows_replace_quantities_and_reject_invalid_batches_atomically(): void
+    {
+        $f = $this->fixture();
+        $product = Product::create(['name' => 'کالا با صفر ابتدایی', 'sku' => '000123', 'unit' => 'عدد']);
+        $draft = Livewire::withQueryParams(['kind' => 'receipt'])->test(WarehouseDocumentEditor::class)
+            ->set('warehouseId', (string) $f['source']->id)
+            ->set('pasteRows', "۰۰۰۱۲۳\t۲")->call('applyPastedRows')->assertHasNoErrors()
+            ->assertSet('lines.0.product_id', $product->id)->assertSet('lines.0.quantity', '2');
+        $draft->set('pasteRows', "000123\t4")->call('applyPastedRows')->assertSet('lines.0.quantity', '4');
+        $draft->set('pasteRows', "000123\t5\n000123\t6")->call('applyPastedRows')->assertHasErrors('pasteRows')->assertSet('lines.0.quantity', '4');
+        $draft->set('pasteRows', "000123\t5\nPOOR-SKU\t2")->call('applyPastedRows')->assertHasErrors('pasteRows')->assertSet('lines.0.quantity', '4');
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
     public function test_persistent_draft_does_not_move_stock_and_finalization_is_atomic_and_retry_safe(): void
@@ -95,7 +266,8 @@ class WarehouseWorkspaceTest extends TestCase
     public function test_purchase_keeps_exact_costs_and_showroom_uses_transfer_ledger(): void
     {
         $f = $this->fixture();
-        $supplier = Supplier::create(['name' => 'تأمین‌کننده']);
+        $f['source']->update(['purpose' => 'central']);
+        $supplier = app(SaveSupplier::class)->handle('تأمین‌کننده');
         $data = [...$f['payload'], 'kind' => 'purchase', 'supplier_id' => $supplier->id,
             'lines' => [['product_id' => $f['a']->id, 'quantity' => 2, 'unit_cost_toman' => 100001]]];
         $doc = app(SaveWarehouseDocument::class)->handle((string) Str::uuid(), $data, finalize: true);

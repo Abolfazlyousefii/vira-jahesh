@@ -1,11 +1,11 @@
 # Vira — یکپارچه با جهش
 
 ## Product and scope
-- Current local website-management decision (2026-11-27): run the original Laravel Shop application privately as a PHP 8.3 sidecar; do not rewrite its settings. `/site-admin/settings` enters its real backend when `VIRA_ORIGINAL_SHOP_ENABLED=true`. See `docs/original-shop-runtime.fa.md`. ERP remains Laravel 13. Data synchronization is not implemented; never point either app at the other's DB.
+- Current product scope (2026-12-13): Vira is an ERP for sales, inventory and accounting, with optional CRM and POS. The embedded storefront, site administration and the local Laravel Shop bridge were removed. Future websites run independently on WordPress, with a separately scoped plugin integration. See docs/product/04-storefront.fa.md.
 - Read `VIRA-PROJECT-CONTEXT.fa.md` for the full Persian product context; editable source documents are indexed in `docs/product/README.md`.
 - Keep implemented behavior distinct from planned requirements. After changing product scope or completing a milestone, update the relevant source documents and regenerate the consolidated context file.
-- One Laravel modular monolith: retail ERP, optional CRM, POS, public Storefront and WebsiteAdmin. WebsiteAdmin uses a separate adapted original-script admin theme at /site-admin; ERP uses V4 at /panel. Fortify is shared; /workspace selects authorized areas. See docs/site-and-software-separation.md.
-- This repository has a retail base plus catalog/staff, stock-document and reporting upgrades: product images/variants, owner-managed staff access, stock ledger, single-SKU purchase receipts/suppliers, atomic warehouse transfers, manual paid sales/POS and partial returns with manually confirmed refunds, filtered gross/refund/net reports with event CSV and permission-filtered low-stock alerts, CRM, widgets and a public catalog. Online checkout, supplier payments, profit/cost accounting and full accounting are not implemented. See docs/retail-reports.md and previous milestone reports.
+- One Laravel modular monolith with the V4 ERP panel at /panel and Fortify authentication.
+- This repository has a retail base plus catalog/staff, stock-document and reporting upgrades: product images/variants, owner-managed staff access, stock ledger, single-SKU purchase receipts/suppliers, atomic warehouse transfers, manual paid sales/POS and partial returns with manually confirmed refunds, filtered gross/refund/net reports with event CSV and permission-filtered low-stock alerts, CRM, widgets and an optional accounting foundation. Supplier payments, profit/cost accounting and full accounting are future work. See docs/retail-reports.md and previous milestone reports.
 - One business per installation for now. Tenant isolation and subscription billing are not implemented.
 - Persian RTL UI, local Vazir font, Blade + Livewire + Alpine. The approved V4 panel uses a fixed navy/teal identity, one light theme, and a right-hand sidebar. Do not restore palette swatches or dark-mode toggles.
 - Keep a calm, accessible, low-density V4 dashboard with three primary metrics, a true sales chart, due follow-ups, and recent invoices. More information belongs behind progressive disclosure, never fabricated demo data. See docs/panel-v4.md.
@@ -17,19 +17,18 @@
 - `Catalog`: product identity, variants and pricing.
 - `Inventory`: stock movement, physical purchase receipts/supplier identity, warehouse transfers and future reservations; purchase orders/accounting are not implemented.
 - `Sales`: orders, invoices, returns and payment state.
-- `Pos` and `Storefront`: sales channels; both call Sales actions. `WebsiteAdmin` owns the separate website-management shell/routes, while `Storefront` owns public rendering and homepage-section data. Never duplicate Catalog, Customers, Inventory or Sales data in WebsiteAdmin.
+- `Pos`: in-person sales channel that uses Sales actions.
 - Keep code in its owning module. Use named actions/contracts across module boundaries, not other modules' controllers or ad hoc stock updates.
 - Nwidart manages installation-level module loading. `ModuleAccess` checks configured availability and dependencies. Entitlements per customer organization are future scope.
 - Disabling a module must not delete its data. Never introduce public management routes.
 
-## Separate website and software management areas
-- Fortify login and the web session are shared. `/workspace` shows a picker when both destinations are authorized, otherwise redirects to the single authorized dashboard. /site-admin and /panel do not share a shell; see docs/site-and-software-separation.md.
-- `operator` grants ERP entry, `website_operator` grants website entry, and `staff` grants neither; employees may hold both operator roles. `owner` can access both.
-- The existing homepage editor lives at `/site-admin/homepage`; `/panel/storefront` is a compatibility redirect only. Website management stays in its separate shell; only permission-filtered cross-links belong in the ERP header. Never grant ERP access to website-only staff.
-- The public store is at / using the privately staged DefaultTheme; /shop-preview remains a compatibility preview. The admin head/CSS are privately adapted; full legacy backend has not been imported. See docs/imports/laravel-shop-1.19.8/REVIEW-2026-11-26.fa.md. Review each capability before porting migrations/UI; keep catalog, customer, stock and sales data in their existing modules.
+## ERP entry
+- Fortify uses /login and the ERP desk is /panel. The root, /admin and /workspace require Core and panel.access and redirect authorized users to /panel.
+- The owner and operator roles grant ERP entry. Staff without panel.access and historical website-only roles or grants never authorize ERP. The legacy website migration identity is retained so upgrades preserve historical records.
+- Update the existing ERP modules in place. Keep WordPress, its data store and the eventual plugin independent from the ERP deployment.
 
 ## Security and correctness
-- ERP routes require authentication, `panel.access`, Core/module availability and the relevant permission. Website-admin routes require authentication, `website.access`, WebsiteAdmin availability and the relevant management permission. The shared /workspace entry and navigation must expose only authorized destinations.
+- ERP routes require authentication, panel.access, Core/module availability and the relevant permission. Navigation must expose only authorized destinations.
 - Livewire mutation actions must also authorize; hiding a button does not enforce permission.
 - No default passwords, public staff registration, production secrets or customer data in commits.
 - Staff authentication supports canonical unique mobile + password and optional SMS OTP. Preserve legacy email login; when a synthetic 09...@vira.local alias changes, update it with the phone so the former number cannot keep authenticating.
@@ -47,13 +46,13 @@
 - Browser-check responsive layouts and interactions; honor reduced-motion preferences.
 
 ## Running
-- `composer dev` starts the local server on 127.0.0.1:8000, a queue worker, and Vite. Login is `/login`, shared management entry is `/workspace`, ERP is `/panel`, and website admin is `/site-admin`.
+- `composer dev` starts the local server on 127.0.0.1:8000, a queue worker, and Vite. Login is `/login` and ERP is `/panel`.
 - For XAMPP/Laragon Apache, document root must be this repository's `public/` folder. See `docs/local-development.md`.
 
 
 ## Current customer UI & five-accent design (2026-11-10)
 
-Use `docs/customers-360.md` for the reviewed customer directory, profile, demo-only seeding guard and semantic five-accent palette. Preserve customer IDs, historical Sales/Crm relationships, and module/permission gates. Never run `DemoRetailSeeder` against the main database. The V4 panel remains light-only; Storefront is independently styled.
+Use `docs/customers-360.md` for the reviewed customer directory, profile, demo-only seeding guard and semantic five-accent palette. Preserve customer IDs, historical Sales/Crm relationships, and module/permission gates. Never run `DemoRetailSeeder` against the main database. The V4 panel remains light-only.
 
 ## Catalog V2 (2026-11-11)
 
@@ -61,7 +60,7 @@ The approved Catalog V2 visual contract and module behavior are documented in `d
 
 ## Persian validation and error feedback (2026-11-11)
 
-All public-facing validation messages use local `lang/fa/validation.php`, field labels, and Persian HTTP fallback views. For new forms map array keys to Persian names; no technical or English exception text in UI. See `docs/persian-feedback.md`. Production stays `APP_DEBUG=false` and must keep original exceptions logged.
+All public-facing validation messages use local `lang/fa/validation.php`, field labels, and Persian HTTP fallback views. The shared form feedback component translates browser constraints inline without bypassing browser or server validation. Keep it loaded in Vira-owned shells. For new forms map array keys to Persian names; no technical or English exception text in UI. See `docs/persian-feedback.md`. Production stays `APP_DEBUG=false` and must keep original exceptions logged.
 
 ## Catalog auto SKU convention (2026-11-11)
 
@@ -84,24 +83,17 @@ Catalog product/group media on public local disk must use same-origin /storage/ 
 - Subsequent phases: hierarchical categories with safe legacy backfill; price history and previewed bulk adjustments; spreadsheet import/export with row validation; cross-module read-only stock and transaction tabs. Catalog must never mutate Inventory balances.
 
 
-## Public storefront and preserved Vira landing (2026-11-27)
+## Vira UI design, reference fidelity and browser acceptance
 
-- The root route / is now the customer-facing storefront. The product/marketing landing page and owner copy are preserved at /vira (vira.landing), per the latest user decision.
-- Keep storefront.home for the public store root. Published products remain under /shop and /shop/{id}; use the original theme when installed, with a real catalog fallback.
-- The preserved /vira landing must link «ورود به پنل مدیریت» to the real Fortify login route. Do not create a public management route or a fake login flow.
-- Preserve the existing owner-managed Hero, Features and CTA section settings. Update only the previous built-in default copy; never overwrite custom owner copy.
-- The landing uses the locally bundled Vazir font and its own scoped stylesheet. Keep responsive behavior, keyboard focus and reduced-motion support.
-- Do not show fabricated sales/customer/product metrics in the dashboard preview. Online checkout is not implemented and must not be advertised as active.
-- Optional Jahesh sales contact is configured with `VIRA_SALES_PHONE` / `config('vira.sales_phone')`. Do not expose a business customer's phone or Laravel's placeholder mail address as Jahesh contact information.
-
-
-## UI/UX Pro Max design workflow (owner request, 2026-11-27)
-
+- For panel design, implementation and polish, read `.agents/skills/vira-ui-quality/SKILL.md` and its `references/visual-contract.md` and `references/acceptance.md`. Read them directly when the host does not surface the repository skill.
 - Use the installed `ui-ux-pro-max` skill for UI/UX design and implementation work. Read its SKILL.md and query the relevant local guidance before making design decisions; use the detected Laravel/Blade/Livewire stack and RTL guidance.
 - Source: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill . Installation is environment-local; do not vendor the skill or its data into application assets.
 - Skill output is advisory. User decisions, repository access boundaries and approved Vira design take precedence: local Vazir, Persian RTL, one light theme, navy primary actions, fixed blue-gray frame and existing section accents. Never add dark-mode/palette selectors or replace the brand automatically.
+- Identify the exact owner-approved HTML demo, screenshot or Figma frame, the target route and comparable content states before editing. Carry the approved visual hierarchy, geometry, typography, spacing, density, colors and interactions into the existing Laravel/Blade/Livewire/Alpine/Vite stack and V4 shell. Scope CSS to the requested area and preserve routes, data, historical records, server permissions and module ownership.
 - For each requested screen, complete the coherent design and working interactions together, then verify desktop/mobile, keyboard focus, empty/loading/error states and permission/module visibility. Avoid fragmenting a single approved screen into cosmetic micro-phases.
 - Demo-only work must stay explicitly labeled and isolated from production customer data; do not turn an approved mockup into live functionality without implementing the real authorization and data contracts.
+- Before declaring an affected page complete, render the exact reference and real application in a browser using comparable scale and state, capture before/reference/after evidence, fix material differences and render again. Check at 1440px and 390px, plus 320px, 768px and 1024px for layout changes. Use isolated data and verify applicable interactions, accessibility and console errors. Run the relevant project test and build checks.
+- Report visual and functional results separately using `docs/design/visual-qa-report-template.fa.md`. If reference or browser access blocks the comparison, report Visual QA as blocked and identify the missing evidence. Browser smoke checks, build success and screenshot baselines alone cannot establish reference fidelity. Review intentional baseline changes and keep business data, credentials and private captures out of Git.
 
 ## Invoice composer V3 and conditional sales (2026-12-11)
 
@@ -147,14 +139,14 @@ Catalog product/group media on public local disk must use same-origin /storage/ 
 
 ## Commerce shared presentation phase four (2026-12-11)
 
-- Use the shared commerce heading/badge/loading/unavailable Blade components and resources/css/commerce-presentation.css for the five commerce workspaces. Scope presentation under .v4-app .commerce-surface; never restyle Storefront/WebsiteAdmin with this layer. Preserve the approved V3 composer and four report tabs/chart geometry and eight series colors.
+- Use the shared commerce heading/badge/loading/unavailable Blade components and resources/css/commerce-presentation.css for the five commerce workspaces. Scope presentation under .v4-app .commerce-surface. Preserve the approved V3 composer and four report tabs/chart geometry and eight series colors.
 - Keep navy primary actions, visible focus, meaningful success/warning/error text plus color, readable labels and touch controls. Do not equate an unavailable finance source with zero recorded activity. Read-only empty states must not direct users to unauthorized writes.
 - Native commerce dialogs carry data-commerce-dialog. commerceDialog captures/restores a connected opener; preserveCommerceDialogFocus prefers an invalid field, then a dialog error, then autofocus, then another control when a morph loses focus. Do not steal focus while typing inside the dialog. Keep Tab wrapping, Escape and reduced-motion behavior.
 - Customer filters are a native dialog, not the former overlay/popover. Closing report date range also closes its calendar; keep selected calendar-day text white on navy. Calendar data adapters remain separate; this is not a new finance/date domain engine. See docs/commerce-phase4.fa.md. Next milestone: phase five acceptance and handoff.
 
 ## ERP mobile shell repair (2026-12-11)
 
-- Use panelNavigation and the shared header search rather than a second mobile navigation data source. Keep all destinations/actions permission and module filtered on the server. Mobile workspace switching lives in the account menu; the desktop shortcut remains.
+- Use panelNavigation and the shared header search rather than a second mobile navigation data source. Keep all destinations/actions permission and module filtered on the server. The account menu handles profile and sign-out.
 - Preserve the 920px drawer/header breakpoint, touch controls, focus trapping/restoration, inert background, scroll locking and reduced motion. Scope responsive adaptations in resources/css/vira-mobile.css to ERP only. Do not equate no document overflow with usable mobile UX; inspect density, controls, forms and local table scrolling. See docs/mobile-responsive-repair.fa.md.
 
 
@@ -180,11 +172,43 @@ Catalog product/group media on public local disk must use same-origin /storage/ 
 # Shared ERP printing (2026-12-12)
 
 - Existing ERP print views use `x-layouts.print` and the independent `resources/css/vira-print.css` Vite entry. Do not load panel/mobile styles into print documents. Keep monochrome A4, Tehran/Jalali dates, repeated table headers and exact historical invoice amounts/attribution. See docs/print-presentation.fa.md.
-- Sales/POS receipt print links must use `panel.sales.print` and its existing server authorization. Reports/lists retain their own filtered/scoped queries. Label printing retains physical dimensions and barcode quiet zones; do not apply document letterheads to labels. The original-shop sidecar is outside this print layer.
+- Sales/POS receipt print links must use `panel.sales.print` and its existing server authorization. Reports/lists retain their own filtered/scoped queries. Label printing retains physical dimensions and barcode quiet zones; do not apply document letterheads to labels.
+
+## Parties phase one (2026-12-12)
+
+- The Parties phase-one contract is documented in `docs/parties-phase-one.fa.md`. Core owns stable party identity; Customers and Inventory retain their role IDs and scoped data. Keep preview separate from the explicit backfill, and never link legacy roles automatically by name or phone.
+
+## Parties workspace (2026-12-12)
+
+- The directory, eight-section editor and profile contract is in `docs/parties-workspace.fa.md`. Preserve Party codes, role IDs, sales/document snapshots and authorization on every read, write, print, export and file request.
+- Shared supplemental profile data requires access to all existing roles. Banking, official identifiers and private documents have separate permissions. Only owners may grant those permissions in Staff. Keep financial identifiers, documents and internal notes out of directory results and search indexes.
+- Directory archival is reversible and preserves role data and historical documents. Sales and Inventory own invoices and receipts. Credit and settlement metadata has no posting, cheque, tax filing or automated credit effect.
 
 ## Warehouse workspace (2026-12-12)
 
-- `/panel/inventory` is now the approved warehouses/types card workspace, and `/panel/inventory/documents` the unified real archive. See docs/warehouse-workspace.fa.md; the prior warehouse plan is historical. Keep stock details inside the Catalog product profile.
+- `/panel/inventory` contains the warehouse operations overview and common document archive. Each type has its own server-scoped archive at `/panel/inventory/types/{documentKind}` or `/panel/inventory/purchases`; type scope applies to preview, print and CSV. Return history uses Sales visibility and never posts stock; correction history reads existing stock counts. Warehouse definitions, purchase destination and named transfer shortcuts belong at `/panel/settings/warehouses`. See docs/warehouse-workspace.fa.md.
 - SaveWarehouseDocument persists versioned multi-SKU drafts with no stock effect; final posting calls RecordStockDocument/StockLedger atomically for all lines with stable product locks, token/hash retry protection and rechecked free stock. Showroom is an immediate transfer to a real warehouse. New snapshots include unit/variant; legacy unknown units stay unknown.
 - Preserve legacy stock documents without replay or speculative grouping. Linked child documents must not duplicate new headers in the archive. New documents use WH- numbers, old single-SKU records SD-.
 - Every route/action/output rechecks Inventory and permissions. Draft edits require creator or owner plus inventory.manage. Warehouse access remains installation-wide. Personnel custody, reservations, staged transit, financial approval and document cancellation are not implemented. Sales returns must never restock twice.
+
+## Stocktake (2026-12-12)
+
+- `/panel/inventory/stocktakes` owns scoped sessions, blind counting, independent variance recount, approval and monochrome printing. See `docs/warehouse-stocktake.fa.md`. Stocktake management/count/review are separate grants; counters may not view the basis of their own session or approve its result.
+- Preserve the shared stock ledger freeze and stable cutoff. Open Sales dispatch within scope blocks start, since direct Sales already deducts book stock at issuance. Closing checks versions and blocked stock again. Both directional stock corrections, associated movements, and terminal state commit together; a repeat never posts another adjustment.
+- Use the same server scope for the planning preview and the session snapshot. Preserve full-family, exact SKU and category selection. Preview search filters presentation only. Bulk zero affects the active blind sheet only, logs each changed line and never posts stock. Bulk review applies only matching independent counts respecting blocked stock. Keeping the stock basis is an explicit, reasoned review decision.
+- Feature deactivation hides stocktake screens and preserves data and existing freezes. Close or cancel active sessions before deactivation. No accounting documents, reservations, fractional units, or bin balances are introduced.
+
+## Direct-sales proformas and reservations (2026-12-13)
+
+- Sales owns proforma state, snapshots and review history. Inventory owns warehouse/SKU reservations, free quantity and posting; stock writers use the shared warehouse lock. A draft holds nothing, a submitted reservation expires after the configured interval, and finance commits the reservation plus a single final Sale. Do not put proformas in sales reporting.
+- For these invoices only, shipment consumes the reservation and posts the linked warehouse issue in the same transaction. Historical/POS movements remain unchanged. Reject pre-dispatch returns and preserve the original conditional-sale return guard. Stocktake cannot overlap an active reservation. See docs/sales-proforma-reservations.fa.md.
+- The new-proforma flag only controls new starts. Keep fulfillment active while committed dispatches remain. Run the Laravel scheduler to persist expiry events; reads and stock checks honor expiration independently.
+- InvoiceWorkspace autosaves from the first added line, using the existing request token, scope and optimistic draft version. Search and presentation changes do not write drafts. Preserve client edits on reconnect while the form remains open. Visible invoice identifiers pad the existing IDs to five digits; proformas use the same width with the PF prefix. Preserve stored historical warehouse references and input compatibility for old four-digit invoice numbers.
+- Keep the invoice composer on one sheet with customer/warehouse, item search, payment, total and actions. Put seller, notes and visit details behind the inline disclosure. Preserve the existing catalog/variant drawer and confirmation rules.
+
+## Accounting foundation (2026-12-13)
+
+- `Accounting` owns the optional local book, fiscal years, chart, manual journal, counterparty attribution and posted-ledger reports. See `docs/finance-and-accounting-plan.fa.md`. Access to draft work, posting and configuration is separate. Core owns shared parties. Sales and Inventory remain operational when Accounting is disabled.
+- Preserve exact whole-toman amounts, explicit posting dates, book lock, sequential fiscal document numbers and balanced append-only postings. Amend a posted entry through its linked reversal. Reports include posted entries only. Treasury, automated integration and statutory year-end remain future phases.
+- Journal evidence is private and served only through the Accounting book boundary. Only an authorized editor can change evidence on the current draft. Posting preserves the reference and evidence with the document. Archive amounts and origin labels must come from persisted lines and document links.
+- `/panel/accounting/parties` uses posted party lines on trade receivables and payables, separately per role and fiscal year. List, statement, print, spreadsheet and journal preview share the Accounting book boundary. The opening balance includes only entries before the requested range in the selected fiscal year. Source filters preserve running balances. See `docs/finance-and-accounting-plan.fa.md`.

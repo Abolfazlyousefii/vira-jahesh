@@ -36,13 +36,17 @@ class InvoiceArchiveV2Test extends TestCase
             'channel' => 'direct', 'payment_method' => 'cash', 'total_toman' => 125000]);
     }
 
-    public function test_display_number_starts_at_4001_preserves_ids_and_is_searchable(): void
+    public function test_display_number_starts_at_00001_preserves_ids_and_is_searchable(): void
     {
         $user = $this->setupOwner();
         $sale = $this->invoice($user);
-        $this->assertSame('4001', $sale->invoice_number);
+        $this->assertSame('00001', $sale->invoice_number);
         $this->assertSame(1, $sale->id);
-        Livewire::test(SalesPage::class)->set('invoiceSearch', '۴۰۰۱')
+        $this->assertSame(4001, Sale::idForInvoiceNumber('04001'));
+        $this->assertSame('100000', Sale::invoiceNumberFor(100000));
+        Livewire::test(SalesPage::class)->set('invoiceSearch', '۰۰۰۰۱')
+            ->assertViewHas('sales', fn ($sales) => $sales->total() === 1 && $sales->first()->id === $sale->id)
+            ->set('invoiceSearch', '۴۰۰۱')
             ->assertViewHas('sales', fn ($sales) => $sales->total() === 1 && $sales->first()->id === $sale->id);
     }
 
@@ -62,9 +66,9 @@ class InvoiceArchiveV2Test extends TestCase
     {
         $user = $this->setupOwner();
         $sale = $this->invoice($user, '=FORMULA');
-        $this->get('/panel/sales/'.$sale->id)->assertOk()->assertSee('4001')->assertSee($user->name)->assertSee('دریافت‌شده');
+        $this->get('/panel/sales/'.$sale->id)->assertOk()->assertSee('00001')->assertSee($user->name)->assertSee('دریافت‌شده');
         $response = $this->get('/panel/sales/'.$sale->id.'/print')->assertOk();
-        $response->assertSee('4001')->assertSee('125,000')->assertSee('چاپ فاکتور')
+        $response->assertSee('00001')->assertSee('125,000')->assertSee('چاپ فاکتور')
             ->assertDontSee('رسید حرارتی')->assertDontSee('جمع‌وجور A5')->assertDontSee('print-color-adjust:exact')
             ->assertHeader('Cache-Control', 'no-store, private');
         foreach (['a4', 'a5', 'thermal', 'items', 'invalid'] as $layout) {
@@ -83,6 +87,7 @@ class InvoiceArchiveV2Test extends TestCase
                 $this->assertTrue($document->loadXML($zip->getFromName($part)));
             }
             $this->assertStringContainsString('=FORMULA', $xml);
+            $this->assertStringContainsString('>00001<', $xml);
             $this->assertStringContainsString('t="inlineStr"', $xml);
             $this->assertStringNotContainsString('<f>', $xml);
             $this->assertStringContainsString('<v>125000</v>', $xml);

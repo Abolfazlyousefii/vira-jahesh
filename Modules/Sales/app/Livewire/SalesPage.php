@@ -16,6 +16,7 @@ use Modules\Sales\Actions\InvoiceArchiveQuery;
 use Modules\Sales\Actions\RecordReturn;
 use Modules\Sales\Actions\RecordSale;
 use Modules\Sales\Models\Sale;
+use Modules\Sales\Support\ProformaAccess;
 use Morilog\Jalali\Jalalian;
 
 class SalesPage extends WorkspacePage
@@ -195,6 +196,7 @@ class SalesPage extends WorkspacePage
     public function completeSale(): void
     {
         $this->guard($this->writePermission);
+        abort_if($this->channel === 'direct' && ProformaAccess::startsNew(), 409);
         if ($this->completed) {
             return;
         }

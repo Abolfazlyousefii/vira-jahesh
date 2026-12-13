@@ -1,0 +1,82 @@
+#jstudio .v4-app .warehouse-reservations {
+    .reservation-status-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 14px 16px;
+        background: #f7fafc;
+        border-block-end: 1px solid var(--st-line);
+        border-radius: 11px 11px 0 0;
+    }
+
+    .reservation-status-tabs button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 41px;
+        padding: 5px 10px;
+        border: 1px solid transparent;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--st-muted);
+        font: inherit;
+        font-size: 13px;
+        text-align: center;
+        cursor: pointer;
+    }
+
+    .reservation-status-tabs button:hover,
+    .reservation-status-tabs [aria-pressed="true"] { background: white; border-color: #b7c9d8; color: var(--st-navy); }
+    .reservation-status-tabs [aria-pressed="true"] { font-weight: 700; }
+    .reservation-status-tabs strong { min-width: 22px; padding: 1px 5px; border-radius: 5px; background: var(--st-blue-bg); color: var(--st-blue); }
+
+    .reservation-toolbar {
+        display: grid;
+        grid-template-columns: minmax(0, 360px) minmax(130px, 185px) minmax(80px, 1fr);
+        gap: 10px;
+        align-items: center;
+        padding: 13px 16px;
+    }
+
+    .reservation-search { display: flex; gap: 8px; align-items: center; padding-inline-start: 10px; border: 1px solid #bdceda; border-radius: 8px; }
+    .reservation-search i, .reservation-search svg { width: 17px; height: 17px; color: var(--st-muted); flex: none; }
+    .reservation-search input { border: 0; background: transparent; }
+    .reservation-search:focus-within { outline: 2px solid #087f82; outline-offset: 2px; }
+    .reservation-search input:focus-visible { outline: none; }
+    .reservation-results { justify-self: end; color: var(--st-muted); font-size: 12px; }
+
+    .reservation-table-wrap { overflow-x: auto; }
+    .reservation-table { width: 100%; min-width: 700px; border-collapse: collapse; text-align: start; }
+    .reservation-table :is(th, td) { height: auto; padding: 12px 10px; font-size: 13px; white-space: normal; text-align: start; }
+    .reservation-table :is(th, td):first-child { padding-inline-start: 16px; }
+    .reservation-table th { background: #edf3f7; color: var(--st-muted); font-size: 12px; font-weight: 600; }
+    .reservation-table td { border-block-start: 1px solid #e8eef2; color: var(--st-ink); line-height: 1.65; }
+    .reservation-table td:first-child { width: 28%; overflow-wrap: anywhere; }
+    .reservation-table small { display: block; margin-block-start: 3px; }
+    .reservation-table td:nth-child(5) bdi { white-space: nowrap; }
+    .reservation-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; background: #eff2f5; color: #435c6b; font-size: 12px; }
+    .reservation-badge[data-state="pending"] { background: var(--st-amber-bg); color: var(--st-amber); }
+    .reservation-badge[data-state="committed"] { background: var(--st-green-bg); color: var(--st-green); }
+    .reservation-reference { color: var(--st-blue); text-underline-offset: 2px; }
+    .reservation-reference:hover { text-decoration: underline; }
+}
+
+@media (max-width: 740px) {
+    #jstudio .v4-app .warehouse-reservations {
+        .reservation-status-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 8px; }
+        .reservation-status-tabs button { min-height: 44px; padding-inline: 5px; font-size: 12px; }
+        .reservation-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px; }
+        .reservation-toolbar .reservation-search { grid-column: 1/-1; }
+        .reservation-table { min-width: 0; }
+        .reservation-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        .reservation-table, .reservation-table tbody { display: block; }
+        .reservation-table tr { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px 10px; padding: 12px; border-block-start: 1px solid var(--st-line); }
+        .reservation-table td { padding: 0; border: 0; min-width: 0; }
+        .reservation-table td:first-child { width: auto; padding-inline: 0; }
+        .reservation-table td:last-child { grid-column: 2; grid-row: 1; text-align: end; }
+        .reservation-table td::before { content: attr(data-label); display: block; margin-block-end: 2px; color: var(--st-muted); font-size: 11px; }
+        .reservation-table td:first-child::before { display: none; }
+        .reservation-reference { display: inline-flex; min-height: 32px; align-items: center; }
+    }
+}

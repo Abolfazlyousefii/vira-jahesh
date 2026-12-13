@@ -14,9 +14,11 @@ use Modules\Customers\Livewire\CustomerProfilePage;
 use Modules\Customers\Models\Customer;
 use Modules\Inventory\Actions\StockLedger;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Sales\Actions\ManageProforma;
 use Modules\Sales\Actions\RecordSale;
 use Modules\Sales\Actions\RecordTransfer;
 use Modules\Sales\Livewire\InvoiceWorkspace;
+use Modules\Sales\Models\Proforma;
 use Modules\Sales\Models\Sale;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -196,6 +198,10 @@ class CommerceInvoicePhaseThreeTest extends TestCase
         Livewire::withQueryParams(['customer' => $f['customer']->id])->test(InvoiceWorkspace::class)
             ->set('sellerEmployeeId', (string) $f['seller']->id)->call('addItem', $f['product']->id)
             ->set('paymentMethod', 'terms')->set('termsNote', 'پرداخت پس از تحویل')->call('completeSale')->assertHasNoErrors();
+        $this->assertDatabaseCount('sales', 0);
+        $document = Proforma::sole();
+        $this->actingAs(User::factory()->create()->givePermissionTo(['panel.access', 'fulfillment-finance.view', 'fulfillment-finance.manage']));
+        app(ManageProforma::class)->review($document->id, $document->version, 'approve', 'شرایط بررسی شد');
         $sale = Sale::sole();
         $this->assertSame($f['customer']->id, $sale->customer_id);
         $this->assertSame($f['seller']->id, $sale->assigned_employee_id);

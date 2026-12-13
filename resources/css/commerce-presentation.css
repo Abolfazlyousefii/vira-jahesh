@@ -101,3 +101,43 @@
 @media(prefers-reduced-motion:reduce) {
     #jstudio .v4-app .commerce-surface *,#jstudio .v4-app .commerce-surface *::before,#jstudio .v4-app .commerce-surface *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 }
+#jstudio .v4-app .commerce-page-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
+    margin-block-end: 14px;
+    padding: 4px;
+    border: 1px solid #d5e0ea;
+    border-radius: 9px;
+    background: #eaf0f4;
+}
+
+#jstudio .v4-app .commerce-page-nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding-inline: 12px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: #355467;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+#jstudio .v4-app .commerce-page-nav a[aria-current="page"] {
+    border-color: #c9d8e9;
+    background: #fff;
+    color: #224e8c;
+    font-weight: 700;
+}
+
+#jstudio .v4-app .commerce-page-nav a:hover { background: #f7fafc; }
+#jstudio .v4-app .commerce-page-nav a:focus-visible { outline: 2px solid #2a639f; outline-offset: -2px; }
+
+@media (max-width: 540px) {
+    #jstudio .v4-app .commerce-page-nav { gap: 3px; width: 100%; }
+    #jstudio .v4-app .commerce-page-nav a { flex: 1 1 auto; min-height: 44px; padding-inline: 6px; font-size: 12px; }
+}

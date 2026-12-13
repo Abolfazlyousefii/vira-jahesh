@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ویرا | نمونهٔ فضای کار مالی</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <script defer src="app.js"></script>
+</head>
+<body>
+    <a class="skip" href="#workspace">رفتن به محتوای اصلی</a>
+    <header class="topbar">
+        <div class="top-identity"><strong lang="en" dir="ltr">VIRA</strong><span>فضای کار مالی</span></div>
+        <div class="top-meta"><span class="year">سال مالی ۱۴۰۵</span><span class="demo-label">پیش‌نمایش با دادهٔ نمونه</span></div>
+    </header>
+    <div class="shell">
+        <aside class="sidebar">
+            <button type="button" class="mobile-nav-button" aria-expanded="false" aria-controls="finance-nav">
+                <span>بخش‌های مالی</span><strong id="active-section"></strong>
+            </button>
+            <nav id="finance-nav" aria-label="بخش‌های مالی">
+                <a href="#overview" data-nav="overview"><span class="nav-mark" aria-hidden="true">▦</span> نمای کلی مالی</a>
+                <a href="#journals" data-nav="journals"><span class="nav-mark" aria-hidden="true">▤</span> اسناد حسابداری</a>
+                <a href="#parties" data-nav="parties"><span class="nav-mark" aria-hidden="true">◉</span> گردش حساب اشخاص</a>
+                <a href="#cheques" data-nav="cheques"><span class="nav-mark" aria-hidden="true">▱</span> چک‌های حسابداری</a>
+                <a href="#chart" data-nav="chart"><span class="nav-mark" aria-hidden="true">≡</span> کدینگ حساب‌ها</a>
+            </nav>
+        </aside>
+        <main id="workspace" tabindex="-1"></main>
+    </div>
+    <dialog id="operation" aria-labelledby="modal-title">
+        <div class="dialog-head"><h2 id="modal-title"></h2><button class="icon-button" type="button" data-close aria-label="بستن پنجره" autofocus>×</button></div>
+        <div id="modal-content"></div>
+    </dialog>
+</body>
+</html>

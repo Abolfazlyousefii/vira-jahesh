@@ -57,7 +57,7 @@ class ProductsPage extends WorkspacePage
     public array $form = [
         'name' => '', 'sku' => '', 'barcode' => '', 'category' => '',
         'unit' => 'عدد', 'brand' => '', 'price_toman' => '',
-        'description' => '', 'is_active' => true, 'is_published' => false,
+        'description' => '', 'is_active' => true,
         'mpn' => '', 'gtin' => '', 'minimum_stock' => 0, 'lifecycle' => 'active', 'sale_enabled' => true, 'version' => 0,
     ];
 
@@ -220,7 +220,6 @@ class ProductsPage extends WorkspacePage
                 'barcode' => '',
                 'price_toman' => $this->form['price_toman'] ?? '',
                 'is_active' => (bool) $this->form['is_active'],
-                'is_published' => (bool) $this->form['is_published'],
             ];
         }
         $this->resetValidation();
@@ -233,7 +232,7 @@ class ProductsPage extends WorkspacePage
         abort_unless($this->kind === 'variants' && count($this->variants) < 99, 422);
         $this->variants[] = [
             'id' => null, 'color' => '', 'size' => '', 'sku' => '', 'barcode' => '',
-            'price_toman' => '', 'is_active' => true, 'is_published' => false,
+            'price_toman' => '', 'is_active' => true,
         ];
     }
 
@@ -266,7 +265,7 @@ class ProductsPage extends WorkspacePage
                 'name' => $a['name'], 'values' => implode('، ', $a['values']),
             ])->all();
             $this->variants = $group->variants->map(fn (Product $variant) => $variant->only([
-                'id', 'color', 'size', 'options', 'sku', 'barcode', 'price_toman', 'is_active', 'is_published', 'mpn', 'gtin', 'minimum_stock',
+                'id', 'color', 'size', 'options', 'sku', 'barcode', 'price_toman', 'is_active', 'mpn', 'gtin', 'minimum_stock',
             ]))->all();
         } else {
             $this->form = $product->only(array_keys($this->form));
@@ -356,33 +355,6 @@ class ProductsPage extends WorkspacePage
         $this->skipRender();
 
         return app(CatalogOutput::class)->csv($this->filters(), $selection ?: $this->selectedRows, $all || $this->allMatching, $excluded);
-    }
-
-    private function exportRow(Product $representative, Product $sellable): array
-    {
-        $isGroup = $representative->group_id !== null;
-        $options = $sellable->options ?: array_filter([
-            'رنگ' => $sellable->color,
-            'سایز' => $sellable->size,
-        ], fn ($value) => $value !== null && $value !== '');
-        $features = collect($options)->map(fn ($value, $name) => $name.': '.$value)->implode('، ');
-        $values = [
-            $isGroup ? ($representative->group?->name ?? $sellable->name) : $sellable->name,
-            $sellable->sku, $sellable->barcode, $sellable->category,
-            $isGroup ? 'دارای تنوع' : 'ساده', $features, $sellable->price_toman,
-            $sellable->unit ?: 'عدد', $sellable->brand,
-            $sellable->is_active ? 'فعال' : 'غیرفعال',
-            $sellable->is_published ? 'منتشرشده' : 'منتشرنشده',
-        ];
-
-        return array_map(fn ($value) => $this->safeCsvCell($value), $values);
-    }
-
-    private function safeCsvCell(mixed $value): string
-    {
-        $value = (string) ($value ?? '');
-
-        return preg_match('/^[\\x00-\\x20]*[=+@-]/u', $value) === 1 ? "'".$value : $value;
     }
 
     #[Renderless]

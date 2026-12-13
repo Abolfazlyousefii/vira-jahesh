@@ -24,7 +24,6 @@ final class SecurityCheck extends Command
             'APP_KEY' => [is_string($rawKey) && Encrypter::supported($rawKey, config('app.cipher')), 'کلید معتبر موجود باشد؛ مقدار کلید نمایش داده نمی‌شود.'],
             'SESSION' => [config('session.driver') === 'database' && config('session.secure') === true && config('session.http_only') === true && config('session.encrypt') === true && config('session.domain') === null && config('session.serialization') === 'json' && config('session.same_site') === 'lax', 'نشست دیتابیسی، رمز‌شده و کوکی امن با دامنه محدود باشد.'],
             'PROXIES' => [count(array_filter((array) config('security.trusted_proxies'), fn ($proxy) => ! is_string($proxy) || ! ProductionSecurityProfile::validProxy($proxy))) === 0, 'فقط IP یا CIDR مشخص؛ بدون wildcard یا شبکه سراسری.'],
-            'LOCAL_SHOP' => [! config('vira.original_shop.enabled'), 'اتصال محلی اسکریپت فروشگاه برای تولید خاموش باشد.'],
             'VITE' => [! file_exists(public_path('hot')), 'فایل اتصال توسعه Vite در انتشار وجود نداشته باشد.'],
             'ASSETS' => [is_file(public_path('build/manifest.json')), 'دارایی‌های نسخه انتشار ساخته شده باشند.'],
             'PUBLIC_FILES' => [! file_exists(public_path('.env')) && ! file_exists(public_path('.git')) && ! file_exists(public_path('database')) && ! file_exists(public_path('vendor')), 'راز، گیت، دیتابیس و vendor در مسیر عمومی نباشند.'],

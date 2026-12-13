@@ -8,15 +8,12 @@ use Modules\Core\Support\WorkspaceAccess;
 use Modules\Inventory\Actions\StockLedger;
 use Modules\Inventory\Models\StockBalance;
 use Modules\Inventory\Models\StockMovement;
-use Modules\Inventory\Models\Warehouse;
 
 class InventoryPage extends WorkspacePage
 {
     protected string $module = 'Inventory';
 
     protected string $permission = 'inventory.view';
-
-    public string $warehouseName = '';
 
     public string $warehouseId = '';
 
@@ -29,17 +26,6 @@ class InventoryPage extends WorkspacePage
     public string $reason = '';
 
     public bool $showForm = false;
-
-    public function createWarehouse(): void
-    {
-        $this->guard('inventory.manage');
-        $this->warehouseName = trim($this->warehouseName);
-        $data = $this->validate(['warehouseName' => 'required|string|max:100|unique:warehouses,name']);
-        $warehouse = Warehouse::create(['name' => $data['warehouseName']]);
-        $this->warehouseId = (string) $warehouse->id;
-        $this->warehouseName = '';
-        $this->notice = 'انبار ساخته شد؛ حالا موجودی کالاها را ثبت کنید.';
-    }
 
     public function saveMovement(): void
     {

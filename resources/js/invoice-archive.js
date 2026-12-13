@@ -1,4 +1,8 @@
-export function createInvoiceArchive(wire, observerFactory = (callback, options) => new IntersectionObserver(callback, options)) {
+export function createInvoiceArchive(wire, observerFactory) {
+    return createArchiveScroll(() => wire.loadMoreInvoices(), observerFactory);
+}
+
+export function createArchiveScroll(loadMore, observerFactory = (callback, options) => new IntersectionObserver(callback, options)) {
     let observer;
     let sentinel;
     let destroyed = false;
@@ -20,7 +24,7 @@ export function createInvoiceArchive(wire, observerFactory = (callback, options)
             this.failed = false;
             observer?.disconnect();
             try {
-                await wire.loadMoreInvoices();
+                await loadMore();
             } catch {
                 this.failed = true;
             } finally {

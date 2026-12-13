@@ -12,35 +12,11 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Modules\Core\Livewire\StaffPage;
 use Modules\Core\Models\LoginOtp;
-use Modules\Core\Support\CredentialStamp;
 use Tests\TestCase;
 
 class SecuritySessionHardeningTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_inactive_actor_must_not_retain_original_shop_access(): void
-    {
-        $this->seed();
-        $actor = User::factory()->create(['is_active' => false]);
-        $actor->assignRole('owner');
-        $directory = storage_path('framework/testing/audit-'.bin2hex(random_bytes(8)));
-        mkdir($directory.'/leases', 0700, true);
-        $secret = bin2hex(random_bytes(32));
-        $lease = bin2hex(random_bytes(32));
-        file_put_contents($directory.'/secret', $secret);
-        file_put_contents($directory.'/leases/'.$lease.'.json', json_encode(['credential_stamp' => CredentialStamp::for($actor), 'user_id' => $actor->id, 'session_id' => 'audit-isolated-session', 'created_at' => time()]));
-        try {
-            config(['vira.original_shop.enabled' => true, 'vira.original_shop.bridge_path' => $directory, 'session.driver' => 'database']);
-            DB::table('sessions')->insert(['id' => 'audit-isolated-session', 'user_id' => $actor->id, 'payload' => '', 'last_activity' => time()]);
-            $this->withHeaders(['X-Vira-Bridge' => $secret, 'X-Vira-Lease' => $lease])->get('/internal/original-shop-session')->assertForbidden();
-        } finally {
-            unlink($directory.'/secret');
-            unlink($directory.'/leases/'.$lease.'.json');
-            rmdir($directory.'/leases');
-            rmdir($directory);
-        }
-    }
 
     public function test_password_change_must_reject_an_existing_authenticated_session(): void
     {
@@ -90,16 +66,13 @@ class SecuritySessionHardeningTest extends TestCase
         $this->assertDatabaseMissing('sessions', ['id' => 'retired-session']);
     }
 
-    public function test_private_responses_are_not_stored_but_public_catalog_caching_is_preserved(): void
+    public function test_private_responses_are_not_stored(): void
     {
-        foreach (['/login', '/login/otp/verify', '/logout', '/account/password', '/admin', '/workspace', '/panel/sales', '/site-admin', '/internal/original-shop-session', '/livewire-abc/update'] as $path) {
+        foreach (['/', '/login', '/login/otp/verify', '/logout', '/account/password', '/admin', '/workspace', '/panel/sales', '/livewire-abc/update'] as $path) {
             $request = Request::create($path);
             $response = (new SecurityHeaders)->handle($request, fn () => response('test'));
             $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'), $path);
         }
-        $response = (new SecurityHeaders)->handle(Request::create('/shop'), fn () => response('public')->header('Cache-Control', 'public, max-age=60'));
-        $this->assertTrue($response->headers->hasCacheControlDirective('public'));
-        $this->assertFalse($response->headers->hasCacheControlDirective('no-store'));
     }
 
     public function test_own_password_change_renews_current_session_and_retires_other_devices(): void

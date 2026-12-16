@@ -249,6 +249,38 @@
 .acct-journal-search svg { position: absolute; inset-inline-start: 10px; inset-block-start: 12px; width: 18px; height: 18px; color: var(--acct-muted); pointer-events: none; }
 .acct .acct-journal-search input { padding-inline-start: 35px; }
 .acct-archive-progress { padding: 5px 12px; color: var(--acct-muted); font-size: 12px; }
+.acct-archive-period { padding: 0 12px 9px; }
+.acct-archive-period > summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    width: fit-content;
+    gap: 7px;
+    min-height: 34px;
+    padding: 3px 8px;
+    color: var(--acct-navy);
+    cursor: pointer;
+    list-style: none;
+    font-size: 12px;
+}
+.acct-archive-period > summary::-webkit-details-marker { display: none; }
+.acct-archive-period > summary svg { width: 15px; height: 15px; color: var(--acct-blue); }
+.acct-archive-period > summary small { color: var(--acct-muted); }
+.acct-archive-period[open] > summary svg:last-child { transform: rotate(180deg); }
+.acct-period-form {
+    display: flex;
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px;
+    margin-block-start: 4px;
+    background: var(--acct-quiet);
+    border: 1px solid var(--acct-border);
+    border-radius: 8px;
+}
+.acct-period-form label { display: grid; flex: 0 1 155px; min-width: 100px; gap: 4px; font-size: 12px; }
+.acct-period-form button { margin-block-start: 22px; }
+.acct-archive-period > summary:focus-visible { outline: 2px solid var(--acct-blue); outline-offset: 2px; border-radius: 5px; }
 .acct-archive-empty { display: grid; justify-items: center; gap: 11px; padding: 36px 16px; text-align: center; font-size: 14px; }
 .acct-archive-table { border-top: 1px solid var(--acct-border); }
 #jstudio .v4-app .acct .acct-archive-table .acct-table { min-width: 750px; }
@@ -302,10 +334,20 @@
 .acct-journal-header-fields {
     grid-template-columns: minmax(112px, 1fr) minmax(185px, 2.45fr) minmax(105px, 1.15fr);
 }
+.acct-journal-form { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.acct-line-actions { gap: 8px; }
+.acct-line-actions kbd {
+    padding: 3px 6px;
+    color: var(--acct-muted);
+    background: var(--acct-quiet);
+    border: 1px solid var(--acct-border);
+    border-radius: 5px;
+    font-size: 11px;
+}
 .acct-journal-lines .acct-card-head h2 small { margin-inline-start: 7px; color: var(--acct-muted); font-size: 11px; font-weight: 400; }
 .acct-journal-grid {
     display: grid;
-    grid-template-columns: 25px minmax(101px, 1.65fr) minmax(92px, 1.25fr) minmax(68px, 1fr) minmax(68px, 1fr) minmax(85px, 1.2fr) 32px;
+    grid-template-columns: 28px minmax(105px, 1.65fr) minmax(91px, 1.25fr) minmax(66px, 1fr) minmax(66px, 1fr) minmax(76px, 1.35fr) 82px;
     align-items: start;
     gap: 7px;
     padding: 9px 10px;
@@ -324,9 +366,38 @@
 .acct-entry-index { display: grid; place-items: center; min-height: 40px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--acct-muted); }
 .acct-entry-label { display: none; }
 .acct-entry-row > * { min-width: 0; }
-.acct-entry-row :is(input, .acct-journal-picker-button, .acct-entry-remove) { min-height: 40px; font-size: 12px; }
+.acct-entry-row :is(input, .acct-journal-picker-button, .acct-entry-icon) { min-height: 40px; font-size: 12px; }
 .acct-entry-money input { text-align: end; font-variant-numeric: tabular-nums; }
-.acct-entry-row .acct-entry-remove { padding: 4px; width: 100%; }
+.acct-entry-actions { display: flex; gap: 4px; }
+.acct-entry-icon { width: 39px; padding: 4px; }
+.acct-journal-form .acct-summary {
+    position: sticky;
+    inset-block: auto 8px;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    background: #f7fafb;
+}
+.acct-journal-balance { min-width: 0; padding: 10px 12px; }
+.acct-balance-title { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 9px; }
+.acct-balance-title h2 { font-size: 13px; }
+.acct-balance-title small { margin-inline-start: 4px; color: var(--acct-muted); font-weight: 400; }
+.acct-journal-balance dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 7px 0 0; }
+.acct-journal-balance dl div {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    padding: 5px 7px;
+    border: 1px solid var(--acct-border);
+    border-radius: 6px;
+    background: #fff;
+    overflow-wrap: anywhere;
+}
+.acct-journal-balance dt { color: var(--acct-muted); font-size: 11px; }
+.acct-journal-balance dd { font-weight: 700; }
+.acct-journal-form .acct-summary-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.acct-journal-form .acct-summary-actions .acct-button { width: fit-content; }
 .acct-journal-picker-button {
     display: flex;
     align-items: center;
@@ -360,9 +431,13 @@
     box-shadow: 0 15px 48px #102f422b;
 }
 .acct-journal-picker::backdrop { background: #173c4c66; }
+.acct-journal-picker:has(.acct-picker-categories) { width: min(670px, calc(100vw - 24px)); }
 .acct-picker-content { background: #fff; }
 .acct-picker-search { padding: 12px 14px; }
+.acct-picker-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block-start: 10px; }
+.acct-picker-categories label { display: grid; gap: 4px; min-width: 0; font-size: 12px; }
 .acct-picker-results { max-height: min(390px, 50dvh); overflow-y: auto; padding: 0 14px 12px; }
+.acct-picker-pending { opacity: .63; }
 .acct-picker-results p { padding: 14px 0; }
 .acct-picker-result {
     display: flex;
@@ -380,6 +455,10 @@
 }
 .acct-picker-result:is(:hover, :focus-visible) { background: var(--acct-quiet); }
 .acct-picker-result small { color: var(--acct-muted); }
+.acct-picker-result-title, .acct-picker-result-meta { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.acct-picker-result-meta { text-align: end; color: var(--acct-blue); justify-items: end; }
+.acct-picker-result-title svg { display: inline-block; width: 11px; height: 11px; vertical-align: middle; }
+.acct-picker-more { margin-block-start: 8px; }
 .acct-picker-footer { border-top: 1px solid var(--acct-border); padding: 9px 14px; }
 .acct-evidence-body { display: grid; justify-items: start; gap: 9px; padding: 12px 16px; min-width: 0; }
 .acct-evidence-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; max-width: 100%; }
@@ -387,15 +466,22 @@
 .acct-evidence input[type="file"] { font-size: 12px; }
 .acct-evidence-body small { font-size: 11px; }
 
-@media (min-width: 761px) and (max-width: 1200px) {
-    .acct-journal-form { grid-template-columns: minmax(0, 1fr); }
-    .acct-journal-form .acct-summary { position: static; }
+@media (max-width: 1024px) {
+    .acct-journal-form .acct-summary { grid-template-columns: minmax(0, 1fr); }
+    .acct-journal-form .acct-summary-actions { padding-block-start: 0; }
 }
 @media (max-width: 760px) {
     .acct-journal-statuses { flex: 1 0 100%; }
     .acct-journal-statuses button { flex: 1 1 auto; justify-content: center; min-height: 42px; }
     .acct-journal-source { width: min(100%, 145px); margin-inline-start: 0; }
     .acct-journal-search { flex: 1 1 155px; min-width: 0; }
+    .acct-journals-page .acct-actions { width: 100%; gap: 7px; }
+    .acct-journals-page .acct-actions .acct-button { min-height: 44px; padding-inline: 8px; gap: 5px; font-size: 12px; }
+    .acct-journals-page .acct-actions .acct-button svg { width: 14px; height: 14px; }
+    .acct-journals-page .acct-year { flex-basis: 100%; }
+    .acct-archive-period > summary { min-height: 44px; }
+    .acct-period-form label { flex: 1 1 100px; }
+    .acct-period-form button { margin-block-start: 0; }
     #jstudio .v4-app .acct .acct-archive-table .acct-table { display: block; min-width: 0; }
     .acct-archive-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .acct-archive-table tbody { display: grid; }
@@ -416,13 +502,15 @@
     .acct-archive-action { grid-column: 2; grid-row: 5; justify-self: end; }
     .acct-mobile-label { display: block; margin-bottom: 2px; color: var(--acct-muted); font-size: 11px; }
     .acct-journal-columns { display: none; }
-    .acct-entry-row { grid-template-columns: repeat(2, minmax(0, 1fr)) 42px; gap: 6px; padding: 9px 10px; }
-    .acct-entry-index { grid-column: 1 / -1; justify-content: start; min-height: 23px; }
-    .acct-entry-account { grid-column: 1 / 3; }
-    .acct-entry-party, .acct-entry-note { grid-column: 1 / -1; }
-    .acct-entry-remove { grid-column: 3; grid-row: 2; }
+    .acct-line-actions kbd { display: none; }
+    .acct-entry-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 9px 10px; }
+    .acct-entry-index { grid-column: 1; grid-row: 1; justify-content: start; min-height: 44px; }
+    .acct-entry-actions { grid-column: 2; grid-row: 1; justify-self: end; }
+    .acct-entry-note { grid-column: 1 / -1; }
     .acct-entry-money { display: grid; gap: 3px; }
-    .acct-entry-money:nth-of-type(2) { grid-column: span 2; }
     .acct-entry-label { display: block; color: var(--acct-muted); font-size: 11px; }
-    .acct-entry-row :is(input, .acct-journal-picker-button, .acct-entry-remove) { min-height: 44px; }
+    .acct-entry-row :is(input, .acct-journal-picker-button, .acct-entry-icon) { min-height: 44px; }
+    .acct-entry-icon { width: 44px; }
+    .acct-journal-form .acct-summary { position: static; }
+    .acct-journal-form .acct-summary-actions > .acct-button { flex: 1 1 auto; }
 }

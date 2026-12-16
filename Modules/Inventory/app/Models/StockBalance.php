@@ -41,6 +41,11 @@ class StockBalance extends Model
         return $query->selectRaw('COALESCE(SUM('.self::FREE.'), 0)', [now()]);
     }
 
+    public function scopeSumReserved(Builder $query): Builder
+    {
+        return $query->selectRaw('COALESCE(SUM(stock_balances.quantity - stock_balances.blocked - ('.self::FREE.')), 0)', [now()]);
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

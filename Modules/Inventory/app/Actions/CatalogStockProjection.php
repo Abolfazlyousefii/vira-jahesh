@@ -32,6 +32,8 @@ final class CatalogStockProjection
                 $products->where($free, '>', DB::raw('products.minimum_stock'));
             } elseif ($filter === 'blocked') {
                 $products->where((clone $balance)->selectRaw('COALESCE(SUM(blocked),0)'), '>', 0);
+            } elseif ($filter === 'reserved') {
+                $products->where((clone $balance)->sumReserved(), '>', 0);
             }
         }
 

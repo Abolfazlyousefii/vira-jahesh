@@ -12,11 +12,11 @@ class ProductGroup extends Model implements HasMedia
 {
     use InteractsWithMedia;
 
-    protected $fillable = ['name', 'category', 'description', 'sku', 'unit', 'brand', 'attributes', 'mpn', 'lifecycle', 'sale_enabled', 'version'];
+    protected $fillable = ['specs', 'name', 'category', 'description', 'sku', 'unit', 'brand', 'attributes', 'mpn', 'lifecycle', 'sale_enabled', 'version'];
 
     protected function casts(): array
     {
-        return ['sale_enabled' => 'boolean', 'version' => 'integer', 'attributes' => 'array'];
+        return ['specs' => 'array', 'sale_enabled' => 'boolean', 'version' => 'integer', 'attributes' => 'array'];
     }
 
     public function variants(): HasMany

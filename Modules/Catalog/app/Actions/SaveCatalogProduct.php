@@ -7,9 +7,12 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Models\CatalogDefinition;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductGroup;
 use Modules\Catalog\Rules\Gtin;
+use Modules\Catalog\Support\CatalogFeatures;
+use Modules\Catalog\Support\VariantAxes;
 use Modules\Core\Support\WorkspaceAccess;
 
 final class SaveCatalogProduct
@@ -49,9 +52,25 @@ final class SaveCatalogProduct
             'form.status_reason' => 'nullable|string|max:255',
         ];
 
+        $features = CatalogFeatures::flags();
+        if ($features['library']) {
+            $rules['form.specs'] = 'sometimes|nullable|array|max:40';
+            $form['specs'] = $this->specifications($form['specs'] ?? []);
+        } else {
+            unset($form['specs']);
+        }
         if ($kind === 'simple') {
+            if ($features['compatibility']) {
+                $rules['form.aliases'] = 'nullable|string|max:2000';
+                $form['aliases'] = $this->aliases($form['aliases'] ?? '');
+            } else {
+                unset($form['aliases']);
+            }
             $existing = $editingId ? Product::lockForUpdate()->findOrFail($editingId) : null;
             abort_if($existing?->group_id !== null, 422);
+            if ($features['library']) {
+                $this->checkDefinitions($form, $existing);
+            }
             // Ignore user-submitted SKU for new and edited products.
             $form['sku'] = $existing?->sku ?? app(CatalogSkuAllocator::class)->next($form['category']);
             $this->checkVersion($existing, $form);
@@ -61,7 +80,7 @@ final class SaveCatalogProduct
             }
             $this->checkStatusReason($existing ? [$existing] : [], [$form], $form);
             $form = $this->normalize($form);
-            $rules = [...$rules, ...$this->skuRules('form', $editingId, $existing?->sku === $form['sku'])];
+            $rules += $this->skuRules('form', $editingId, $existing?->sku === $form['sku']);
             $data = Validator::make(['form' => $form], $rules, $this->messages())->validate()['form'];
             if (ProductGroup::where('sku', $data['sku'])->exists()) {
                 throw ValidationException::withMessages(['form.sku' => 'کد کالا قبلاً استفاده شده است.']);
@@ -83,7 +102,13 @@ final class SaveCatalogProduct
         }
 
         $group = $groupId ? ProductGroup::lockForUpdate()->findOrFail($groupId) : null;
+        if ($features['library']) {
+            $this->checkDefinitions($form, $group);
+        }
         $this->checkVersion($group, $form);
+        if (count($variants) > VariantAxes::LIMIT) {
+            $this->invalidVariants('حداکثر ۱۰۰۰ تنوع برای هر محصول مجاز است.');
+        }
         $existing = $group?->variants()->lockForUpdate()->get()->keyBy('id') ?? collect();
         if ($groupId) {
             abort_unless($editingId && $existing->has($editingId), 422);
@@ -111,19 +136,28 @@ final class SaveCatalogProduct
         $nextSuffix = 1;
         if ($group && preg_match('/^[0-9]{9}$/', (string) $group->sku)) {
             foreach ($existing as $stored) {
-                if (preg_match('/^'.preg_quote($group->sku, '/').'([0-9]{2})$/', $stored->sku, $match)) {
+                if (preg_match('/^'.preg_quote($group->sku, '/').'([0-9]{2,4})$/', $stored->sku, $match)) {
                     $nextSuffix = max($nextSuffix, (int) $match[1] + 1);
                 }
             }
         }
         foreach ($variants as $index => &$variant) {
+            if (! is_array($variant)) {
+                $this->invalidVariants('اطلاعات تنوع معتبر نیست.');
+            }
+            if ($features['compatibility']) {
+                $rules['variants.'.$index.'.aliases'] = 'nullable|string|max:2000';
+                $variant['aliases'] = $this->aliases($variant['aliases'] ?? '');
+            } else {
+                unset($variant['aliases']);
+            }
             $variant = $this->normalize($variant);
             if (! $group) {
                 $variant['sku'] = $form['sku'].str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT);
             } elseif (isset($variant['id']) && $original = $existing->get($variant['id'])) {
                 $variant['sku'] = $original->sku;
             } else {
-                if (! preg_match('/^[0-9]{9}$/', (string) $group->sku) || $nextSuffix > 99) {
+                if (! preg_match('/^[0-9]{9}$/', (string) $group->sku) || $nextSuffix > VariantAxes::LIMIT) {
                     $this->invalidVariants('افزودن تنوع جدید به این گروه با ساختار کد فعلی امکان‌پذیر نیست.');
                 }
                 $variant['sku'] = $group->sku.str_pad((string) $nextSuffix++, 2, '0', STR_PAD_LEFT);
@@ -146,6 +180,10 @@ final class SaveCatalogProduct
                 }
                 $ids[] = $id;
             }
+            if (mb_strlen($form['name'].' · '.implode(' / ', $options)) > 160) {
+                $this->invalidVariants('نام محصول و مقادیر تنوع در مجموع نباید از ۱۶۰ نویسه بیشتر شود.');
+            }
+            ksort($options);
             $combination = $options
                 ? json_encode($options, JSON_UNESCAPED_UNICODE)
                 : mb_strtolower($variant['color'].'|'.$variant['size']);
@@ -157,7 +195,7 @@ final class SaveCatalogProduct
                 $this->invalidVariants('کد یکی از تنوع‌ها با کد کالای دیگری تکراری است.');
             }
             $legacy = $id !== null && $existing->get($id)?->sku === $variant['sku'];
-            $rules = [...$rules, ...$this->skuRules('variants.'.$index, $id, $legacy),
+            $rules += [...$this->skuRules('variants.'.$index, $id, $legacy),
                 'variants.'.$index.'.color' => 'present|string|max:20',
                 'variants.'.$index.'.size' => 'present|string|max:12',
                 'variants.'.$index.'.options' => 'nullable|array',
@@ -168,7 +206,7 @@ final class SaveCatalogProduct
         if ($existing->keys()->diff($ids)->isNotEmpty()) {
             $this->invalidVariants('تنوع ثبت‌شده قابل حذف نیست؛ آن را غیرفعال کنید.');
         }
-        $rules['variants'] = 'required|array|min:1|max:99';
+        $rules['variants'] = 'required|array|min:1|max:1000';
         $rules['variants.*.sku'][] = 'distinct';
         $rules['variants.*.barcode'] = ['nullable', 'distinct'];
         $gtins = array_filter(array_column($variants, 'gtin'));
@@ -178,7 +216,7 @@ final class SaveCatalogProduct
         $this->checkStatusReason($existing->all(), $variants, $form, $group);
         $data = Validator::make(['form' => $form, 'variants' => $variants], $rules, $this->messages())->validate();
 
-        $normalizedAttributes = $attributes ? $this->normalizeAttributes($attributes) : ($group?->attributes ?? []);
+        $normalizedAttributes = $attributes ? VariantAxes::parse($attributes, 'variants') : ($group?->attributes ?? []);
         if ($normalizedAttributes !== []) {
             foreach ($variants as $variant) {
                 $options = $variant['options'] ?? [];
@@ -215,6 +253,7 @@ final class SaveCatalogProduct
                     'description' => $record->description,
                     'unit' => $record->unit,
                     'brand' => $record->brand,
+                    'specs' => $record->specs,
                     'lifecycle' => $record->lifecycle,
                     'version' => ($product->version ?? 0) + 1,
                 ])->save();
@@ -229,11 +268,68 @@ final class SaveCatalogProduct
         });
     }
 
+    private function aliases(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            $this->invalidVariants('نام‌های سازگار را با ویرگول جدا کنید.');
+        }
+
+        return trim($value) === '' ? null : WorkspaceAccess::digits(implode('، ', VariantAxes::values($value, 'form.aliases')));
+    }
+
+    private function specifications(mixed $specs): array
+    {
+        $validated = Validator::make(['specs' => $specs], [
+            'specs' => 'array|max:40', 'specs.*' => 'array:name,type,value,values',
+            'specs.*.name' => 'required|string|max:40|distinct:ignore_case',
+            'specs.*.type' => 'required|in:text,number,boolean,list',
+            'specs.*.value' => 'nullable|string|max:255',
+            'specs.*.values' => 'nullable|array|max:1000',
+            'specs.*.values.*' => 'string|max:50',
+        ], [], ['specs' => 'مشخصات', 'specs.*.name' => 'نام ویژگی', 'specs.*.value' => 'مقدار ویژگی', 'specs.*.values.*' => 'گزینهٔ ویژگی', 'specs.*.type' => 'نوع ویژگی'])->validate();
+        foreach ($validated['specs'] as $spec) {
+            $value = $spec['value'] ?? '';
+            if ($value === '') {
+                continue;
+            }
+            $valid = match ($spec['type']) {
+                'number' => preg_match('/^-?[0-9]+(?:[.٫][0-9]+)?$/u', WorkspaceAccess::digits($value)),
+                'boolean' => in_array($value, ['بله', 'خیر'], true),
+                'list' => in_array($value, $spec['values'] ?? [], true),
+                default => true
+            };
+            if (! $valid) {
+                throw ValidationException::withMessages(['form.specs' => 'مقدار «'.$spec['name'].'» با نوع ویژگی سازگار نیست.']);
+            }
+        }
+
+        return array_values($validated['specs']);
+    }
+
+    private function checkDefinitions(array &$form, Product|ProductGroup|null $existing): void
+    {
+        $entries = CatalogDefinition::whereIn('kind', ['unit', 'category', 'brand'])->get();
+        $usable = CatalogDefinition::usable($entries);
+        foreach (['unit', 'brand', 'category'] as $key) {
+            if ($form[$key] === '' || $form[$key] === $existing?->{$key}) {
+                continue;
+            }
+            $match = $entries->where('kind', $key)->first(fn ($item) => VariantAxes::key($item->name) === VariantAxes::key($form[$key]));
+            if ($match) {
+                $form[$key] = $match->name;
+            }
+            if ($match && ! $usable->has($match->id)) {
+                throw ValidationException::withMessages(['form.'.$key => 'این گزینه غیرفعال است. مورد دیگری انتخاب کنید.']);
+            }
+        }
+    }
+
     private function checkStatusReason(array $existing, array $incoming, array $form, ?ProductGroup $group = null): void
     {
         $changed = $group && array_key_exists('sale_enabled', $form) && (bool) $form['sale_enabled'] !== $group->sale_enabled;
+        $byId = $group ? collect($incoming)->keyBy('id') : null;
         foreach ($existing as $index => $p) {
-            $data = $group ? (collect($incoming)->firstWhere('id', $p->id) ?? []) : ($incoming[$index] ?? []);
+            $data = $group ? ($byId->get($p->id) ?? []) : ($incoming[$index] ?? []);
             if (array_key_exists('is_active', $data) && (bool) $data['is_active'] !== $p->is_active) {
                 $changed = true;
             }
@@ -277,35 +373,6 @@ final class SaveCatalogProduct
             $prefix.'.minimum_stock' => 'sometimes|integer|between:0,1000000',
             $prefix.'.is_active' => ['required', 'boolean'],
         ];
-    }
-
-    private function normalizeAttributes(array $attributes): array
-    {
-        if (count($attributes) > 3) {
-            $this->invalidVariants('حداکثر سه ویژگی برای این کالا تعریف کنید.');
-        }
-
-        $output = [];
-        foreach ($attributes as $attribute) {
-            $name = trim((string) ($attribute['name'] ?? ''));
-            $values = $attribute['values'] ?? '';
-            $values = is_array($values) ? $values : preg_split('/[,،\n]+/u', (string) $values);
-            $values = array_values(array_unique(array_filter(array_map('trim', $values))));
-            if ($name === '' || mb_strlen($name) > 40 || ! count($values) || count($values) > 99) {
-                $this->invalidVariants('برای هر ویژگی، نام و یک تا ۹۹ مقدار معتبر وارد کنید.');
-            }
-            foreach ($values as $value) {
-                if (mb_strlen($value) > 50) {
-                    $this->invalidVariants('مقدار ویژگی نباید بیش از ۵۰ حرف باشد.');
-                }
-            }
-            if (in_array(mb_strtolower($name), array_map(fn ($a) => mb_strtolower($a['name']), $output), true)) {
-                $this->invalidVariants('نام ویژگی تکراری است.');
-            }
-            $output[] = ['name' => $name, 'values' => $values];
-        }
-
-        return $output;
     }
 
     private function invalidVariants(string $message): never

@@ -15,7 +15,7 @@ final class ChangeProductStatus
     public function handle(string $token, int $id, string $kind, bool $enabled, array $ids, string $reason): void
     {
         WorkspaceAccess::check('Catalog', 'catalog.manage');
-        Validator::make(compact('token', 'kind', 'reason', 'ids'), ['token' => 'required|uuid', 'kind' => 'in:sale,archive', 'reason' => 'required|string|max:255', 'ids' => 'array|max:99'])->validate();
+        Validator::make(compact('token', 'kind', 'reason', 'ids'), ['token' => 'required|uuid', 'kind' => 'in:sale,archive', 'reason' => 'required|string|max:255', 'ids' => 'array|max:1000'])->validate();
         $ids = array_values(array_unique(array_map('intval', $ids)));
         sort($ids);
         $hash = hash('sha256', json_encode([$id, $kind, $enabled, $ids, trim($reason)]));

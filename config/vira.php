@@ -7,6 +7,12 @@ return [
     'proformas' => ['enabled' => env('VIRA_PROFORMAS_ENABLED', true), 'hours' => env('VIRA_PROFORMA_RESERVATION_HOURS', 24)],
     'stocktake' => ['enabled' => env('VIRA_STOCKTAKE_ENABLED', true)],
     'reservation_overview' => ['enabled' => env('VIRA_RESERVATION_OVERVIEW_ENABLED', true)],
+    'catalog_features' => [
+        'library' => env('VIRA_CATALOG_LIBRARY', true),
+        'templates' => env('VIRA_CATALOG_TEMPLATES', true),
+        'matrix' => env('VIRA_CATALOG_MATRIX', true),
+        'compatibility' => env('VIRA_CATALOG_COMPATIBILITY', true),
+    ],
     'modules' => [
         'Core' => ['label' => 'هسته و کاربران', 'icon' => 'shield-check', 'enabled' => env('MODULE_CORE_ENABLED', true), 'requires' => []],
         'Accounting' => ['label' => 'حسابداری', 'icon' => 'calculator', 'enabled' => env('MODULE_ACCOUNTING_ENABLED', true), 'requires' => ['Core']],

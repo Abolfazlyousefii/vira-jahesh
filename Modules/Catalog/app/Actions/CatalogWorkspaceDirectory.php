@@ -3,8 +3,10 @@
 namespace Modules\Catalog\Actions;
 
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Catalog\Models\CatalogDefinition;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductGroup;
+use Modules\Catalog\Support\CatalogFeatures;
 use Modules\Core\Support\WorkspaceAccess;
 
 final class CatalogWorkspaceDirectory
@@ -85,7 +87,9 @@ final class CatalogWorkspaceDirectory
 
     public function categories(): array
     {
+        $base = CatalogFeatures::enabled('library') ? CatalogDefinition::where('kind', 'category')->where('is_active', true)->pluck('name') : [];
+
         return Product::query()->whereNotNull('category')->where('category', '<>', '')
-            ->distinct()->orderBy('category')->pluck('category')->all();
+            ->distinct()->orderBy('category')->pluck('category')->merge($base)->unique()->sort()->values()->all();
     }
 }

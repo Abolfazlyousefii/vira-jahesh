@@ -278,6 +278,14 @@ final class Ledger
         return $document;
     }
 
+    public function lines(int $id): Collection
+    {
+        $this->journal($id);
+
+        return DB::table('accounting_lines as l')->join('accounting_accounts as a', 'a.id', '=', 'l.account_id')
+            ->where('l.journal_id', $id)->orderBy('l.id')->select('l.*', 'a.code', 'a.name')->get();
+    }
+
     private function year(int $id): stdClass
     {
         $year = DB::table('accounting_years')->where('book_id', self::BOOK)->find($id);

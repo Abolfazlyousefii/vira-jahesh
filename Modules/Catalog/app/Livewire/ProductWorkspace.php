@@ -53,6 +53,8 @@ trait ProductWorkspace
 
     public string $variantSearch = '';
 
+    public bool $onlyUnpriced = false;
+
     public string $bulkPrice = '';
 
     public string $bulkMinimum = '';
@@ -62,9 +64,41 @@ trait ProductWorkspace
     public function variantMatches(int $index): bool
     {
         $v = $this->variants[$index] ?? [];
-        $term = CatalogProductQuery::normalize($this->variantSearch);
+        if ($this->onlyUnpriced && trim((string) ($v['price_toman'] ?? '')) !== '') {
+            return false;
+        }
+        $term = trim(CatalogProductQuery::normalize($this->variantSearch));
+        $text = CatalogProductQuery::normalize(implode(' ', [$v['sku'] ?? '', $v['barcode'] ?? '', $v['mpn'] ?? '', $v['aliases'] ?? '', ...array_values($v['options'] ?? [])]));
 
-        return $term === '' || str_contains(CatalogProductQuery::normalize(implode(' ', [$v['sku'] ?? '', ...array_values($v['options'] ?? [])])), $term);
+        foreach (preg_split('/\s+/u', $term, -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            if (mb_stripos($text, $word) === false) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function updatedOnlyUnpriced(): void
+    {
+        $this->variantPage = 1;
+    }
+
+    public function applyMatchingPrices(): void
+    {
+        $this->guard('catalog.manage');
+        abort_unless($this->showForm && $this->kind === 'variants' && ! $this->matrixAxes, 422);
+        $this->bulkPrice = WorkspaceAccess::digits($this->bulkPrice);
+        $this->validate(['bulkPrice' => 'required|integer|between:0,1000000000000'], [], ['bulkPrice' => 'قیمت گروهی']);
+        $count = 0;
+        foreach (array_keys($this->variants) as $index) {
+            if ($this->variantMatches($index)) {
+                $this->variants[$index]['price_toman'] = $this->bulkPrice;
+                $count++;
+            }
+        }
+        $this->reset('onlyUnpriced', 'bulkPrice');
+        $this->notice = $count ? 'قیمت '.$count.' قلم تغییر کرد. برای ثبت نهایی، کالا را ذخیره کنید.' : 'قلمی با این شرایط پیدا نشد.';
     }
 
     public function selectMatchingVariants(): void
@@ -132,7 +166,7 @@ trait ProductWorkspace
         $this->guard('catalog.manage');
         $this->bulkPrice = WorkspaceAccess::digits($this->bulkPrice);
         $this->bulkMinimum = WorkspaceAccess::digits($this->bulkMinimum);
-        $this->validate(['selectedVariants' => 'required|array|min:1|max:99', 'selectedVariants.*' => 'integer|min:0', 'bulkPrice' => 'nullable|integer|between:0,1000000000000', 'bulkMinimum' => 'nullable|integer|between:0,1000000', 'bulkActive' => 'nullable|in:yes,no']);
+        $this->validate(['selectedVariants' => 'required|array|min:1|max:1000', 'selectedVariants.*' => 'integer|min:0', 'bulkPrice' => 'nullable|integer|between:0,1000000000000', 'bulkMinimum' => 'nullable|integer|between:0,1000000', 'bulkActive' => 'nullable|in:yes,no']);
         foreach (array_unique($this->selectedVariants) as $index) {
             abort_unless(isset($this->variants[$index]), 422);
             if ($this->bulkPrice !== '') {

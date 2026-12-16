@@ -4,6 +4,7 @@ namespace Modules\Catalog\Actions;
 
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Catalog\Models\Product;
+use Modules\Catalog\Support\CatalogFeatures;
 use Modules\Core\Support\WorkspaceAccess;
 
 /** Catalog metadata contract for Inventory; stock effects remain in Inventory. */
@@ -14,9 +15,10 @@ final class WarehouseProductDirectory
         WorkspaceAccess::check('Inventory', 'inventory.manage');
         $term = str_replace(['ي', 'ك', '%', '_'], ['ی', 'ک', '', ''], WorkspaceAccess::digits(mb_substr($search, 0, 160)));
         $query = Product::query()->with(['media', 'group.media']);
+        $aliases = CatalogFeatures::enabled('compatibility');
         foreach (preg_split('/\s+/u', trim($term), -1, PREG_SPLIT_NO_EMPTY) as $token) {
             $query->where(fn ($q) => $q->where('name', 'like', '%'.$token.'%')->orWhere('sku', 'like', '%'.$token.'%')
-                ->orWhere('barcode', $token)->orWhere('mpn', 'like', '%'.$token.'%')->orWhere('color', 'like', '%'.$token.'%')
+                ->orWhere('barcode', $token)->when($aliases, fn ($q) => $q->orWhere('aliases', 'like', '%'.$token.'%'))->orWhere('mpn', 'like', '%'.$token.'%')->orWhere('color', 'like', '%'.$token.'%')
                 ->orWhere('size', 'like', '%'.$token.'%')->orWhere('options', 'like', '%'.$token.'%')
                 ->orWhereHas('group', fn ($g) => $g->where('name', 'like', '%'.$token.'%'))
                 ->orWhereHas('legacyCodeAlias', fn ($a) => $a->where('old_sku', $token)));

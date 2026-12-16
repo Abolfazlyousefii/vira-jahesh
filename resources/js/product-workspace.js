@@ -51,6 +51,9 @@ export function productWorkspace() {
             try { await wire[method](); } finally { this.saving=false; if(!this.saved)this.dirty=dirty; }
         },
         selection: [],
+        unpricedCount(rows) {
+            return Object.values(rows).filter(row => String(row.price_toman ?? '').trim() === '').length.toLocaleString('fa-IR');
+        },
         selectionAll: false,
         excluded: [],
         columns: ['ids','variants','price','stock'],
@@ -63,8 +66,8 @@ export function productWorkspace() {
         },
         nextVariantInput(event) {
             if(!event.target.matches('input:not([type=checkbox])'))return;
-            const cell=event.target.closest('td'),row=event.target.closest('tr');
-            const next=row?.nextElementSibling?.children[cell.cellIndex]?.querySelector('input:not([type=checkbox])');
+            const row = event.target.closest('.vc-price-item');
+            const next = row?.nextElementSibling?.querySelector('.vd-price-row > input[type=text]');
             if(next){next.focus();next.select();}
         },
         currentCatalogFilters(wire) {
@@ -90,7 +93,7 @@ export function productWorkspace() {
             try{y=Number(sessionStorage.getItem(canonical())||0);}catch{}
             if(y>0) {
                 for(let i=0;i<40 && document.documentElement.scrollHeight < y+innerHeight;i++) {
-                    const button=this.$el.querySelector('.cp-list-foot button');
+                    const button=this.$el.querySelector('[data-catalog-footer] button');
                     if(!button || getComputedStyle(button).display==='none' || button.disabled)break;
                     try{await this.$wire.loadMore();await new Promise(resolve=>requestAnimationFrame(resolve));}catch{break;}
                 }

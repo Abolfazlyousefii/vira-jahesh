@@ -47,7 +47,8 @@
             ...($canSeeSalesManagement ? [$salesSection] : []),
         ]],
         ['key' => 'finance', 'title' => 'مالی', 'icon' => 'wallet-cards', 'items' => [
-            $link('Accounting', 'accounting.view', 'panel.accounting', 'دفتر حسابداری', 'calculator') + ['matches' => ['panel.accounting', 'panel.accounting.create', 'panel.accounting.journal']],
+            $link('Accounting', 'accounting.view', 'panel.accounting', 'دفتر حسابداری', 'calculator') + ['matches' => ['panel.accounting']],
+            $link('Accounting', 'accounting.view', 'panel.accounting.journals', 'اسناد حسابداری', 'files') + ['matches' => ['panel.accounting.journals', 'panel.accounting.create', 'panel.accounting.journal']],
             $link('Accounting', 'accounting.view', 'panel.accounting.parties', 'گردش حساب اشخاص', 'book-open-text'),
             ...(\Modules\Sales\Support\FulfillmentAccess::canView('finance') ? [
                 $link('Sales', 'fulfillment-finance.view', 'panel.fulfillment.finance', 'بررسی مالی فاکتورها', 'wallet-cards'),
@@ -75,6 +76,9 @@
         ] : []],
         ['key' => 'settings', 'title' => 'تنظیمات مجموعه', 'icon' => 'settings', 'items' => [
             $link('Core', 'settings.manage', 'panel.settings', 'اطلاعات مجموعه', 'settings'),
+            ...($moduleAccess->available('Catalog') && $user->can('catalog.view') && $user->can('catalog.manage') && \Modules\Catalog\Support\CatalogFeatures::available() ? [
+                $link('Catalog', 'settings.manage', 'panel.goods-settings', 'اطلاعات پایه کالا', 'sliders-horizontal'),
+            ] : []),
             $link('Core', 'settings.manage', 'panel.settings.sms', 'تنظیمات پیامکی', 'message-square'),
             ...($user->can('inventory.view') && $user->can('inventory.manage') ? [
                 $link('Inventory', 'settings.manage', 'panel.warehouse-settings', 'تنظیمات انبار و لجستیک', 'warehouse'),
@@ -198,7 +202,12 @@
                             </button>
                             <div id="vira-nav-group-{{ $index }}" class="nav-sublist" x-show="open" x-cloak>
                                 @foreach($group['items'] as $item)
-                                    @php($activeItem = request()->routeIs(...($item['matches'] ?? [$item['route']])) || ($item['route'] === 'panel.parties' && request()->routeIs('panel.parties.*')) || ($item['route'] === 'panel.inventory' && request()->routeIs('panel.inventory.*') && ! request()->routeIs('panel.inventory.stocktakes*', 'panel.inventory.reservations')) || ($item['route'] === 'panel.inventory.stocktakes' && request()->routeIs('panel.inventory.stocktakes.*')) || ($item['route'] === 'panel.warehouse-settings' && request()->routeIs('panel.warehouse-settings.*')))
+                                    @php
+                                        $activeItem = request()->routeIs(...($item['matches'] ?? [$item['route']])) || ($item['route'] === 'panel.parties' && request()->routeIs('panel.parties.*')) || ($item['route'] === 'panel.inventory' && request()->routeIs('panel.inventory.*') && ! request()->routeIs('panel.inventory.stocktakes*', 'panel.inventory.reservations')) || ($item['route'] === 'panel.inventory.stocktakes' && request()->routeIs('panel.inventory.stocktakes.*')) || ($item['route'] === 'panel.warehouse-settings' && request()->routeIs('panel.warehouse-settings.*'));
+                                        if (request()->routeIs('panel.accounting') && request()->query('tab') === 'journals') {
+                                            $activeItem = $item['route'] === 'panel.accounting.journals';
+                                        }
+                                    @endphp
                                     <a href="{{ route($item['route']) }}" data-vira-area="{{ $item['module'] }}" class="nav-sub-link {{ $activeItem ? 'active' : '' }}" @if($activeItem) aria-current="{{ isset($item['tabs']) && !request()->routeIs($item['route']) ? 'location' : 'page' }}" @endif>{{ $item['title'] }}</a>
                                 @endforeach
                             </div>

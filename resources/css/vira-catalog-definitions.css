@@ -1,0 +1,795 @@
+#jstudio .cp .cd-row,
+#jstudio .cp .cd-head,
+#jstudio .cp .cd-toolbar,
+#jstudio .cp .cd-line,
+#jstudio .cp .cd-chips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+}
+#jstudio .cp :is(.cd-head, .cd-toolbar, .cd-line, .cd-between) {
+    justify-content: space-between;
+}
+#jstudio .cp :is(.cd-row, .cd-line, .cd-toolbar, .cd-head) > * {
+    min-width: 0;
+    max-width: 100%;
+}
+#jstudio
+    .cp
+    :is(.cd-panel, .cd-builder, .cd-specs, .cd-alias)
+    :is(input:not([type='checkbox']), textarea, select) {
+    border: 1px solid #ccdde7;
+    background: white;
+    min-height: 40px;
+    border-radius: 8px;
+    color: #214355;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 7px 10px;
+    font-size: 12px;
+}
+#jstudio
+    .cp
+    :is(.cd-panel, .cd-specs, .cd-builder)
+    .cd-row
+    > :is(select, input) {
+    width: auto;
+    max-width: min(100%, 290px);
+    flex: 1 1 175px;
+}
+#jstudio .cp :is(.cd-panel, .cd-builder, .cd-specs) :is(label, fieldset) {
+    min-width: 0;
+    font-size: 12px;
+    display: grid;
+    gap: 5px;
+}
+#jstudio .cp :is(.cd-panel, .cd-builder, .cd-specs) textarea {
+    resize: vertical;
+    line-height: 1.9;
+}
+#jstudio .cp :is(.cd-panel, .cd-builder, .cd-specs) input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    accent-color: #057872;
+    cursor: pointer;
+    margin: 0;
+    flex-shrink: 0;
+}
+#jstudio .cp :is(.cd-head, .cd-panel, .cd-builder, .cd-specs) p,
+#jstudio .cp .cd-alias small {
+    font-size: 12px;
+    color: #526e80;
+    line-height: 1.9;
+    margin-top: 3px;
+    overflow-wrap: anywhere;
+}
+#jstudio .cp :is(.cd-panel, .cd-builder, .cd-specs) h3 {
+    font-size: 14px;
+    margin: 0;
+}
+#jstudio .cp .cd-head {
+    margin: 0 0 20px;
+    gap: 16px;
+}
+#jstudio .cp .cd-head h1 {
+    font-size: 21px;
+}
+#jstudio .cp .cd-emblem {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    color: #126766;
+    background: #deeeef;
+    border-radius: 12px;
+}
+#jstudio .cp .cd-panel {
+    border: 1px solid #d5e2ea;
+    border-radius: 13px;
+    background: #fff;
+    overflow: clip;
+    box-shadow: 0 3px 14px #14354303;
+}
+#jstudio .cp .cd-nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--cp-line);
+    padding: 0 18px;
+    background: #f8fbfc;
+}
+#jstudio .cp .cd-nav button {
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    color: #4f6979;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 12px;
+    white-space: nowrap;
+    min-height: 46px;
+}
+#jstudio .cp .cd-nav button:last-child {
+    margin-inline-start: auto;
+}
+#jstudio .cp .cd-nav button:hover {
+    background: #eaf3f6;
+}
+#jstudio .cp .cd-nav button[aria-current] {
+    color: #056c68;
+    border-bottom-color: #087c76;
+    font-weight: 700;
+}
+#jstudio .cp .cd-nav small,
+#jstudio .cp .cd-muted,
+#jstudio .cp .cd-chips span,
+#jstudio .cp .cd-check small {
+    font-size: 11px;
+    padding: 2px 8px;
+    min-width: 24px;
+    border-radius: 6px;
+    background: #ebf3f6;
+    color: #415f71;
+}
+#jstudio .cp .cd-nav button[aria-current] small {
+    background: #dcf4ee;
+    color: #06665d;
+}
+#jstudio .cp .cd-nav svg {
+    width: 17px;
+}
+#jstudio .cp .cd-toolbar {
+    padding: 21px 22px;
+    gap: 16px;
+}
+#jstudio .cp .cd-toolbar .cd-row {
+    flex: 0 1 370px;
+}
+#jstudio .cp .cd-line {
+    padding: 13px 22px;
+    border-top: 1px solid #e8eff3;
+    gap: 16px;
+}
+#jstudio .cp .cd-line:hover {
+    background: #f9fcfd;
+}
+#jstudio .cp .cd-line strong {
+    overflow-wrap: anywhere;
+}
+#jstudio .cp .cd-line > div:first-child {
+    flex: 1 1 180px;
+}
+#jstudio .cp .cd-line .cd-chips {
+    flex: 1 1 35%;
+}
+#jstudio .cp .cd-chips {
+    gap: 6px;
+    overflow-wrap: anywhere;
+}
+#jstudio .cp .cd-line .cp-button {
+    min-height: 36px;
+    font-size: 12px;
+}
+#jstudio .cp .cd-switch {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    border: none;
+    background: none;
+    min-width: 90px;
+    font-size: 12px;
+    font-weight: 700;
+}
+#jstudio .cp .cd-switch span {
+    width: 36px;
+    padding: 3px;
+    display: flex;
+    border-radius: 15px;
+    background: #8ba0ae;
+}
+#jstudio .cp .cd-switch span:before {
+    content: '';
+    border-radius: 50%;
+    width: 15px;
+    height: 15px;
+    background: white;
+}
+#jstudio .cp .cd-switch[aria-checked='true'] {
+    color: #036c63;
+}
+#jstudio .cp .cd-switch[aria-checked='true'] span {
+    background: #087e75;
+    justify-content: flex-end;
+}
+#jstudio .cp .cd-edit {
+    margin: 0 22px 18px;
+    border: 1px solid #c9e2e4;
+    background: #f6fafb;
+    border-radius: 11px;
+    padding: 18px;
+    display: grid;
+    gap: 15px;
+}
+#jstudio .cp .cd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+#jstudio .cp .cd-grid fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    border: 1px solid var(--cp-line);
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: white;
+}
+#jstudio .cp .cd-grid legend {
+    font-weight: bold;
+    padding: 0 6px;
+}
+#jstudio .cp .cd-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+#jstudio .cp .cd-span {
+    grid-column: 1/-1;
+}
+#jstudio .cp .cd-empty {
+    padding: 54px 15px 64px;
+    text-align: center;
+    border-top: 1px solid var(--cp-line);
+}
+#jstudio .cp .cd-empty svg {
+    margin: 0 auto 13px;
+    width: 50px;
+    height: 50px;
+    padding: 12px;
+    background: #e8f4f3;
+    color: #0b756f;
+    border-radius: 12px;
+}
+#jstudio .cp .cd-progress {
+    padding: 8px 20px;
+    color: #176161;
+}
+#jstudio .cp .cd-specs,
+#jstudio .cp .cd-builder {
+    margin: 18px 0;
+    border: 1px solid #dce7ed;
+    border-radius: 11px;
+    padding: 16px;
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+}
+#jstudio .cp .cd-specs {
+    background: #f8fbfc;
+    padding: 12px 15px;
+}
+#jstudio .cp :is(.cd-specs, .cd-builder) summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 2.2;
+}
+#jstudio .cp .cd-specs summary small,
+#jstudio .cp .cd-axis small {
+    font-weight: 400;
+    color: #526e80;
+    margin-inline-start: 6px;
+}
+#jstudio .cp :is(.cd-specs, .cd-builder) details .cd-row {
+    margin-top: 12px;
+}
+#jstudio .cp .cd-spec {
+    align-items: end;
+}
+#jstudio .cp .cd-spec label {
+    flex: 1 1 155px;
+}
+#jstudio .cp .cd-alias {
+    display: grid;
+    gap: 6px;
+    font-size: 12px;
+}
+#jstudio .cp .cd-builder .cd-axis {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr) auto;
+    gap: 12px;
+    align-items: center;
+    border-top: 1px solid var(--cp-line);
+    padding-top: 10px;
+}
+#jstudio .cp .cd-axis label:nth-child(2) {
+    display: block;
+}
+#jstudio .cp .cd-axis textarea {
+    display: block;
+    margin-top: 5px;
+}
+#jstudio .cp .cd-builder .cd-default-price {
+    max-width: 220px;
+}
+#jstudio .cp .cd-matrix {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+#jstudio .cp .cd-matrix .cd-row:empty {
+    display: none;
+}
+#jstudio .cp .cd-scroll {
+    max-height: 430px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #dae7ec;
+    border-radius: 9px;
+}
+#jstudio .cp .cd-scroll table {
+    border-spacing: 0;
+    border-collapse: separate;
+    width: 100%;
+    text-align: center;
+    table-layout: auto;
+    font-size: 12px;
+}
+#jstudio .cp .cd-scroll :is(td, th) {
+    border: 0;
+    border-bottom: 1px solid #e3edf2;
+    min-width: 80px;
+    text-align: center;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+#jstudio .cp .cd-scroll th {
+    background: #f0f6f9;
+    position: sticky;
+    z-index: 2;
+    top: 0;
+}
+#jstudio .cp .cd-scroll th:first-child {
+    min-width: 112px;
+    inset-inline-start: 0;
+    padding: 0 5px;
+}
+#jstudio .cp .cd-scroll thead th:first-child {
+    z-index: 3;
+}
+#jstudio .cp .cd-scroll tbody th {
+    top: auto;
+    background: #fafcfd;
+    font-weight: 500;
+    z-index: 1;
+}
+#jstudio .cp .cd-scroll :is(button, label) {
+    border: 0;
+    display: grid;
+    place-items: center;
+    min-height: 43px;
+    width: 100%;
+    background: transparent;
+    padding: 5px 8px;
+    cursor: pointer;
+    white-space: normal;
+    font-size: 12px;
+}
+#jstudio .cp .cd-scroll :is(button, label):hover,
+#jstudio .cp .cd-scroll .cd-on {
+    background: #e8f6f3;
+    color: #075c58;
+}
+#jstudio .cp .cd-scroll input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+#jstudio .cp .cd-total {
+    padding: 13px;
+    background: #f2f8f9;
+    border-radius: 9px;
+}
+#jstudio .cp .cd-builder .cd-warning {
+    color: #8c500b;
+    background: #fffaed;
+    padding: 8px;
+    border-radius: 6px;
+}
+#jstudio .cp .cp-editor .cp-variant-table input[placeholder='نام‌های سازگار'] {
+    min-width: 116px;
+}
+@media (max-width: 780px) {
+    #jstudio .cp .cd-nav {
+        padding: 6px;
+        gap: 3px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    #jstudio .cp .cd-nav button {
+        gap: 4px;
+        padding: 7px 2px;
+        font-size: 11px;
+        white-space: normal;
+    }
+    #jstudio .cp .cd-nav button:last-child {
+        margin: 0;
+    }
+    #jstudio .cp .cd-nav small {
+        min-width: 19px;
+        padding: 1px 5px;
+    }
+    #jstudio .cp .cd-toolbar,
+    #jstudio .cp .cd-line {
+        padding: 13px;
+        gap: 10px;
+    }
+    #jstudio .cp .cd-edit {
+        margin: 0 10px 12px;
+        padding: 12px;
+    }
+    #jstudio .cp .cd-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #jstudio .cp .cd-line .cd-chips {
+        order: 3;
+        flex: 1 1 100%;
+    }
+    #jstudio .cp .cd-line .cd-chips:empty {
+        display: none;
+    }
+    #jstudio .cp .cd-line > div:first-child {
+        flex: 1 1 120px;
+    }
+    #jstudio .cp .cd-head h1 {
+        font-size: 18px;
+    }
+    #jstudio .cp .cd-head .cd-emblem {
+        display: none;
+    }
+    #jstudio .cp .cd-builder,
+    #jstudio .cp .cd-specs {
+        padding: 10px;
+    }
+    #jstudio .cp .cd-builder .cd-axis {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    #jstudio .cp .cd-axis label:nth-child(2) {
+        grid-column: 1/-1;
+        grid-row: 2;
+    }
+    #jstudio .cp .cd-matrix .cd-total .cp-button {
+        width: 100%;
+    }
+    #jstudio
+        .cp
+        :is(.cd-panel, .cd-builder, .cd-specs)
+        .cd-row
+        > :is(select, input) {
+        max-width: 100%;
+    }
+    #jstudio .cp .cd-specs summary small {
+        display: block;
+        margin: 0;
+    }
+    #jstudio .cp .cd-scroll th:first-child {
+        min-width: 86px;
+    }
+    #jstudio .cp .cd-scroll :is(td, th) {
+        min-width: 66px;
+    }
+    #jstudio .cp .cd-builder .cd-default-price {
+        max-width: 100%;
+    }
+}
+
+#jstudio .cp .cd-panel label.cd-check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+#jstudio .cp .cd-specs .cd-row .cd-row {
+    flex: 1 1 270px;
+    justify-content: flex-end;
+}
+#jstudio .cp .cd-specs .cd-row .cd-row select {
+    max-width: 245px;
+}
+
+#jstudio .cp .cp-editor.cd-wide {
+    grid-template-columns: minmax(0, 1fr);
+}
+#jstudio .cp .cd-builder.cd-open {
+    border: 0;
+    padding: 0;
+}
+#jstudio .cp .cd-matrix-layout {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+#jstudio .cp .cd-matrix-layout :is(.cd-matrix, .cd-rail) {
+    padding: 15px;
+    border: 1px solid #d6e4ec;
+    border-radius: 11px;
+    min-width: 0;
+}
+#jstudio .cp .cd-rail {
+    background: #fbfdfe;
+}
+#jstudio .cp .cd-rail .cd-chips {
+    margin: 10px 0 15px;
+}
+#jstudio .cp .cd-rail details {
+    border-top: 1px solid #dce8ee;
+    padding-top: 12px;
+}
+#jstudio .cp .cd-rail label {
+    margin: 9px 0;
+}
+#jstudio .cp .cd-rail .cp-button {
+    width: 100%;
+}
+#jstudio .cp .cd-rail label.cd-check {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+#jstudio .cp .cd-rail .cd-warning {
+    margin-top: 12px;
+}
+#jstudio .cp .cd-matrix-layout .cd-scroll :is(th, th button) {
+    color: #173e53;
+    font-weight: 600;
+    opacity: 1;
+    font-size: 12px;
+    line-height: 1.75;
+}
+#jstudio .cp .cd-scroll th button {
+    unicode-bidi: plaintext;
+}
+#jstudio .cp .cd-scroll th button:focus-visible {
+    outline-offset: -3px;
+}
+#jstudio .cp .cd-scroll th button:hover {
+    color: #006961;
+    text-decoration: underline;
+}
+#jstudio .cp .cd-scroll .cd-on:has(input:disabled) {
+    background: #eff1f4;
+}
+#jstudio .cp .cd-scroll-help {
+    display: none;
+}
+#jstudio .cp .cd-scroll :is(th, td) {
+    width: auto;
+    min-width: 75px;
+}
+#jstudio .cp .cd-scroll input[type='checkbox'] {
+    width: 19px;
+    height: 19px;
+}
+#jstudio .cp .cd-matrix h3 {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 1150px) {
+    #jstudio .cp .cd-matrix-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #jstudio .cp .cd-matrix-layout .cd-rail {
+        display: flex;
+        align-items: start;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    #jstudio .cp .cd-rail details {
+        flex: 1 1 270px;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+    }
+    #jstudio .cp .cd-rail .cd-chips {
+        margin-bottom: 3px;
+    }
+    #jstudio .cp .cd-scroll-help {
+        display: block;
+    }
+}
+@media (max-width: 700px) {
+    #jstudio .cp .cd-matrix-layout :is(.cd-matrix, .cd-rail) {
+        padding: 10px;
+    }
+    #jstudio .cp .cd-matrix-layout .cd-scroll :is(th, td) {
+        min-width: 65px;
+    }
+    #jstudio .cp .cd-matrix-layout .cd-scroll th:first-child {
+        min-width: 85px;
+    }
+    #jstudio .cp .cd-scroll :is(button, label) {
+        padding: 5px;
+    }
+    #jstudio .cp .cd-scroll-help {
+        font-size: 11px;
+    }
+    #jstudio .cp .cd-matrix-layout .cd-scroll th button {
+        font-size: 11px;
+    }
+}
+
+#jstudio .cp .cd-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #096967;
+    font-size: 12px;
+    padding: 5px 0;
+}
+#jstudio .cp .cd-link:hover {
+    text-decoration: underline;
+}
+#jstudio .cp .cd-link svg {
+    width: 16px;
+    height: 16px;
+}
+#jstudio .cp .cd-scroll th button {
+    color: #14374c;
+}
+#jstudio .cp .cd-matrix .cd-scroll tr:hover td:not(.cd-on) {
+    background: #f6fafb;
+}
+#jstudio .cp .cd-builder .cd-matrix .cd-scroll-help {
+    color: #416577;
+}
+
+#jstudio .cp .cd-row-ids summary {
+    cursor: pointer;
+    color: #096967;
+    font-size: 12px;
+    padding: 8px 0;
+}
+#jstudio .cp .cd-preview .cp-variant-table input:not([type='checkbox']) {
+    width: 100%;
+    min-width: 85px;
+    max-width: 160px;
+}
+#jstudio .cp .cd-preview .cp-variant-table td:nth-child(4) input {
+    max-width: 90px;
+}
+#jstudio .cp .cd-preview .cp-variant-table td:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 126px;
+}
+#jstudio .cp .cd-preview .cp-variant-table td:nth-child(6) {
+    width: 165px;
+}
+#jstudio .cp .cd-preview .cp-variant-table input[type='checkbox'] {
+    accent-color: #057872;
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+#jstudio .cp .cp-variant-tools.cd-prices input {
+    min-width: min(100%, 185px);
+}
+@media (max-width: 780px) {
+    #jstudio
+        .cp
+        .cp-directory-head
+        .cp-actions:has(a[href*='/settings/catalog']) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        width: 100%;
+    }
+    #jstudio
+        .cp
+        .cp-directory-head
+        .cp-actions:has(a[href*='/settings/catalog'])
+        .cp-button {
+        min-width: 0;
+        font-size: 12px;
+        padding-inline: 5px;
+    }
+    #jstudio .cp .cp-variant-tools.cd-prices input {
+        flex: 1 0 100%;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table,
+    #jstudio .cp .cd-preview tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 40px;
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid #dce7ed;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        align-items: center;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr:has(.cp-error) {
+        display: block;
+        color: #9e364a;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td {
+        display: block;
+        border: 0;
+        padding: 0;
+        min-width: 0;
+        width: auto;
+        white-space: normal;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:first-child {
+        grid-column: 3;
+        grid-row: 1;
+        text-align: center;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:nth-child(2) {
+        grid-column: 1/3;
+        grid-row: 1;
+        min-width: 0;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:nth-child(6) {
+        grid-column: 1/-1;
+        border-top: 1px solid #e6eef1;
+        width: auto;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:nth-child(3):before {
+        content: 'قیمت (تومان)';
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:nth-child(4):before {
+        content: 'حداقل';
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:nth-child(5):before {
+        content: 'فروش';
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:before {
+        display: block;
+        font-size: 11px;
+        color: #496578;
+    }
+    #jstudio
+        .cp
+        .cd-preview
+        .cp-variant-table
+        tr
+        td
+        input:not([type='checkbox']) {
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+        font-size: 13px;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:nth-child(5) {
+        text-align: center;
+        align-self: start;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table tr td:nth-child(5) input {
+        margin-top: 13px;
+    }
+    #jstudio .cp .cd-preview .cp-variant-table td strong {
+        font-size: 13px;
+        color: #163849;
+    }
+}

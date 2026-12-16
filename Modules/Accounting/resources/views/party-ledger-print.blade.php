@@ -11,7 +11,7 @@
         @forelse($rows as $row)
             <tr>@foreach($row as $index => $value)<td @class(['vp-number' => in_array($index, $numeric, true)])>@if(is_int($value))<bdi>{{ Ledger::formatAmount($value) }}</bdi>@else{{ $value }}@endif</td>@endforeach</tr>
         @empty
-            <tr><td colspan="{{ count($headings) }}">گردشی مطابق فیلترها ثبت نشده است.</td></tr>
+            <tr><td colspan="{{ count($headings) }}">{{ $emptyMessage ?? 'گردشی مطابق فیلترها ثبت نشده است.' }}</td></tr>
         @endforelse
         </tbody>
     </table>

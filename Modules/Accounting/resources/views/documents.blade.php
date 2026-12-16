@@ -57,14 +57,19 @@
                         @endif
                     </td>
                     <td class="acct-archive-state"><span class="acct-chip" data-state="{{ $item->status }}">{{ $item->status === 'posted' ? 'قطعی' : 'پیش‌نویس' }}</span></td>
-                    <td class="acct-archive-action"><a class="acct-button acct-small" href="{{ $href }}" aria-label="مشاهدهٔ {{ $item->description }}">مشاهده <i data-lucide="chevron-left" aria-hidden="true"></i></a></td>
+                    <td class="acct-archive-action">
+                        <a class="acct-button acct-small" href="{{ $href }}" aria-label="مشاهدهٔ {{ $item->description }}">
+                            {{ $item->status === 'draft' && $canWrite && ! $year->closed_at ? 'ادامهٔ ثبت' : 'مشاهده' }}
+                            <i data-lucide="chevron-left" aria-hidden="true"></i>
+                        </a>
+                    </td>
                 </tr>
             @endforeach
             </tbody>
         </table>
     </div>
 @else
-    @php($filtered = $tab === 'journals' && ($search !== '' || $status !== 'all' || $source !== 'all'))
+    @php($filtered = $tab === 'journals' && $hasJournalFilters)
     <div class="acct-archive-empty">
         <span class="acct-icon"><i data-lucide="{{ $filtered ? 'search' : 'file-text' }}" aria-hidden="true"></i></span>
         <p>{{ $filtered ? 'سندی مطابق فیلترها پیدا نشد.' : 'سندی برای این سال مالی ثبت نشده است.' }}</p>

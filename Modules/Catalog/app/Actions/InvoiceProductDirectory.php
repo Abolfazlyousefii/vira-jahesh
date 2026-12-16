@@ -3,7 +3,9 @@
 namespace Modules\Catalog\Actions;
 
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Catalog\Models\CatalogDefinition;
 use Modules\Catalog\Models\Product;
+use Modules\Catalog\Support\CatalogFeatures;
 use Modules\Core\Support\WorkspaceAccess;
 
 final class InvoiceProductDirectory
@@ -14,10 +16,10 @@ final class InvoiceProductDirectory
         $term = str_replace(['%', '_'], '', WorkspaceAccess::digits(mb_substr($search, 0, 160)));
         $matches = app(ProductDirectory::class)->search()->reorder()
             ->when($term !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.$term.'%')->orWhere('sku', 'like', '%'.$term.'%')
-                ->orWhere('barcode', $term)->orWhere('gtin', $term)->orWhere('category', 'like', '%'.$term.'%')
+                ->orWhere('barcode', $term)->when(CatalogFeatures::enabled('compatibility'), fn ($q) => $q->orWhere('aliases', 'like', '%'.$term.'%'))->orWhere('gtin', $term)->orWhere('category', 'like', '%'.$term.'%')
                 ->orWhereHas('group', fn ($group) => $group->where('name', 'like', '%'.$term.'%')->orWhere('sku', 'like', '%'.$term.'%'))
                 ->orWhereHas('legacyCodeAlias', fn ($alias) => $alias->where('old_sku', 'like', '%'.$term.'%'))))
-            ->when($category !== '', fn ($q) => $q->where('category', $category))
+            ->when($category !== '', fn ($q) => $q->whereIn('category', CatalogDefinition::categoryScope($category)))
             ->when($availableIds !== null, fn ($q) => $q->whereIn('id', $availableIds));
         $representatives = (clone $matches)->selectRaw('MIN(products.id)')->groupBy('group_id')
             ->groupByRaw('CASE WHEN group_id IS NULL THEN products.id ELSE NULL END');
@@ -70,6 +72,18 @@ final class InvoiceProductDirectory
     {
         WorkspaceAccess::check('Sales', 'sales.manage');
 
-        return Product::sellable()->whereNotNull('price_toman')->whereNotNull('category')->where('category', '!=', '')->distinct()->orderBy('category')->pluck('category');
+        $categories = Product::sellable()->whereNotNull('price_toman')->whereNotNull('category')->where('category', '!=', '')->distinct()->orderBy('category')->pluck('category');
+        if (! CatalogFeatures::enabled('library')) {
+            return $categories;
+        }
+        $rows = CatalogDefinition::where('kind', 'category')->get(['id', 'parent_id', 'name'])->keyBy('id');
+        $parents = [];
+        foreach ($rows->whereIn('name', $categories) as $row) {
+            while ($row->parent_id && ($row = $rows->get($row->parent_id))) {
+                $parents[$row->id] = $row->name;
+            }
+        }
+
+        return $categories->merge($parents)->unique()->sort()->values();
     }
 }

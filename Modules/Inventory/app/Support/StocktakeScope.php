@@ -4,8 +4,10 @@ namespace Modules\Inventory\Support;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Modules\Catalog\Models\CatalogDefinition;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductGroup;
+use Modules\Catalog\Support\CatalogFeatures;
 use Modules\Core\Support\WorkspaceAccess;
 
 final class StocktakeScope
@@ -19,9 +21,10 @@ final class StocktakeScope
         return match ($scope) {
             'warehouse' => $products->whereNotNull('balance.id'),
             'category' => $products->where(function (Builder $query) use ($selector): void {
-                $query->where('products.category', $selector)->orWhere(fn (Builder $query) => $query
+                $categories = CatalogDefinition::categoryScope((string) $selector);
+                $query->whereIn('products.category', $categories)->orWhere(fn (Builder $query) => $query
                     ->where(fn (Builder $query) => $query->whereNull('products.category')->orWhere('products.category', ''))
-                    ->whereHas('group', fn (Builder $query) => $query->where('category', $selector)));
+                    ->whereHas('group', fn (Builder $query) => $query->whereIn('category', $categories)));
             }),
             'group' => $products->whereIn('products.group_id', ProductGroup::where('sku', WorkspaceAccess::digits($selector ?? ''))->select('id')),
             'sku' => $products->where('products.sku', WorkspaceAccess::digits($selector ?? '')),
@@ -35,7 +38,9 @@ final class StocktakeScope
             ->whereNotNull('category')->where('category', '<>', '')->select('category');
 
         return Product::whereNotNull('category')->where('category', '<>', '')->select('category')
-            ->union($familyCategories->toBase())->orderBy('category')->pluck('category');
+            ->union($familyCategories->toBase())->orderBy('category')->pluck('category')
+            ->merge(CatalogFeatures::enabled('library') ? CatalogDefinition::where('kind', 'category')->where('is_active', true)->pluck('name') : [])
+            ->unique()->sort()->values();
     }
 
     public static function findProducts(string $search): Collection

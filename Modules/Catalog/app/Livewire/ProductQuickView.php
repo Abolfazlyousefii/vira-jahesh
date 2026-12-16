@@ -9,6 +9,7 @@ use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
 use Modules\Catalog\Actions\CatalogProductQuery;
 use Modules\Catalog\Models\Product;
+use Modules\Catalog\Support\CatalogFeatures;
 use Modules\Core\Livewire\WorkspacePage;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Inventory\Actions\ProductStockSnapshot;
@@ -31,6 +32,12 @@ class ProductQuickView extends WorkspacePage
     #[Reactive]
     public array $context = [];
 
+    #[Reactive]
+    public array $filters = [];
+
+    #[Locked]
+    public bool $wholeFamily = false;
+
     #[Locked]
     public bool $exactSku = false;
 
@@ -48,6 +55,7 @@ class ProductQuickView extends WorkspacePage
         $this->selectedId = Product::findOrFail($id)->id;
         $this->search = '';
         $this->exactSku = $exact;
+        $this->wholeFamily = $exact;
         $this->variantLimit = 20;
         $this->scopeWarehouse = $this->warehouse;
         $this->resetPage('productHistoryPage');
@@ -58,11 +66,14 @@ class ProductQuickView extends WorkspacePage
     public function changeTab(string $tab): void
     {
         $this->guard();
-        abort_unless(in_array($tab, ['stock', 'variants', 'history'], true), 422);
-        if ($tab !== 'variants') {
+        abort_unless(in_array($tab, ['stock', 'variants', 'history', 'spec'], true), 422);
+        if (in_array($tab, ['stock', 'history'], true)) {
             WorkspaceAccess::check('Inventory', 'inventory.view');
         }
         $this->tab = $tab;
+        if ($tab === 'variants') {
+            $this->exactSku = false;
+        }
     }
 
     public function moreVariants(): void
@@ -101,13 +112,15 @@ class ProductQuickView extends WorkspacePage
         $this->selectedId = $query->firstOrFail()->id;
         $this->exactSku = true;
         $this->resetPage('productHistoryPage');
-        $this->changeTab(app(CatalogProductQuery::class)->stockEnabled() ? 'stock' : 'variants');
+        $this->changeTab(app(CatalogProductQuery::class)->stockEnabled() ? 'stock' : 'spec');
     }
 
     public function showFamily(): void
     {
         $this->guard();
         $this->exactSku = false;
+        $this->wholeFamily = true;
+        $this->search = '';
         $this->resetPage('productHistoryPage');
     }
 
@@ -134,19 +147,26 @@ class ProductQuickView extends WorkspacePage
         $all = $product ? Product::when($product->group_id, fn ($q) => $q->where('group_id', $product->group_id), fn ($q) => $q->whereKey($product->id))->orderBy('id')->get() : collect();
         $canStock = app(CatalogProductQuery::class)->stockEnabled();
         if (! $canStock) {
-            $this->tab = 'variants';
+            $this->tab = $this->tab === 'spec' ? 'spec' : 'variants';
             $this->scopeWarehouse = '';
         }
-        abort_unless(in_array($this->tab, ['stock', 'variants', 'history'], true), 422);
+        abort_unless(in_array($this->tab, ['stock', 'variants', 'history', 'spec'], true), 422);
         $this->validate(['scopeWarehouse' => 'nullable|integer|min:1|exists:warehouses,id'], [], ['scopeWarehouse' => 'انبار']);
+        $familyCount = $all->count();
+        if ($product?->group_id && ! $this->wholeFamily && $this->filters) {
+            $matchingIds = app(CatalogProductQuery::class)->skus($this->filters)
+                ->where('products.group_id', $product->group_id)->reorder()->pluck('products.id');
+            $all = $all->whereIn('id', $matchingIds);
+        }
         $scope = $this->exactSku ? $all->where('id', $this->selectedId) : $all;
         $warehouseId = $this->scopeWarehouse !== '' ? (int) $this->scopeWarehouse : null;
         $stocks = $product && $canStock ? app(ProductStockSnapshot::class)->for($all->pluck('id')->all(), $warehouseId) : [];
         $term = CatalogProductQuery::normalize($this->search);
-        $members = $all->filter(function ($p) use ($term) {
-            $haystack = CatalogProductQuery::normalize(implode(' ', [$p->name, $p->sku, $p->mpn, $p->barcode, $p->gtin, ...array_values($p->options ?? []), $p->color, $p->size]));
+        $aliases = CatalogFeatures::enabled('compatibility');
+        $members = $all->filter(function ($p) use ($term, $aliases) {
+            $haystack = CatalogProductQuery::normalize(implode(' ', [$p->name, $p->sku, $aliases ? $p->aliases : null, $p->mpn, $p->barcode, $p->gtin, ...array_values($p->options ?? []), $p->color, $p->size]));
 
-            return collect(preg_split('/\s+/u', $term, -1, PREG_SPLIT_NO_EMPTY))->every(fn ($word) => str_contains($haystack, $word));
+            return collect(preg_split('/\s+/u', $term, -1, PREG_SPLIT_NO_EMPTY))->every(fn ($word) => mb_stripos($haystack, $word) !== false);
         });
         $memberCount = $all->count();
         $visibleMembers = $members->take($this->variantLimit);
@@ -158,6 +178,6 @@ class ProductQuickView extends WorkspacePage
         $ledger = $product && $canStock && $this->tab === 'history'
             ? app(ProductStockSnapshot::class)->ledger($scope->pluck('id')->all(), $warehouseId)->with('product')->paginate(15, ['*'], 'productHistoryPage') : null;
 
-        return view('catalog::livewire.product-quick-view', compact('product', 'members', 'visibleMembers', 'memberCount', 'canStock', 'stocks', 'stockTotals', 'warehouseRows', 'warehouses', 'scopeLabel', 'ledger'));
+        return view('catalog::livewire.product-quick-view', compact('product', 'members', 'visibleMembers', 'memberCount', 'familyCount', 'scope', 'canStock', 'stocks', 'stockTotals', 'warehouseRows', 'warehouses', 'scopeLabel', 'ledger'));
     }
 }

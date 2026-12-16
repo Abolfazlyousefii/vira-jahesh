@@ -210,13 +210,13 @@ class ProductWorkspaceContractsTest extends TestCase
         $this->assertFalse($p->fresh()->is_active);
     }
 
-    public function test_suffix_capacity_stops_at_99_and_does_not_consume_sequence_on_failure(): void
+    public function test_suffix_capacity_extends_existing_codes_and_rejects_overflow(): void
     {
         DB::transaction(function (): void {
-            $this->assertSame('001000001', app(CatalogSkuAllocator::class)->next('دسته', 99));
+            $this->assertSame('001000001', app(CatalogSkuAllocator::class)->next('دسته', 1000));
         });
         $this->expectException(ValidationException::class);
-        DB::transaction(fn () => app(CatalogSkuAllocator::class)->next('دسته', 100));
+        DB::transaction(fn () => app(CatalogSkuAllocator::class)->next('دسته', 1001));
     }
 
     public function test_transfer_second_line_failure_rolls_back_first_line_and_all_documents(): void

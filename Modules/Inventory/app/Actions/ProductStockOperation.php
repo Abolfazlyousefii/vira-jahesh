@@ -24,7 +24,7 @@ final class ProductStockOperation
             'token' => 'required|uuid', 'kind' => 'required|in:transfer,count,block,unblock',
             'warehouse' => 'required|integer|exists:warehouses,id',
             'target' => 'nullable|required_if:kind,transfer|different:warehouse|integer|exists:warehouses,id',
-            'reason' => 'required|string|max:255', 'lines' => 'required|array|min:1|max:99',
+            'reason' => 'required|string|max:255', 'lines' => 'required|array|min:1|max:1000',
             'lines.*.product_id' => 'required|integer|distinct|exists:products,id',
             'lines.*.quantity' => 'required|integer|between:0,1000000',
             'lines.*.version' => 'nullable|integer|min:0',

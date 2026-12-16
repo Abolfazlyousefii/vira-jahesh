@@ -13,15 +13,27 @@
                     @if($immutable)
                         سند حسابداری <bdi dir="ltr">{{ str_pad((string) $document->number, 5, '0', STR_PAD_LEFT) }}</bdi>
                     @else
-                        {{ $document ? 'پیش‌نویس سند' : 'سند حسابداری جدید' }}
+                        {{ $document ? 'پیش‌نویس سند دستی' : 'سند دستی جدید' }}
                     @endif
                 </h1>
                 <p>{{ $immutable && $document->reverses_id ? 'سند معکوس' : 'ثبت دستی' }} · تومان</p>
             </div>
         </div>
-        <a class="acct-button" href="{{ $archiveUrl }}">
-            <i data-lucide="arrow-right" aria-hidden="true"></i> بازگشت به اسناد
-        </a>
+        <div class="acct-actions">
+            @if($immutable)
+                <a class="acct-button" href="{{ route('panel.accounting.journal.print', $document->id) }}">
+                    <i data-lucide="printer" aria-hidden="true"></i> چاپ سند
+                </a>
+            @endif
+            @if($copyYear)
+                <a class="acct-button" href="{{ route('panel.accounting.create', ['year' => $copyYear, 'copy' => $document->id, 'archive' => $archiveQuery]) }}">
+                    <i data-lucide="copy" aria-hidden="true"></i> کپی به سند جدید
+                </a>
+            @endif
+            <a class="acct-button" href="{{ $archiveUrl }}">
+                <i data-lucide="arrow-right" aria-hidden="true"></i> بازگشت به اسناد
+            </a>
+        </div>
     </header>
 
     @if(($notice || session('accounting-notice')) && ! $errors->any())
@@ -29,6 +41,9 @@
     @endif
     @if($errors->any())
         <p class="acct-feedback acct-error" tabindex="-1" role="alert" x-init="$nextTick(() => $el.focus())">{{ $errors->first() }}</p>
+    @endif
+    @if($copied)
+        <p class="acct-journal-facts" role="status">ردیف‌ها از سند مبنا کپی شدند. تاریخ، مبالغ و مدارک این ثبت را بررسی کنید و پیش‌نویس تازه را ذخیره کنید.</p>
     @endif
 
     @if($editable)
@@ -55,13 +70,16 @@
                 <section class="acct-card acct-journal-lines" aria-label="ردیف‌های سند">
                     <div class="acct-card-head">
                         <h2>ردیف‌های سند <small> {{ count($rows) }} ردیف</small></h2>
-                        <button class="acct-button acct-small" type="button" wire:click="addRow" wire:loading.attr="disabled" wire:target="addRow"
-                            aria-keyshortcuts="Alt+Enter" @disabled(count($rows) >= Ledger::MAX_ROWS)>
-                            <i data-lucide="plus" aria-hidden="true"></i> افزودن ردیف
-                        </button>
+                        <div class="acct-actions acct-line-actions">
+                            <kbd dir="ltr">Alt + Enter</kbd>
+                            <button class="acct-button acct-small" type="button" wire:click="addRow" wire:loading.attr="disabled" wire:target="addRow"
+                                aria-keyshortcuts="Alt+Enter" @disabled(count($rows) >= Ledger::MAX_ROWS)>
+                                <i data-lucide="plus" aria-hidden="true"></i> افزودن ردیف
+                            </button>
+                        </div>
                     </div>
                     <div class="acct-journal-grid acct-journal-columns" aria-hidden="true">
-                        <span>ردیف</span><span>حساب معین</span><span>تفصیلی شخص</span><span>بدهکار</span><span>بستانکار</span><span>شرح ردیف</span><span></span>
+                        <span>ردیف</span><span>حساب معین</span><span>تفصیلی شخص</span><span>بدهکار</span><span>بستانکار</span><span>شرح ردیف</span><span>عملیات</span>
                     </div>
                     @foreach($rows as $index => $row)
                         @php($account = $accounts->get($row['account_id'] ?? null))
@@ -74,7 +92,8 @@
                                     @error('rows.'.$index.'.account_id') aria-invalid="true" aria-describedby="journal-account-error-{{ $index }}" @enderror
                                     @click="opener = $el; $wire.openPicker({{ $index }}, 'account')">
                                     @if($account)
-                                        <span>{{ $account->name }}</span><small><bdi dir="ltr">{{ $account->code }}</bdi></small>
+                                        <span>{{ $account->name }}{{ $account->active ? '' : ' · بایگانی‌شده' }}</span>
+                                        <small><bdi dir="ltr">{{ $account->code }}</bdi></small>
                                     @else
                                         <span>انتخاب معین</span><i data-lucide="search" aria-hidden="true"></i>
                                     @endif
@@ -116,10 +135,17 @@
                                     @error('rows.'.$index.'.note') aria-invalid="true" @enderror>
                                 @error('rows.'.$index.'.note')<small class="acct-field-error">{{ $message }}</small>@enderror
                             </label>
-                            @if(count($rows) > 1)
-                                <button class="acct-button acct-remove acct-entry-remove" type="button" wire:click="removeRow({{ $index }})"
-                                    aria-label="حذف ردیف {{ $loop->iteration }}"><i data-lucide="trash-2" aria-hidden="true"></i></button>
-                            @endif
+                            <div class="acct-entry-actions" role="group" aria-label="عملیات ردیف {{ $loop->iteration }}">
+                                <button class="acct-button acct-entry-icon" type="button" wire:click="duplicateRow({{ $index }})"
+                                    aria-label="کپی ردیف {{ $loop->iteration }}" title="کپی ردیف"
+                                    wire:loading.attr="disabled" wire:target="duplicateRow,removeRow,addRow"
+                                    @disabled(! $account || count($rows) >= Ledger::MAX_ROWS)><i data-lucide="copy" aria-hidden="true"></i></button>
+                                @if(count($rows) > 1)
+                                    <button class="acct-button acct-remove acct-entry-icon" type="button" wire:click="removeRow({{ $index }})"
+                                        aria-label="حذف ردیف {{ $loop->iteration }}" title="حذف ردیف"
+                                        wire:loading.attr="disabled" wire:target="duplicateRow,removeRow,addRow"><i data-lucide="trash-2" aria-hidden="true"></i></button>
+                                @endif
+                            </div>
                         </div>
                     @endforeach
                 </section>
@@ -128,17 +154,19 @@
                 @endif
             </div>
             <aside class="acct-card acct-summary">
-                <div class="acct-card-head"><h2>تراز سند</h2><span>تومان</span></div>
-                <dl>
-                    <div><dt>جمع بدهکار</dt><dd class="acct-num">{{ Ledger::formatAmount($debitTotal) }}</dd></div>
-                    <div><dt>جمع بستانکار</dt><dd class="acct-num">{{ Ledger::formatAmount($creditTotal) }}</dd></div>
-                    <div class="acct-difference"><dt>اختلاف</dt><dd class="acct-num">{{ Ledger::formatAmount(abs($debitTotal - $creditTotal)) }}</dd></div>
-                </dl>
-                @if($debitTotal || $creditTotal)
-                    <p class="acct-feedback {{ $debitTotal === $creditTotal ? 'acct-success' : 'acct-hint' }}" role="status">
-                        {{ $debitTotal === $creditTotal ? 'جمع دو طرف برابر است.' : 'برای ثبت قطعی، دو جمع باید برابر باشند.' }}
-                    </p>
-                @endif
+                <div class="acct-journal-balance">
+                    <div class="acct-balance-title">
+                        <h2>تراز سند <small>تومان</small></h2>
+                        <span class="acct-chip" data-state="{{ $debitTotal || $creditTotal ? ($debitTotal === $creditTotal ? 'posted' : 'draft') : 'empty' }}" role="status">
+                            {{ $debitTotal || $creditTotal ? ($debitTotal === $creditTotal ? 'جمع‌های برابر' : 'نامتوازن') : 'در انتظار ورود مبلغ' }}
+                        </span>
+                    </div>
+                    <dl>
+                        <div><dt>جمع بدهکار</dt><dd class="acct-num"><bdi dir="ltr">{{ Ledger::formatAmount($debitTotal) }}</bdi></dd></div>
+                        <div><dt>جمع بستانکار</dt><dd class="acct-num"><bdi dir="ltr">{{ Ledger::formatAmount($creditTotal) }}</bdi></dd></div>
+                        <div class="acct-difference"><dt>اختلاف</dt><dd class="acct-num"><bdi dir="ltr">{{ Ledger::formatAmount(abs($debitTotal - $creditTotal)) }}</bdi></dd></div>
+                    </dl>
+                </div>
                 <div class="acct-summary-actions">
                     @if($document && auth()->user()->can('accounting-posting.manage'))
                         <button class="acct-button acct-primary" type="button" wire:click="post" wire:loading.attr="disabled"

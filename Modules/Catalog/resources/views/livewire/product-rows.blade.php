@@ -8,45 +8,66 @@
     $options=$p->options ?: array_filter(['رنگ'=>$p->color,'اندازه'=>$p->size]);
     $free=(int)($summary->free??0);
     $low=(int)($summary->low_count??0);
-    $stockClass=$free<=0?'cp-red':($low?'cp-amber':'cp-green');
+    $physical=(int)($summary->physical??0);
+    $mixed=($summary->unit_count??1)>1;
     $unit=$p->unit ?: 'عدد';
     $image=$p->imageUrl();
+    $title=$mode==='variants' && $options ? implode(' / ',array_values($options)) : $name;
+    $meta=$mode==='variants' && $options ? $name : (implode(' · ',array_filter([$p->brand,$p->category])) ?: 'بدون دسته');
+    $active=($p->group && (!$p->group->sale_enabled || $p->group->lifecycle!=='active')) ? 0 : ($summary->active_count ?? (int)($p->sale_enabled && $p->is_active));
+    $state=match($p->lifecycle){'draft'=>'پیش‌نویس','archived'=>'بایگانی',default=>!$active?'متوقف':($active<($summary->matching??1)?'بخشی فعال':'فعال')};
 @endphp
-<tr wire:key="product-row-{{ $p->id }}" class="cp-directory-row">
-    <td class="cp-cell-select"><input type="checkbox" aria-label="انتخاب {{ $name }}" value="{{ $p->id }}" :checked="selectionAll?!excluded.includes({{ $p->id }}):selection.includes({{ $p->id }})" @change="selectProduct({{ $p->id }},$event.target.checked)"></td>
-    <td class="cp-cell-product">
-        <div class="cp-product">
-            @if($image)<button type="button" class="cp-thumb" @click="$dispatch('catalog-image',{url:@js($image),name:@js($name)})" aria-label="تصویر {{ $name }}"><img src="{{ $image }}" alt="" loading="lazy" width="60" height="60"><span class="cp-thumb-zoom"><i data-lucide="expand"></i></span></button>
-            @else<span class="cp-image-empty" aria-label="بدون تصویر"><i data-lucide="package-open"></i></span>@endif
-            <div class="cp-product-info"><button class="cp-product-name" type="button" @click="$dispatch('catalog-detail',{id:{{ $p->id }},exact:@js($mode==='variants')})">{{ $name }}</button>
-                <small class="cp-product-meta">{{ implode(' · ',array_filter([$p->brand,$p->category])) ?: 'بدون دسته' }}</small>
-                @if($mode==='variants' && $p->group_id)<div class="cp-option-chips">@foreach($options as $key=>$value)<span>{{ $key }}: {{ $value }}</span>@endforeach</div>@endif
-                @if(!$p->is_active || !$p->sale_enabled || ($p->group && !$p->group->sale_enabled))<em class="cp-badge cp-red">فروش متوقف</em>@endif
-                @if($p->lifecycle!=='active')<em class="cp-badge cp-amber">{{ $p->lifecycle==='draft'?'پیش‌نویس':'بایگانی' }}</em>@endif
-            </div>
+<div role="row" wire:key="product-row-{{ $mode }}-{{ $p->id }}" class="vd-row vd-data">
+    <div role="cell" class="vd-ident">
+        <div class="vd-identity">
+            @can('catalog.manage')
+                <input class="vc-check" type="checkbox" aria-label="انتخاب {{ $title }}" value="{{ $p->id }}" :checked="selectionAll?!excluded.includes({{ $p->id }}):selection.includes({{ $p->id }})" @change="selectProduct({{ $p->id }},$event.target.checked)">
+            @endcan
+            @if($image)
+                <button type="button" class="vd-thumb" @click="$dispatch('catalog-image',{url:@js($image),name:@js($name)})" aria-label="تصویر {{ $name }}"><img src="{{ $image }}" alt="" loading="lazy" width="46" height="46"></button>
+            @else
+                <span class="vd-thumb" aria-label="بدون تصویر"><i data-lucide="package-open"></i></span>
+            @endif
+            <button type="button" class="vd-text" @click="$dispatch('catalog-detail',{id:{{ $p->id }},tab:'{{ $family?'variants':'overview' }}',exact:@js($mode==='variants')})">
+                <strong dir="auto" data-number-format="latin">{{ $title }}</strong>
+                <small>{{ $meta }}</small>
+            </button>
         </div>
-    </td>
-    <td class="cp-cell-code" data-label="کد کالا" x-show="columns.includes('ids')">
-        <div class="cp-code"><bdi data-number-format="latin">{{ $code }}</bdi><button type="button" class="cp-copy" @click="copyProductCode(@js($code))" aria-label="کپی کد {{ $code }}"><i data-lucide="copy" x-show="copiedCode!==@js($code)"></i><i data-lucide="check" x-show="copiedCode===@js($code)" x-cloak></i></button></div>
-        @if($mpn)<small class="cp-mpn"><span>MPN</span> <bdi data-number-format="latin">{{ $mpn }}</bdi></small>@endif
-    </td>
-    <td class="cp-cell-variants" data-label="تنوع‌ها" x-show="columns.includes('variants')">
-        @if($p->group_id)<button type="button" class="cp-variant-count" @click="$dispatch('catalog-detail',{id:{{ $p->id }},tab:'variants'})"><i data-lucide="layers-2"></i><span>@if($family){{ $summary->matching??1 }}@if(($summary->matching??1)!==$p->group->variants_count) / {{ $p->group->variants_count }}@endif تنوع@else مشاهده تنوع‌ها @endif</span><i data-lucide="chevron-left"></i></button>
-        @else<span class="cp-simple">بدون تنوع</span>@endif
-    </td>
-    <td class="cp-cell-price" data-label="قیمت فروش" x-show="columns.includes('price')">
-        @if($summary && $summary->low!==null)<strong class="cp-price"><bdi>{{ number_format($summary->low) }}@if($summary->low!==$summary->high) – {{ number_format($summary->high) }}@endif</bdi></strong><small>تومان @if($summary->low!==$summary->high) · بازهٔ تنوع‌ها @endif</small>
-        @else<span class="cp-badge cp-amber">قیمت ثبت نشده</span>@endif
-        @if($family && $summary && $summary->unpriced && $summary->low!==null)<small class="cp-unpriced">{{ $summary->unpriced }} تنوع بدون قیمت</small>@endif
-    </td>
+    </div>
+    <div role="cell" class="vd-id" x-show="columns.includes('ids')">
+        <button type="button" class="vd-code" @click="copyProductCode(@js($code))" aria-label="کپی کد {{ $code }}"><bdi dir="ltr" data-number-format="latin">{{ $code }}</bdi><i data-lucide="copy"></i></button>
+        @if($mpn)<small class="vc-mpn"><bdi data-number-format="latin">MPN {{ $mpn }}</bdi></small>@endif
+    </div>
+    <div role="cell" class="vd-type" x-show="columns.includes('variants')">
+        @if($p->group_id)
+            <button type="button" class="vd-variant" @click="$dispatch('catalog-detail',{id:{{ $p->id }},tab:'variants'})" aria-label="نمایش تنوع‌های {{ $name }}">
+                <span>@if($family && ($summary->matching??1)<$p->group->variants_count){{ $summary->matching }} از {{ $p->group->variants_count }}@else{{ $p->group->variants_count }} تنوع@endif</span><i data-lucide="chevron-left"></i>
+            </button>
+        @else<span class="vd-muted" title="بدون تنوع">ساده</span>@endif
+    </div>
+    <div role="cell" class="vd-money" x-show="columns.includes('price')">
+        @if($summary && $summary->low!==null)
+            <bdi dir="ltr">{{ number_format($summary->low) }}@if($summary->low!==$summary->high) – {{ number_format($summary->high) }}@endif</bdi><small> تومان</small>
+            @if($family && $summary->unpriced)<span class="vc-unpriced">{{ $summary->unpriced }} تنوع بدون قیمت</span>@endif
+        @else<span class="vd-muted" title="قیمت ثبت نشده">بدون قیمت</span>@endif
+    </div>
     @if($canStock)
-        <td class="cp-cell-stock" data-label="فیزیکی" x-show="columns.includes('stock')"><button type="button" class="cp-stock-detail cp-stock-number" @click="$dispatch('catalog-detail',{id:{{ $p->id }},tab:'stock',exact:@js($mode==='variants')})" aria-label="موجودی انبارهای {{ $name }}">{{ number_format($summary->physical??0) }}</button><small>{{ $unit }}</small></td>
-        <td class="cp-cell-free" data-label="آزاد" x-show="columns.includes('stock')"><button type="button" class="cp-stock-pill cp-stock-detail {{ $stockClass }}" @click="$dispatch('catalog-detail',{id:{{ $p->id }},tab:'stock',exact:@js($mode==='variants')})" aria-label="جزئیات موجودی آزاد {{ $name }}"><span class="cp-dot"></span><b>{{ number_format($free) }}</b></button><small>{{ $free<=0?'ناموجود':($low?($family?$low.' تنوع کم‌موجود':'کم‌موجود'):$unit) }}</small></td>
+        <div role="cell" class="vd-stock" x-show="columns.includes('stock')">
+            <button type="button" @click="$dispatch('catalog-detail',{id:{{ $p->id }},tab:'stock',exact:@js($mode==='variants')})" aria-label="جزئیات موجودی آزاد {{ $title }}" class="{{ $free<=0?'empty':($low?'low':'ok') }}">
+                @if($mixed)<span>تفکیک واحدها</span>
+                @else
+                    <span><b>{{ number_format($free) }}</b> / <span>{{ number_format($physical) }}</span> <small>{{ $unit }}</small></span>
+                    @if($free<=0 || $low)<small class="vd-warning">{{ $free<=0?'ناموجود':($family?$low.' قلم کم‌موجود':'کم‌موجود') }}</small>
+                    @else<span class="vd-bar" aria-hidden="true"><i style="width:{{ $physical>0?min(100,round(100*$free/$physical)):0 }}%"></i></span>@endif
+                @endif
+            </button>
+        </div>
     @endif
-    <td class="cp-cell-actions" x-data="productRowMenu" @click.outside="open=false" @keydown.escape.stop="closeAndFocus()">
-        <button type="button" class="cp-button cp-row-menu" x-ref="toggle" @click="toggle()" :aria-expanded="open" aria-label="عملیات {{ $p->name }}">عملیات <i data-lucide="chevron-down"></i></button>
+    <div role="cell" class="vd-state"><span class="vd-badge {{ $state==='فعال'?'enabled':(in_array($state,['پیش‌نویس','بخشی فعال'])?'draft':'') }}">{{ $state }}</span></div>
+    <div role="cell" class="vd-more" x-data="productRowMenu" @click.outside="open=false" @keydown.escape.stop="closeAndFocus()">
+        <button type="button" class="vd-icon" x-ref="toggle" @click="toggle()" :aria-expanded="open" aria-label="عملیات {{ $title }}" title="عملیات"><i data-lucide="ellipsis"></i></button>
         <div class="cp-menu" x-ref="menu" x-show="open" x-cloak :style="{top:placement.top+'px',left:placement.left+'px',width:placement.width+'px',maxHeight:placement.maxHeight+'px'}">
-            <div class="cp-menu-caption">{{ $name }}<bdi data-number-format="latin">{{ $code }}</bdi></div>
+            <button class="cp-menu-caption" type="button" @click="open=false;$dispatch('catalog-detail',{id:{{ $p->id }},tab:'spec',exact:@js($mode==='variants')})">{{ $name }}<bdi data-number-format="latin">{{ $code }}</bdi></button>
             @can('catalog.manage')
                 <a href="{{ route('panel.catalog.edit', ['product'=>$p->id,...$context]) }}"><i data-lucide="square-pen"></i>ویرایش محصول</a>
                 <a href="{{ route('panel.catalog.copy',['product'=>$p->id,...$context]) }}"><i data-lucide="copy-plus"></i>ساخت محصول مشابه</a>
@@ -65,6 +86,6 @@
                 <a class="cp-menu-muted" href="{{ route('panel.catalog.operation',['product'=>$p->id,'operation'=>'archive',...$context]) }}"><i data-lucide="archive"></i>بایگانی / بازگردانی</a>
             @endcan
         </div>
-    </td>
-</tr>
+    </div>
+</div>
 @endforeach

@@ -8,6 +8,7 @@ use LogicException;
 use Modules\Catalog\Models\CatalogSkuSequence;
 use Modules\Catalog\Models\Product;
 use Modules\Catalog\Models\ProductGroup;
+use Modules\Catalog\Support\VariantAxes;
 
 final class CatalogSkuAllocator
 {
@@ -16,7 +17,7 @@ final class CatalogSkuAllocator
      *
      * 3 digits: immutable category code (assigned on first use)
      * 6 digits: sequence within that category
-     * 2 digits: variant position (01-99), appended by the caller
+     * 2–4 digits: variant position (01-1000), appended by the caller
      */
     public function next(string $category, int $variantCount = 0): string
     {
@@ -24,7 +25,7 @@ final class CatalogSkuAllocator
             throw new LogicException('Catalog code allocation requires a transaction.');
         }
 
-        if ($variantCount < 0 || $variantCount > 99) {
+        if ($variantCount < 0 || $variantCount > VariantAxes::LIMIT) {
             throw ValidationException::withMessages(['variants' => 'تعداد تنوع‌ها معتبر نیست.']);
         }
 
@@ -52,9 +53,11 @@ final class CatalogSkuAllocator
                 $codes[] = $base.str_pad((string) $index, 2, '0', STR_PAD_LEFT);
             }
 
-            if (Product::query()->whereIn('sku', $codes)->exists()
-                || ProductGroup::query()->whereIn('sku', $codes)->exists()) {
-                continue;
+            foreach (array_chunk($codes, 500) as $chunk) {
+                if (Product::query()->whereIn('sku', $chunk)->exists()
+                    || ProductGroup::query()->whereIn('sku', $chunk)->exists()) {
+                    continue 2;
+                }
             }
 
             $sequence->next_number = $number + 1;

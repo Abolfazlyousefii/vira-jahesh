@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Modules\Catalog\Models\CatalogDefinition;
 use Modules\Catalog\Models\Product;
+use Modules\Catalog\Support\CatalogFeatures;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Inventory\Actions\CatalogStockProjection;
 
@@ -32,8 +34,8 @@ final class CatalogProductQuery
             }
         }
         Validator::make($f, [
-            'mode' => 'in:products,variants', 'sort' => 'in:newest,oldest,name,price',
-            'lifecycle' => 'in:active,draft,archived,all', 'stock' => 'nullable|in:available,empty,low,enough,blocked',
+            'mode' => 'in:products,variants', 'sort' => 'in:newest,oldest,name,price,most,least',
+            'lifecycle' => 'in:active,draft,archived,all', 'stock' => 'nullable|in:available,empty,low,enough,blocked,reserved',
             'min' => 'nullable|integer|min:0|max:1000000000000', 'max' => 'nullable|integer|min:0|max:1000000000000',
             'sale' => 'nullable|in:active,inactive', 'image' => 'nullable|in:with,without', 'price' => 'nullable|in:with,without',
             'warehouse' => 'nullable|integer|min:1', 'category' => 'nullable|string|max:100', 'brand' => 'nullable|string|max:80',
@@ -49,7 +51,7 @@ final class CatalogProductQuery
         }
         foreach (['category', 'brand'] as $field) {
             if (($f[$field] ?? '') !== '') {
-                $q->where($field, $f[$field]);
+                $q->whereIn($field, $field === 'category' ? CatalogDefinition::categoryScope($f[$field]) : [$f[$field]]);
             }
         }
         if (($f['kind'] ?? '') === 'simple') {
@@ -80,9 +82,13 @@ final class CatalogProductQuery
         }
         $term = self::normalize($f['search'] ?? '');
         if (mb_strlen($term) >= 2) {
+            $aliases = CatalogFeatures::enabled('compatibility');
             foreach (preg_split('/\s+/u', $term, -1, PREG_SPLIT_NO_EMPTY) as $word) {
                 $word = str_replace(['%', '_'], ['\\%', '\\_'], $word);
-                $q->where(function ($w) use ($word): void {
+                $q->where(function ($w) use ($word, $aliases): void {
+                    if ($aliases) {
+                        $w->orWhere('products.aliases', 'like', '%'.$word.'%');
+                    }
                     foreach (['name', 'sku', 'barcode', 'mpn', 'gtin', 'options', 'brand', 'category'] as $field) {
                         $w->orWhereRaw("REPLACE(REPLACE(products.$field, 'ي', 'ی'), 'ك', 'ک') LIKE ?", ['%'.$word.'%']);
                     }
@@ -95,7 +101,7 @@ final class CatalogProductQuery
         if ($this->stockEnabled()) {
             app(CatalogStockProjection::class)->apply($q, empty($f['warehouse']) ? null : (int) $f['warehouse'], $f['stock'] ?? '');
         } else {
-            abort_if(! empty($f['warehouse']) || ! empty($f['stock']), 403);
+            abort_if(! empty($f['warehouse']) || ! empty($f['stock']) || in_array($f['sort'] ?? '', ['most', 'least'], true), 403);
         }
 
         return $q;
@@ -105,6 +111,7 @@ final class CatalogProductQuery
     {
         $matched = $this->skus($f);
         $q = clone $matched;
+        $byStock = in_array($f['sort'] ?? '', ['most', 'least'], true);
         $ranked = mb_strlen(self::normalize($f['search'] ?? '')) >= 2;
         if (($f['mode'] ?? 'products') === 'products') {
             $aggregate = DB::query()->fromSub((clone $matched)->reorder(), 'matched')
@@ -113,20 +120,27 @@ final class CatalogProductQuery
             if ($ranked) {
                 $aggregate->selectRaw('MIN(identity_rank) as identity_rank');
             }
+            if ($byStock) {
+                $aggregate->selectRaw('SUM(free) as sort_free');
+            }
             $q = Product::query()->joinSub($aggregate, 'matching_family', fn ($join) => $join->on('products.id', '=', 'matching_family.representative_id'))
                 ->select('products.*')->addSelect('matching_family.sort_price');
+            if ($byStock) {
+                $q->addSelect('matching_family.sort_free');
+            }
             if ($ranked) {
                 $q->addSelect('matching_family.identity_rank')->orderBy('identity_rank');
             }
-        } elseif ($ranked) {
+        } elseif ($ranked || $byStock) {
             // Cursor predicates must compare a real projected column, not re-quote
             // a parameterized CASE expression as a qualified column name.
             $q = Product::query()->fromSub((clone $matched)->reorder(), 'products')
-                ->select('products.*')->orderBy('identity_rank');
+                ->select('products.*')->when($ranked, fn ($builder) => $builder->orderBy('identity_rank'));
         }
         $q->with(['media', 'group.media', 'group' => fn ($g) => $g->withCount('variants')]);
 
         return match ($f['sort'] ?? 'newest') {
+            'most','least' => $q->orderBy(($f['mode'] ?? 'products') === 'products' ? 'sort_free' : 'free', $f['sort'] === 'most' ? 'desc' : 'asc')->orderBy('products.id'),
             'name' => $q->orderBy('products.name')->orderBy('products.id'),
             'price' => $q->orderBy(($f['mode'] ?? 'products') === 'products' ? 'sort_price' : 'products.price_toman')->orderBy('products.id'),
             'oldest' => $q->orderBy('products.id'),
@@ -145,6 +159,7 @@ final class CatalogProductQuery
         $q->where(fn ($w) => $w->whereIn('group_id', $groups)->orWhereIn('products.id', $ids));
         $aggregate = DB::query()->fromSub($q, 'matched')->selectRaw('group_id, CASE WHEN group_id IS NULL THEN id ELSE NULL END as single_id, COUNT(*) as matching, MIN(price_toman) as low, MAX(price_toman) as high, SUM(CASE WHEN price_toman IS NULL THEN 1 ELSE 0 END) as unpriced')
             ->groupBy('group_id')->groupByRaw('CASE WHEN group_id IS NULL THEN id ELSE NULL END');
+        $aggregate->selectRaw('SUM(CASE WHEN is_active AND sale_enabled AND lifecycle = ? THEN 1 ELSE 0 END) as active_count, COUNT(DISTINCT unit) as unit_count', ['active']);
         if ($this->stockEnabled()) {
             $aggregate->selectRaw('SUM(physical) as physical, SUM(blocked) as blocked, SUM(free) as free, SUM(CASE WHEN free > 0 AND free <= minimum_stock THEN 1 ELSE 0 END) as low_count');
         }

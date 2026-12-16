@@ -1,10 +1,12 @@
-<div class="v-workspace v-unified-workspace acct">
-    @use('Modules\Accounting\Livewire\AccountingPage', 'Workspace')
+<div @class(['v-workspace v-unified-workspace acct', 'acct-journals-page' => $tab === 'journals'])>
+    @use('Modules\Accounting\Actions\JournalArchive')
     @php
         $dates = fn ($date) => \Modules\Accounting\Actions\Ledger::jalali($date);
         $canConfigure = auth()->user()->can('accounting-settings.manage');
         $canWrite = auth()->user()->can('accounting.manage');
-        $link = fn ($target, $params = []) => route('panel.accounting', ['tab' => $target, 'year' => $year?->id, ...$params]);
+        $link = fn ($target, $params = []) => $target === 'journals'
+            ? route('panel.accounting.journals', ['year' => $year?->id, ...$params])
+            : route('panel.accounting', ['tab' => $target, 'year' => $year?->id, ...$params]);
     @endphp
     <header class="acct-hero">
         <div class="acct-title">
@@ -24,9 +26,18 @@
                         @endforeach
                     </select>
                 </label>
+                @if($tab === 'journals' && ! $rangeError)
+                    @php($outputQuery = array_diff_key($archiveQuery, ['page' => true]))
+                    <a class="acct-button" href="{{ route('panel.accounting.journals.output', ['format' => 'print'] + $outputQuery) }}">
+                        <i data-lucide="printer" aria-hidden="true"></i> چاپ فهرست
+                    </a>
+                    <a class="acct-button" href="{{ route('panel.accounting.journals.output', ['format' => 'xlsx'] + $outputQuery) }}">
+                        <i data-lucide="file-spreadsheet" aria-hidden="true"></i> خروجی اکسل
+                    </a>
+                @endif
                 @if($canWrite && ! $year->closed_at)
                     <a class="acct-button acct-primary" href="{{ route('panel.accounting.create', ['year' => $year->id, 'archive' => $archiveQuery]) }}">
-                        <i data-lucide="plus" aria-hidden="true"></i> سند جدید
+                        <i data-lucide="plus" aria-hidden="true"></i> سند دستی جدید
                     </a>
                 @endif
             @endif
@@ -59,6 +70,7 @@
             </section>
         </div>
     @else
+        @unless($tab === 'journals')
         <nav class="acct-tabs" aria-label="بخش‌های دفتر حسابداری">
             @foreach($tabs as $key => [$title, $icon])
                 <a href="{{ $link($key) }}" @if($tab === $key) aria-current="page" @endif>
@@ -66,6 +78,7 @@
                 </a>
             @endforeach
         </nav>
+        @endunless
 
         @if(in_array($tab, ['overview', 'journals'], true))
             @include('accounting::journal-guide')
@@ -118,7 +131,7 @@
             <section class="acct-card acct-archive" aria-label="آرشیو اسناد">
                 <div class="acct-archive-tools">
                     <div class="acct-journal-statuses" role="group" aria-label="وضعیت سند">
-                        @foreach(Workspace::JOURNAL_STATUSES as $key => $label)
+                        @foreach(JournalArchive::STATUSES as $key => $label)
                             <button type="button" wire:click="chooseJournalStatus('{{ $key }}')" aria-pressed="{{ $status === $key ? 'true' : 'false' }}">
                                 {{ $label }}
                                 <span>{{ match ($key) { 'posted' => $posted, 'draft' => $drafts, default => $posted + $drafts } }}</span>
@@ -128,7 +141,7 @@
                     <label class="acct-journal-source">
                         <span class="sr-only">منشأ سند</span>
                         <select wire:model.live="source">
-                            @foreach(Workspace::JOURNAL_SOURCES as $key => $label)
+                            @foreach(JournalArchive::SOURCES as $key => $label)
                                 <option value="{{ $key }}">{{ $label }}</option>
                             @endforeach
                         </select>
@@ -139,13 +152,34 @@
                         <input type="search" wire:model.live.debounce.300ms="search" maxlength="100" autocomplete="off" placeholder="شماره، شرح یا طرف‌حساب">
                     </label>
                 </div>
-                <p class="acct-archive-progress" wire:loading.delay wire:target="search,source,chooseJournalStatus,chooseJournalParty,clearJournalFilters,yearId" role="status">در حال به‌روزرسانی اسناد…</p>
+                <details class="acct-archive-period" @if($rangeError || $errors->hasAny(['fromInput', 'toInput'])) open @endif>
+                    <summary>
+                        <i data-lucide="calendar-days" aria-hidden="true"></i><span>بازهٔ تاریخ سند</span>
+                        @if($from || $to)
+                            <small>@if($from) از <bdi dir="ltr">{{ $from }}</bdi> @endif @if($to) تا <bdi dir="ltr">{{ $to }}</bdi> @endif</small>
+                        @endif
+                        <i data-lucide="chevron-down" aria-hidden="true"></i>
+                    </summary>
+                    <form class="acct-period-form" wire:submit="applyJournalRange">
+                        <label>از تاریخ شمسی
+                            <input type="text" dir="ltr" inputmode="numeric" maxlength="10" placeholder="۱۴۰۵/۰۱/۰۱" wire:model="fromInput">
+                            @error('fromInput')<small class="acct-field-error" role="alert">{{ $message }}</small>@enderror
+                        </label>
+                        <label>تا تاریخ شمسی
+                            <input type="text" dir="ltr" inputmode="numeric" maxlength="10" placeholder="۱۴۰۵/۱۲/۲۹" wire:model="toInput">
+                            @error('toInput')<small class="acct-field-error" role="alert">{{ $message }}</small>@enderror
+                        </label>
+                        <button class="acct-button acct-small" type="submit" wire:loading.attr="disabled" wire:target="applyJournalRange">اعمال بازه</button>
+                    </form>
+                </details>
+                @if($rangeError)<p class="acct-feedback acct-error" role="alert">{{ $rangeError }}</p>@endif
+                <p class="acct-archive-progress" wire:loading.delay wire:target="search,source,chooseJournalStatus,chooseJournalParty,clearJournalFilters,applyJournalRange,yearId" role="status">در حال به‌روزرسانی اسناد…</p>
                 @include('accounting::documents')
                 @if($documents->total())
                     <div class="acct-archive-foot">
                         <span role="status">{{ $documents->total() }} سند</span>
                         @if($documents->hasPages()){{ $documents->links() }}@endif
-                        @if($search !== '' || $status !== 'all' || $source !== 'all')
+                        @if($hasJournalFilters)
                             <button type="button" class="acct-button acct-small" wire:click="clearJournalFilters">پاک کردن فیلترها</button>
                         @endif
                     </div>

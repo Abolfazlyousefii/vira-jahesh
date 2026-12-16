@@ -120,10 +120,10 @@ class ProductOperationPage extends WorkspacePage
     public function post(): void
     {
         $this->authorizeOperation();
-        $this->validate(['blockMode' => 'in:block,unblock', 'scope' => 'in:product,variants', 'reason' => 'required|string|max:255', 'selected' => 'array|max:99', 'values' => 'array|max:99']);
+        $this->validate(['blockMode' => 'in:block,unblock', 'scope' => 'in:product,variants', 'reason' => 'required|string|max:255', 'selected' => 'array|max:1000', 'values' => 'array|max:1000']);
         $members = $this->members();
         if ($this->operation === 'sale' && $this->scope === 'variants') {
-            $this->validate(['selected' => 'required|array|min:1|max:99']);
+            $this->validate(['selected' => 'required|array|min:1|max:1000']);
         }
         if (in_array($this->operation, ['sale', 'archive'])) {
             app(ChangeProductStatus::class)->handle($this->token, $this->productId, $this->operation, $this->enabled, $this->scope === 'variants' ? $this->selected : [], $this->reason);

@@ -2,17 +2,17 @@
 
 namespace Modules\Accounting\Livewire;
 
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Accounting\Actions\JournalArchive;
 use Modules\Accounting\Actions\Ledger;
 use Modules\Accounting\Actions\PartyLedgerReport;
 use Modules\Accounting\Support\AccountingAccess;
 use Modules\Accounting\Support\RetailChart;
-use Modules\Core\Support\WorkspaceAccess;
 use Morilog\Jalali\Jalalian;
 
 #[Layout('components.layouts.panel')]
@@ -27,10 +27,6 @@ final class AccountingPage extends Component
         'ledger' => ['گردش حساب', 'book-open'],
         'trial' => ['تراز آزمایشی', 'scale'],
     ];
-
-    public const JOURNAL_STATUSES = ['all' => 'همهٔ اسناد', 'posted' => 'قطعی', 'draft' => 'پیش‌نویس'];
-
-    public const JOURNAL_SOURCES = ['all' => 'همهٔ منشأها', 'manual' => 'ثبت دستی', 'reversal' => 'سند معکوس'];
 
     #[Url(except: 'overview')]
     public string $tab = 'overview';
@@ -53,6 +49,16 @@ final class AccountingPage extends Component
     #[Url(except: 'all')]
     public string $source = 'all';
 
+    #[Url(except: '')]
+    public string $from = '';
+
+    #[Url(except: '')]
+    public string $to = '';
+
+    public string $fromInput = '';
+
+    public string $toInput = '';
+
     public string $yearName = '';
 
     public string $yearStart = '';
@@ -74,6 +80,11 @@ final class AccountingPage extends Component
     public function mount(): void
     {
         AccountingAccess::check();
+        if (request()->routeIs('panel.accounting.journals')) {
+            $this->tab = 'journals';
+        }
+        $this->fromInput = $this->from;
+        $this->toInput = $this->to;
         $today = Jalalian::fromDateTime(now('Asia/Tehran'));
         $this->yearName = 'سال مالی '.$today->getYear();
         $this->yearStart = $today->getYear().'/01/01';
@@ -83,6 +94,10 @@ final class AccountingPage extends Component
 
     public function updated($name): void
     {
+        if ($name === 'yearId') {
+            $this->reset('from', 'to', 'fromInput', 'toInput');
+            $this->resetValidation(['fromInput', 'toInput']);
+        }
         if (in_array($name, ['search', 'yearId', 'accountId', 'status', 'source'], true)) {
             $this->resetPage();
         }
@@ -91,7 +106,7 @@ final class AccountingPage extends Component
     public function chooseJournalStatus(string $status): void
     {
         AccountingAccess::check();
-        abort_unless(isset(self::JOURNAL_STATUSES[$status]), 404);
+        abort_unless(isset(JournalArchive::STATUSES[$status]), 404);
         $this->status = $status;
         $this->resetPage();
     }
@@ -102,7 +117,7 @@ final class AccountingPage extends Component
         abort_if($partyId < 1, 404);
         $code = PartyLedgerReport::partyCode($partyId);
         if ($this->tab !== 'journals') {
-            return redirect()->route('panel.accounting', ['tab' => 'journals', 'year' => $this->yearId, 'q' => $code]);
+            return redirect()->route('panel.accounting.journals', ['year' => $this->yearId, 'q' => $code]);
         }
 
         $this->search = $code;
@@ -113,7 +128,18 @@ final class AccountingPage extends Component
     public function clearJournalFilters(): void
     {
         AccountingAccess::check();
-        $this->reset('search', 'status', 'source');
+        $this->reset('search', 'status', 'source', 'from', 'to', 'fromInput', 'toInput');
+        $this->resetValidation(['fromInput', 'toInput']);
+        $this->resetPage();
+    }
+
+    public function applyJournalRange(): void
+    {
+        AccountingAccess::check();
+        [$from, $to] = JournalArchive::dates($this->fromInput, $this->toInput, 'fromInput', 'toInput');
+        $this->from = $this->fromInput = $from ? Ledger::jalali($from) : '';
+        $this->to = $this->toInput = $to ? Ledger::jalali($to) : '';
+        $this->resetValidation(['fromInput', 'toInput']);
         $this->resetPage();
     }
 
@@ -165,33 +191,37 @@ final class AccountingPage extends Component
         $accountTotals = null;
         $documentParties = collect();
         $archiveQuery = [];
-        $term = mb_substr(trim($this->search), 0, 100);
-        $search = WorkspaceAccess::digits($term);
+        $rangeError = null;
+        $hasJournalFilters = $this->search !== '' || $this->status !== 'all' || $this->source !== 'all' || $this->from !== '' || $this->to !== '';
         if ($journals && in_array($this->tab, ['overview', 'journals'], true)) {
-            $drafts = (clone $journals)->where('status', 'draft')->count();
-            $posted = (clone $journals)->where('status', 'posted')->count();
-            $query = $journals->select('accounting_journals.*')
-                ->selectSub($this->journalTotal('debit'), 'total_debit')
-                ->selectSub($this->journalTotal('credit'), 'total_credit')
-                ->when($search !== '', fn (Builder $q) => $this->searchJournals($q, $term, $search))
-                ->latest('document_date')->latest('id');
+            $archive = app(JournalArchive::class);
+            $filters = ['q' => mb_substr(trim($this->search), 0, 100)];
             if ($this->tab === 'journals') {
-                $query->when(in_array($this->status, ['draft', 'posted'], true), fn ($q) => $q->where('status', $this->status))
-                    ->when($this->source === 'manual', fn ($q) => $q->whereNull('reverses_id'))
-                    ->when($this->source === 'reversal', fn ($q) => $q->whereNotNull('reverses_id'));
+                $filters += [
+                    'status' => $this->status !== 'all' && isset(JournalArchive::STATUSES[$this->status]) ? $this->status : null,
+                    'source' => $this->source !== 'all' && isset(JournalArchive::SOURCES[$this->source]) ? $this->source : null,
+                    'from' => $this->from, 'to' => $this->to,
+                ];
+            }
+            try {
+                $query = $archive->query($year->id, array_diff_key($filters, ['status' => true]));
+            } catch (ValidationException $exception) {
+                $rangeError = $exception->getMessage();
+                $query = $journals->whereRaw('1 = 0');
+            }
+            $counts = (clone $query)->reorder()->select('status')->selectRaw('COUNT(*) AS total')->groupBy('status')->pluck('total', 'status');
+            $drafts = (int) ($counts['draft'] ?? 0);
+            $posted = (int) ($counts['posted'] ?? 0);
+            if ($filters['status'] ?? null) {
+                $query->where('status', $filters['status']);
             }
             $rows = $this->tab === 'overview' ? $query->limit(5)->get() : $query->paginate(20);
-            $documentParties = DB::table('accounting_lines')->whereIn('journal_id', $rows->pluck('id'))
-                ->whereNotNull('party_id')->select('journal_id', 'party_id', 'party_name')
-                ->distinct()->orderBy('party_name')->orderBy('party_id')->get()->groupBy('journal_id');
+            $documentParties = $archive->parties($rows->pluck('id'));
             if ($this->tab === 'journals') {
                 $archiveQuery = array_filter([
                     'year' => $year->id,
-                    'status' => $this->status !== 'all' ? $this->status : null,
-                    'source' => $this->source !== 'all' ? $this->source : null,
-                    'q' => $term,
                     'page' => $rows->currentPage() > 1 ? $rows->currentPage() : null,
-                ], fn ($value) => filled($value));
+                ] + $filters, fn ($value) => filled($value));
             }
         }
         if ($year && in_array($this->tab, ['chart', 'ledger'], true)) {
@@ -214,39 +244,8 @@ final class AccountingPage extends Component
         return view('accounting::accounting', [
             'tabs' => self::TABS, 'years' => $years, 'year' => $year, 'drafts' => $drafts, 'posted' => $posted, 'documents' => $rows,
             'documentParties' => $documentParties, 'archiveQuery' => $archiveQuery,
+            'rangeError' => $rangeError, 'hasJournalFilters' => $hasJournalFilters,
             'accounts' => $accounts, 'kinds' => RetailChart::KINDS, 'trial' => $trial, 'activity' => $activity, 'account' => $account, 'accountTotals' => $accountTotals,
         ])->layoutData(['title' => $this->tab === 'journals' ? 'اسناد حسابداری' : 'دفتر حسابداری']);
-    }
-
-    private function journalTotal(string $field): Builder
-    {
-        return DB::table('accounting_lines')->whereColumn('journal_id', 'accounting_journals.id')
-            ->selectRaw("COALESCE(SUM($field), 0)");
-    }
-
-    private function searchJournals(Builder $query, string $term, string $normalized): void
-    {
-        $lines = DB::table('accounting_lines as line')->whereColumn('line.journal_id', 'accounting_journals.id');
-        if (preg_match('/^P-0*([1-9][0-9]{0,14})$/iD', $normalized, $match)) {
-            $query->whereExists($lines->where('line.party_id', (int) $match[1]));
-
-            return;
-        }
-
-        $parties = $lines->leftJoin('parties as party', 'party.id', '=', 'line.party_id')
-            ->whereNotNull('line.party_id')->where(fn (Builder $names) => $names
-            ->where('line.party_name', 'like', '%'.$term.'%')->orWhere('party.name', 'like', '%'.$term.'%'));
-
-        $query->where(function (Builder $nested) use ($term, $normalized, $parties): void {
-            $nested->where('description', 'like', '%'.$term.'%')
-                ->orWhere('reference', 'like', '%'.$normalized.'%')
-                ->orWhereExists($parties);
-            if ($term !== $normalized) {
-                $nested->orWhere('description', 'like', '%'.$normalized.'%');
-            }
-            if (ctype_digit($normalized) && strlen($normalized) <= 16) {
-                $nested->orWhere('number', (int) $normalized);
-            }
-        });
     }
 }

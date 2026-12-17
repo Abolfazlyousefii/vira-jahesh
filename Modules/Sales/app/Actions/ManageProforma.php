@@ -74,7 +74,7 @@ final class ManageProforma
         }
     }
 
-    public function review(int $id, int $version, string $decision, string $note, ?string $reference = null, bool $received = false): Proforma
+    public function review(int $id, int $version, string $decision, string $note, ?string $reference = null, bool $received = false, ?int $terminal = null, ?string $postingDigest = null): Proforma
     {
         FulfillmentAccess::check('finance', write: true);
         abort_unless(in_array($decision, ['approve', 'returned', 'rejected'], true), 403);
@@ -83,7 +83,7 @@ final class ManageProforma
         Validator::make(compact('note', 'reference'), ['note' => 'required|string|max:500', 'reference' => 'nullable|string|max:100'],
             [], ['note' => 'نتیجهٔ بررسی مالی', 'reference' => 'مرجع دریافت'])->validate();
 
-        return DB::transaction(function () use ($id, $version, $decision, $note, $reference, $received): Proforma {
+        return DB::transaction(function () use ($id, $version, $decision, $note, $reference, $received, $terminal, $postingDigest): Proforma {
             $document = Proforma::whereNotNull('reservation_source')->lockForUpdate()->findOrFail($id);
             $last = collect($document->history)->last();
             if ($decision === 'approve' && $document->status === 'approved' && $document->version === $version + 1
@@ -94,7 +94,9 @@ final class ManageProforma
                 'پیش‌فاکتور تغییر کرده یا مهلت رزرو تمام شده است.');
             if ($decision === 'approve') {
                 $this->require($document->payment_method === 'terms' || $received, 'دریافت کامل مبلغ را پس از بررسی تأیید کنید.');
-                $document->sale_id = $this->issue($document, $note, $reference)->id;
+                $sale = $this->issue($document, $note, $reference);
+                InvoiceAccounting::approve($sale, $document, $reference, $terminal, $postingDigest);
+                $document->sale_id = $sale->id;
                 $this->transition($document, 'approved', $note, $reference);
             } else {
                 app(ReserveStock::class)->release($document->reservation_source, $document->warehouse_id, $decision);

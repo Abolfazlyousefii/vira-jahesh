@@ -54,7 +54,12 @@
 </section>
 <section class="cl-board" x-show="tab==='defaults'" aria-label="حساب‌های پیش‌فرض">
     <div class="cl-tools">
-        <p>این تنظیمات سوابق قبلی را تغییر نمی‌دهد. صدور خودکار سند هنوز فعال نیست.</p>
+        <p>قواعد اختصاصی بر پیش‌فرض‌های دفتر اولویت دارند. اسناد قبلی تغییر نمی‌کنند.</p>
+        @if($canConfigure)
+            <a class="cl-btn cl-line" href="{{ route('panel.accounting.rules') }}" @click="if(changed && !confirm('از تغییرات ذخیره‌نشده خارج می‌شوید؟')) $event.preventDefault()">
+                <i data-lucide="sliders-horizontal"></i>قواعد صدور سند
+            </a>
+        @endif
         @if($canConfigure)<button class="cl-btn" :disabled="!changed||busy" @click="restoreMap()">لغو تغییرات</button>
         <button class="cl-btn main" :disabled="!changed||busy" @click="saveMap()"><i data-lucide="save"></i><span x-text="busy?'در حال ذخیره…':'ذخیره تغییرات'"></span></button>@endif
     </div>

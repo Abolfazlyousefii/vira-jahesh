@@ -234,7 +234,7 @@ final class ChequesPage extends Component
         $this->resetValidation();
         $p = app(ChequeBook::class)->plan($this->selected, $this->version, $this->op, $this->action);
         $this->digest = $p->digest;
-        $this->preview = ['state' => $p->change['state'], 'holder' => $p->holder, 'date' => $p->jalali, 'lines' => $p->lines, 'note' => $p->note, 'reference' => $p->reference];
+        $this->preview = ['ruleCaption' => $p->rule?->id ? $p->caption : null, 'state' => $p->change['state'], 'holder' => $p->holder, 'date' => $p->jalali, 'lines' => $p->lines, 'note' => $p->note, 'reference' => $p->reference];
         $this->mode = 'review';
         $this->dispatch('cq-focus', target: 'heading');
     }

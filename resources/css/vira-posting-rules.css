@@ -1,0 +1,134 @@
+#jstudio .v4-app .arules {
+    --ar-edge: #d3e2ea;
+    --ar-surface: #f5f9fb;
+    --ar-ink: #173c4c;
+    --ar-dim: #506b7b;
+    --ar-teal: #076f70;
+    font-size: 13px;
+    color: var(--ar-ink);
+}
+#jstudio .v4-app .arules :is(.ar-heading,.ar-title,.ar-bar,.ar-btn,.ar-sidehead h2,.ar-status,.ar-between,.ar-link,.ar-tag,.ar-confirm,.ar-note,.ar-fixed,.ar-field label,.ar-hint,.ar-operations button) {
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+#jstudio .v4-app .arules :is(.ar-heading,.ar-bar,.ar-between,.ar-confirm) {justify-content:space-between;flex-wrap:wrap;gap:12px}
+#jstudio .v4-app .arules :is(.ar-title,.ar-heading) {gap:12px}
+#jstudio .v4-app .arules .ar-heading {margin:4px 0 2px}
+#jstudio .v4-app .arules :is(h1,h2,h3,strong) {color:var(--ar-ink);font-weight:700}
+#jstudio .v4-app .arules h1 {font-size:21px;line-height:1.55}
+#jstudio .v4-app .arules h2 {font-size:17px}
+#jstudio .v4-app .arules h3,#jstudio .v4-app .arules .ar-sidehead h2 {font-size:14px}
+#jstudio .v4-app .arules .ar-title p,#jstudio .v4-app .arules small,#jstudio .v4-app .arules .ar-hint,#jstudio .v4-app .arules .ar-between>span,#jstudio .v4-app .arules .ar-status,#jstudio .v4-app .arules .ar-confirm p {color:var(--ar-dim);font-size:12px;line-height:1.85}
+#jstudio .v4-app .arules .ar-title p {margin-top:4px}
+#jstudio .v4-app .arules svg {width:17px;height:17px;flex-shrink:0}
+#jstudio .v4-app .arules .ar-symbol {width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:11px;color:var(--ar-teal);background:#dff1ee}
+#jstudio .v4-app .arules .ar-symbol svg {width:22px;height:22px}
+#jstudio .v4-app .arules .ar-btn {font:inherit;background:white;color:var(--ar-ink);border:1px solid #c8dce7;padding:0 14px;min-height:40px;border-radius:8px;justify-content:center;text-decoration:none;cursor:pointer}
+#jstudio .v4-app .arules .ar-btn:hover {border-color:var(--ar-teal);background:#f2faf9}
+#jstudio .v4-app .arules .ar-btn.ar-main {background:#173e4a;border-color:#173e4a;color:#fff;font-weight:700}
+#jstudio .v4-app .arules .ar-btn.ar-main:hover {background:#0b5059;color:white}
+#jstudio .v4-app .arules .ar-btn:disabled {opacity:.65;cursor:wait}
+#jstudio .v4-app .arules .ar-link {color:var(--ar-teal);font-size:12px;background:none;border:0;cursor:pointer;padding:4px 0;min-height:30px}
+#jstudio .v4-app .arules .ar-link:hover {text-decoration:underline}
+#jstudio .v4-app .arules .ar-layout {display:grid;grid-template-columns:clamp(244px,24%,305px) minmax(0,1fr);align-items:start;gap:16px}
+#jstudio .v4-app .arules .ar-panel {border:1px solid var(--ar-edge);background:white;min-width:0;border-radius:12px;overflow:clip}
+#jstudio .v4-app .arules .ar-sidehead {padding:16px;border-bottom:1px solid var(--ar-edge)}
+#jstudio .v4-app .arules .ar-sidehead h2 {justify-content:space-between;margin-bottom:12px}
+#jstudio .v4-app .arules .ar-sidehead h2 span,#jstudio .v4-app .arules .ar-log span {font-size:12px;line-height:1.85;color:var(--ar-dim);background:#edf4f8;border-radius:5px;padding:1px 8px}
+#jstudio .v4-app .arules .ar-search {display:block;position:relative}
+#jstudio .v4-app .arules .ar-search svg {position:absolute;inset-inline-start:11px;top:12px;color:#57778a}
+#jstudio .v4-app .arules :is(input,select,.ar-fixed) {box-sizing:border-box;font:inherit;width:100%;border-radius:8px;border:1px solid #c9dce6;color:var(--ar-ink);background-color:white;padding:8px 11px;height:41px;min-width:0}
+#jstudio .v4-app .arules .ar-search input {padding-inline-start:36px;font-size:12px}
+#jstudio .v4-app .arules input::placeholder {color:#687f8c}
+#jstudio .v4-app .arules .ar-operations {padding:2px 10px 12px}
+#jstudio .v4-app .arules .ar-operations h3 {font-size:12px;color:var(--ar-dim);font-weight:400;padding:13px 10px 4px}
+#jstudio .v4-app .arules .ar-operations button {min-height:40px;padding:6px 10px;width:100%;font:inherit;color:var(--ar-ink);border-radius:7px;cursor:pointer;background:transparent;border:0;text-align:start}
+#jstudio .v4-app .arules .ar-operations button span:first-of-type {flex:1}
+#jstudio .v4-app .arules .ar-operations button svg {color:#55768a}
+#jstudio .v4-app .arules .ar-operations button svg:last-child {width:14px}
+#jstudio .v4-app .arules .ar-operations button:hover {background:var(--ar-surface)}
+#jstudio .v4-app .arules .ar-operations button[aria-current] {background:#e4f4f0;color:#075f60;font-weight:700;box-shadow:inset -3px 0 #087f82}
+#jstudio .v4-app .arules .ar-operations button[aria-current] svg {color:inherit}
+#jstudio .v4-app .arules .ar-dot {width:7px;height:7px;background:#178262;border-radius:50%}
+#jstudio .v4-app .arules .ar-mobile {display:none}
+#jstudio .v4-app .arules .ar-empty,#jstudio .v4-app .arules .ar-blank {text-align:center;padding:32px 12px;color:var(--ar-dim)}
+#jstudio .v4-app .arules .ar-blank a {width:fit-content;margin:16px auto 0}
+#jstudio .v4-app .arules .ar-bar {padding:16px 21px;border-bottom:1px solid var(--ar-edge)}
+#jstudio .v4-app .arules .ar-bar .ar-symbol {background:#eef4f9;color:#295986}
+#jstudio .v4-app .arules .ar-status {margin-top:4px}
+#jstudio .v4-app .arules .ar-tag {font-size:12px;background:#e6f5ee;color:#12654f;border-radius:6px;padding:1px 8px;font-weight:500;line-height:1.9}
+#jstudio .v4-app .arules .ar-amber {background:#fcf1d8;color:#82500a}
+#jstudio .v4-app .arules .ar-note {background:#edf7f4;color:#125548;padding:10px 20px;line-height:1.8}
+#jstudio .v4-app .arules .ar-warn {background:#fff8e9;color:#80520d}
+#jstudio .v4-app .arules .ar-block,#jstudio .v4-app .arules .ar-history {padding:18px 22px}
+#jstudio .v4-app .arules .ar-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;margin-top:16px}
+#jstudio .v4-app .arules .ar-field {min-width:0}
+#jstudio .v4-app .arules .ar-field label {margin-bottom:6px;font-size:13px;font-weight:500;min-height:24px}
+#jstudio .v4-app .arules .ar-field label span {font-size:11.5px;border-radius:5px;line-height:1.7;padding:1px 7px}
+#jstudio .v4-app .arules .ar-dr {background:#eaf1fc;color:#215b9a}
+#jstudio .v4-app .arules .ar-cr {background:#f3eef9;color:#7146a1}
+#jstudio .v4-app .arules .ar-fixed {height:auto;min-height:41px;overflow-wrap:anywhere;border-color:#dbe7ee;background:#f4f8fa;color:#445f70}
+#jstudio .v4-app .arules .ar-wide {grid-column:1/-1}
+#jstudio .v4-app .arules .ar-hint {margin-top:13px}
+#jstudio .v4-app .arules .ar-progress {padding-top:12px;color:var(--ar-dim);font-size:12px}
+#jstudio .v4-app .arules .ar-sidehead h2 {padding-bottom:10px;margin-bottom:0}
+#jstudio .v4-app .arules .ar-sample .ar-mobile-side {display:none}
+#jstudio .v4-app .arules .ar-test {background:#f7fafc;border-top:1px solid var(--ar-edge)}
+#jstudio .v4-app .arules .ar-sim {display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-top:14px}
+#jstudio .v4-app .arules .ar-sim .ar-field {flex:1 1 144px}
+#jstudio .v4-app .arules .ar-sim .ar-main {margin-top:30px;min-height:41px}
+#jstudio .v4-app .arules .ar-error {display:block;color:#a42d47;margin-top:7px;font-size:12px;line-height:1.8}
+#jstudio .v4-app .arules .ar-error button {display:inline-flex;margin-inline-start:6px}
+#jstudio .v4-app .arules .ar-sample {background:white;border:1px solid #c8e1de;border-radius:9px;margin-top:18px;outline:none}
+#jstudio .v4-app .arules .ar-sample .ar-between,#jstudio .v4-app .arules .ar-confirm {padding:12px 14px}
+#jstudio .v4-app .arules .ar-sample table {min-width:0;width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+#jstudio .v4-app .arules .ar-sample :is(th,td) {min-width:0;color:var(--ar-ink);font-size:13px;white-space:normal;text-align:end;padding:10px 13px;border-block:1px solid #dfe9ef;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#jstudio .v4-app .arules .ar-sample :is(th,td):first-child {width:44%;text-align:start}
+#jstudio .v4-app .arules .ar-sample thead {background:#eef4f8;color:#476577;font-size:12px}
+#jstudio .v4-app .arules .ar-sample tfoot {font-weight:700;background:#f4f9f8}
+#jstudio .v4-app .arules .ar-sample td:first-child bdi {color:#536e83;margin-inline-end:6px}
+#jstudio .v4-app .arules .ar-confirm p {flex:1 1 200px}
+#jstudio .v4-app .arules .ar-history article {margin-top:12px;padding:14px 16px;border:1px solid var(--ar-edge);border-radius:8px;line-height:2}
+#jstudio .v4-app .arules .ar-history .ar-selected {border-color:#087f82;background:#f6fcfb}
+#jstudio .v4-app .arules .ar-history small {display:block}
+#jstudio .v4-app .arules .ar-log {display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}
+#jstudio .v4-app .arules .ar-fetch {opacity:.6;pointer-events:none}
+@media (max-width:1180px) {
+    #jstudio .v4-app .arules .ar-layout {grid-template-columns:1fr;gap:12px}
+    #jstudio .v4-app .arules .ar-mobile {display:flex;align-items:center;gap:12px;padding:12px 16px;font-weight:700}
+    #jstudio .v4-app .arules .ar-mobile select {flex:1;font-weight:400}
+    #jstudio .v4-app .arules :is(.ar-operations,.ar-sidehead) {display:none}
+}
+@media (max-width:660px) {
+    #jstudio .v4-app .arules .ar-heading {margin:0;gap:10px}
+    #jstudio .v4-app .arules .ar-heading .ar-btn {width:100%}
+    #jstudio .v4-app .arules .ar-heading h1 {font-size:19px}
+    #jstudio .v4-app .arules .ar-heading p {line-height:1.6}
+    #jstudio .v4-app .arules .ar-bar,#jstudio .v4-app .arules .ar-block,#jstudio .v4-app .arules .ar-history,#jstudio .v4-app .arules .ar-note {padding:14px}
+    #jstudio .v4-app .arules .ar-bar h2 {font-size:15px}
+    #jstudio .v4-app .arules .ar-bar .ar-symbol {display:none}
+    #jstudio .v4-app .arules .ar-bar .ar-btn {padding:0 10px;font-size:12px}
+    #jstudio .v4-app .arules .ar-fields {grid-template-columns:1fr;gap:12px;margin-top:12px}
+    #jstudio .v4-app .arules :is(input,select,.ar-btn) {min-height:44px}
+    #jstudio .v4-app .arules .ar-sim .ar-field {flex-basis:100%}
+    #jstudio .v4-app .arules .ar-sim .ar-main,#jstudio .v4-app .arules .ar-confirm .ar-main {margin-top:0;width:100%}
+    #jstudio .v4-app .arules .ar-sample :is(th,td) {font-size:12px;padding:9px 5px}
+    #jstudio .v4-app .arules .ar-sample :is(table,tbody,tfoot) {display:block;width:100%}
+    #jstudio .v4-app .arules .ar-sample :is(thead,td.ar-nil,tfoot td:last-child) {display:none}
+    #jstudio .v4-app .arules .ar-sample tr {display:grid;grid-template-columns:1fr;gap:3px;padding:9px 10px;border-top:1px solid var(--ar-edge)}
+    #jstudio .v4-app .arules .ar-sample tr :is(th,td),#jstudio .v4-app .arules .ar-sample tr :is(th,td):first-child {height:auto;width:auto;border:0;padding:0;background:transparent}
+    #jstudio .v4-app .arules .ar-sample tbody td:not(:first-child):not(.ar-nil) {display:flex;align-items:center;justify-content:space-between;gap:5px}
+    #jstudio .v4-app .arules .ar-sample .ar-mobile-side {display:inline}
+    #jstudio .v4-app .arules .ar-sample tfoot tr td:last-child {display:none}
+    #jstudio .v4-app .arules .ar-sample tfoot tr {display:flex;flex-wrap:wrap;justify-content:space-between}
+    #jstudio .v4-app .arules .ar-sample .ar-between,#jstudio .v4-app .arules .ar-confirm {padding:10px}
+    #jstudio .v4-app .arules .ar-hint {align-items:start}
+    #jstudio .v4-app .arules .ar-hint svg {margin-top:3px}
+    #jstudio .v4-app .arules .ar-link {min-height:40px}
+}
+@media (max-width:370px) {
+    #jstudio .v4-app .arules .ar-bar .ar-btn {width:100%}
+    #jstudio .v4-app .arules .ar-mobile {gap:6px;padding:10px;font-size:12px}
+    #jstudio .v4-app .arules .ar-mobile select {padding-inline:6px}
+}

@@ -58,6 +58,7 @@ final class LedgerMovements
         match ($source) {
             'manual' => $query->whereNull('reverses_id')->whereNull('fiscal_kind')->whereNull('treasury_kind'),
             'treasury' => $query->whereIn('treasury_kind', ['receipt', 'payment']),
+            'sales' => $query->where('treasury_kind', 'sale'),
             'cheques' => $query->where('treasury_kind', 'cheque'),
             'expenses' => $query->whereIn('treasury_kind', ['expense', 'petty']),
             'fiscal' => $query->whereNotNull('fiscal_kind'),

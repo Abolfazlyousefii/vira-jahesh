@@ -2,7 +2,6 @@
 @php
     $out=fn($format)=>route('panel.accounting.treasury.output',['format'=>$format]+$filters);
     $filtered=count($filters)>1;
-    $codes=app(Treasury::class)->codes();
 @endphp
 <section class="tr-card tr-balances" aria-label="مانده‌های دفتر کل" wire:key="tr-balance-{{ $year }}">
     <div class="tr-section">
@@ -14,12 +13,16 @@
     </div>
     <div class="tr-totals">
         @foreach(['cash'=>['صندوق','wallet'],'bank'=>['بانک','building-2'],'terminal'=>['وجوه در راه کارت‌خوان','credit-card']] as $type=>[$title,$icon])
-            @php($parts=$balances->where('code',$codes[$type]))
+            @php($parts=$balances->where('method',$type))
             <div class="tr-kpi tr-{{ $type }}">
                 <span class="tr-mark"><i data-lucide="{{ $icon }}"></i></span>
                 <div><span>{{ $title }}</span>
                     @if($parts->isNotEmpty())
-                        <a href="{{ route('panel.accounting',['tab'=>'ledger','account'=>$parts->first()->id,'year'=>$year]) }}" title="گردش {{ $title }}"><bdi dir="ltr">{{ $money($parts->sum('balance')) }}</bdi><i data-lucide="chevron-left"></i></a>
+                        @if($parts->pluck('id')->unique()->count()>1)
+                            <button type="button" class="tr-link" @click="funds=true" aria-controls="fund-list" title="ریز حساب‌ها"><bdi dir="ltr">{{ $money($parts->sum('balance')) }}</bdi><i data-lucide="chevron-down"></i></button>
+                        @else
+                            <a href="{{ route('panel.accounting',['tab'=>'ledger','account'=>$parts->first()->id,'year'=>$year]) }}" title="گردش {{ $title }}"><bdi dir="ltr">{{ $money($parts->sum('balance')) }}</bdi><i data-lucide="chevron-left"></i></a>
+                        @endif
                     @else
                         <strong class="tr-muted">بدون گردش</strong>
                     @endif
@@ -29,9 +32,9 @@
     </div>
     <div id="fund-list" x-cloak x-show="funds" class="tr-funds">
         @foreach(Treasury::FUNDS as $methodKey=>$fundName)
-            @php($accounts=$balances->where('code',$codes[$methodKey]))
+            @php($accounts=$balances->where('method',$methodKey))
             @foreach($accounts as $entry)
-                <div><span>{{ $fundName }} · {{ $entry->detail_name ?? 'بدون تفصیلی' }}</span><bdi dir="ltr">{{ $money($entry->balance) }}</bdi></div>
+                <div><span><a href="{{ route('panel.accounting',['tab'=>'ledger','account'=>$entry->id,'year'=>$year]) }}">{{ $entry->name }} · {{ $entry->code }}</a> · {{ $entry->detail_name ?? 'بدون تفصیلی' }}</span><bdi dir="ltr">{{ $money($entry->balance) }}</bdi></div>
             @endforeach
             @foreach($details->filter(fn($d)=>in_array($methodKey,$d['groups'])&&!$accounts->contains('detail_id',$d['id'])) as $detail)
                 <div><span>{{ $fundName }} · {{ $detail['name'] }}</span><span>بدون گردش</span></div>

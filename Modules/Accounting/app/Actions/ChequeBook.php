@@ -282,8 +282,13 @@ final class ChequeBook
             },
             'cancel' => [],
         };
+        $rule = null;
         if ($pair) {
-            $defaults = json_decode(DB::table('accounting_books')->where('id', 1)->value('account_defaults') ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+            if ($op === 'clear') {
+                $rule = app(PostingRules::class)->resolve($in ? 'clear_in' : 'clear_out');
+                $caption = $rule->prefix.$caption;
+            }
+            $defaults = $rule?->codes ?? json_decode(DB::table('accounting_books')->where('id', 1)->value('account_defaults') ?? '{}', true, flags: JSON_THROW_ON_ERROR);
             $this->ensure((! in_array('1201', $pair, true) || ($defaults['customer'] ?? '1201') === '1201') && (! in_array('2101', $pair, true) || ($defaults['supplier'] ?? '2101') === '2101'), 'تنظیمات حساب تجاری با گردش اشخاص سازگار نیست.');
             $names = [];
             foreach ($pair as $i => $role) {
@@ -304,9 +309,9 @@ final class ChequeBook
             }
             unset($line);
         }
-        $digest = $this->hash([$id, $version, $op, $change, $holder, $note, $reference, $lines]);
+        $digest = $this->hash([$rule?->id, $id, $version, $op, $change, $holder, $note, $reference, $lines]);
 
-        return (object) compact('ch', 'change', 'holder', 'date', 'note', 'reference', 'lines', 'rows', 'caption', 'jalali', 'digest');
+        return (object) compact('rule', 'ch', 'change', 'holder', 'date', 'note', 'reference', 'lines', 'rows', 'caption', 'jalali', 'digest');
     }
 
     public function commit(int $id, int $version, string $op, array $input, string $token, string $digest): stdClass
@@ -324,7 +329,7 @@ final class ChequeBook
             $journalId = null;
             if ($plan->rows) {
                 $draft = $this->ledger->save(null, (string) Str::uuid(), 0, $plan->jalali, $plan->caption, $plan->rows, self::number($id));
-                DB::table('accounting_journals')->where('id', $draft->id)->update(['treasury_kind' => 'cheque']);
+                DB::table('accounting_journals')->where('id', $draft->id)->update(['treasury_kind' => 'cheque', 'rule_version_id' => $plan->rule?->id]);
                 $journalId = $this->ledger->post($draft->id, $draft->version)->id;
             }
             DB::table('accounting_cheques')->where('id', $id)->update($plan->change + ['updated_at' => now()]);

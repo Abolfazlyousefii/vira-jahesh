@@ -121,6 +121,8 @@ final class FulfillInvoice
             'review' => ['required', 'string', 'max:500'],
             'reference' => ['nullable', 'string', 'max:100'],
         ], ['review.required' => 'نتیجهٔ بررسی مالی را وارد کنید.'], ['review' => 'نتیجهٔ بررسی', 'reference' => 'مرجع مالی'])->validate();
+        $sale = Sale::where('channel', 'direct')->lockForUpdate()->findOrFail($order->sale_id);
+        InvoiceAccounting::approve($sale, null, $data['reference'] ?? null, $input['terminal'] ?? null, $input['postingDigest'] ?? null);
         $order->update(['finance_review' => $data['review'], 'finance_reference' => $data['reference'] ?? null]);
     }
 

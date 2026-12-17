@@ -67,10 +67,29 @@ final class Treasury
         $codes = $this->codes();
         $period = $this->report->period($year);
 
-        return LedgerMovements::posted($period)->whereIn('a.code', $codes)
+        // A former override still contributes to the balance after reverting to book defaults.
+        $methods = array_flip($codes);
+        $used = DB::table('accounting_rule_versions as v')
+            ->join('accounting_journals as j', fn ($join) => $join->on('j.rule_version_id', '=', 'v.id')->orOn('j.sale_receipt_rule_id', '=', 'v.id'))
+            ->join('accounting_lines as l', 'l.journal_id', '=', 'j.id')
+            ->join('accounting_accounts as a', 'a.id', '=', 'l.account_id')
+            ->where('v.book_id', 1)->where('j.status', 'posted')
+            ->select('v.id', 'a.code')->distinct();
+        $bindings = DB::query()->fromSub($used, 'used')->join('accounting_rule_versions as v', 'v.id', '=', 'used.id')->get(['used.code', 'v.accounts']);
+        foreach ($bindings as $binding) {
+            $mapping = array_intersect_key(json_decode($binding->accounts, true, flags: JSON_THROW_ON_ERROR), $codes);
+            $method = array_search($binding->code, $mapping, true);
+            if ($method !== false) {
+                $methods[$binding->code] = $method;
+            }
+        }
+
+        return LedgerMovements::posted($period)->whereIn('a.code', array_keys($methods))
             ->select('a.id', 'a.code', 'a.name', 'l.detail_id')
             ->selectRaw('MAX(l.detail_name) as detail_name, SUM(CAST(l.debit AS SIGNED)-CAST(l.credit AS SIGNED)) as balance')
-            ->groupBy('a.id', 'a.code', 'a.name', 'l.detail_id')->orderBy('a.code')->get();
+            ->groupBy('a.id', 'a.code', 'a.name', 'l.detail_id')->orderBy('a.code')->get()->each(function ($row) use ($methods) {
+                $row->method = $methods[$row->code];
+            });
     }
 
     public function plan(int $year, array $input): stdClass
@@ -98,9 +117,10 @@ final class Treasury
         $reference = filled($data['reference'] ?? null) ? WorkspaceAccess::digits($data['reference']) : null;
         $role = $receipt ? 'customer' : 'supplier';
         $trade = PartyLedgerReport::ROLES[$role][0];
-        $defaults = json_decode(DB::table('accounting_books')->where('id', 1)->value('account_defaults') ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+        $rule = app(PostingRules::class)->resolve($kind);
+        $defaults = $rule->codes;
         $this->ensure(($defaults[$role] ?? $trade) === $trade, 'voucher', 'حساب پیش‌فرض طرف‌حساب با معین گردش اشخاص سازگار نیست. تنظیمات کدینگ را بررسی کنید.');
-        $codes = $this->codes();
+        $codes = array_intersect_key($defaults, self::METHODS);
         $accounts = DB::table('accounting_accounts')->where('book_id', 1)->where('level', 3)->where('active', true)
             ->whereIn('code', [...array_values($codes), $trade])->get()->keyBy('code');
         $this->ensure($accounts->has($trade), 'voucher', 'معین گردش طرف‌حساب فعال نیست.');
@@ -134,7 +154,7 @@ final class Treasury
         }
         $rows[] = ['account_id' => $accounts[$trade]->id, 'party_id' => $party->id, $receipt ? 'credit' : 'debit' => $total];
         $jalali = Ledger::jalali($date);
-        $caption = self::KINDS[$kind].' · '.$description;
+        $caption = $rule->prefix.self::KINDS[$kind].' · '.$description;
         $validated = $this->ledger->review($jalali, $caption, $rows, $reference);
         $preview = array_map(fn ($line) => $line + ['code' => $accounts->firstWhere('id', $line['account_id'])->code, 'name' => $accounts->firstWhere('id', $line['account_id'])->name], $validated);
         $header = ['year_id' => $year, 'kind' => $kind, 'date' => $date, 'party_id' => $party->id, 'party_name' => $party->name, 'description' => $description, 'reference' => $reference, 'amount' => $total];
@@ -143,9 +163,9 @@ final class Treasury
         $after = $before + ($receipt ? -$total : $total);
         // A retry identifies the document, while a confirmation also depends on the balance the cashier saw.
         $fingerprint = hash('sha256', json_encode([$header, $items, $preview], JSON_THROW_ON_ERROR));
-        $digest = hash('sha256', $fingerprint.'|'.$before);
+        $digest = hash('sha256', $fingerprint.'|'.$before.'|'.$rule->id);
 
-        return (object) compact('header', 'items', 'rows', 'preview', 'digest', 'fingerprint', 'before', 'after', 'jalali', 'caption', 'total');
+        return (object) compact('rule', 'header', 'items', 'rows', 'preview', 'digest', 'fingerprint', 'before', 'after', 'jalali', 'caption', 'total');
     }
 
     public function save(int $year, array $input, string $token, int $version, ?string $digest = null): stdClass
@@ -188,7 +208,7 @@ final class Treasury
             if ($posting) {
                 $number = self::number((object) ['id' => $id, 'kind' => $data['kind']]);
                 $journal = $this->ledger->save(null, (string) Str::uuid(), 0, $plan->jalali, $plan->caption, $plan->rows, $number.($data['reference'] !== null ? ' · '.$data['reference'] : ''));
-                DB::table('accounting_journals')->where('id', $journal->id)->update(['treasury_kind' => $data['kind']]);
+                DB::table('accounting_journals')->where('id', $journal->id)->update(['treasury_kind' => $data['kind'], 'rule_version_id' => $plan->rule->id]);
                 $this->ledger->post($journal->id, $journal->version);
                 DB::table('accounting_vouchers')->where('id', $id)->update(['journal_id' => $journal->id]);
             }
@@ -197,18 +217,28 @@ final class Treasury
         }, 5);
     }
 
+    public static function checkVoucherTrace(string $date, int $detail, string $method, string $tracking, string $errorKey): void
+    {
+        $duplicate = DB::table('accounting_voucher_lines as l')->join('accounting_vouchers as v', 'v.id', '=', 'l.voucher_id')
+            ->leftJoin('accounting_journals as r', 'r.reverses_id', '=', 'v.journal_id')
+            ->whereNotNull('v.journal_id')->whereNull('r.id')->where('v.date', $date)
+            ->where('l.detail_id', $detail)->where('l.method', $method)
+            ->whereRaw('LOWER(l.tracking) = ?', [mb_strtolower($tracking)])->exists();
+        if ($duplicate) {
+            throw ValidationException::withMessages([$errorKey => 'این کد پیگیری در همین تاریخ و حساب قبلاً قطعی شده است.']);
+        }
+    }
+
     private function checkTracking(stdClass $plan): void
     {
         foreach ($plan->items as $i => $item) {
             if ($item['method'] === 'cash') {
                 continue;
             }
-            $duplicate = DB::table('accounting_voucher_lines as l')->join('accounting_vouchers as v', 'v.id', '=', 'l.voucher_id')
-                ->leftJoin('accounting_journals as r', 'r.reverses_id', '=', 'v.journal_id')
-                ->whereNotNull('v.journal_id')->whereNull('r.id')->where('v.date', $plan->header['date'])
-                ->where('l.detail_id', $item['detail_id'])->where('l.method', $item['method'])
-                ->whereRaw('LOWER(l.tracking) = ?', [mb_strtolower($item['tracking'])])->exists();
-            $this->ensure(! $duplicate, "form.lines.$i.tracking", 'این کد پیگیری در همین تاریخ و حساب قبلاً قطعی شده است.');
+            self::checkVoucherTrace($plan->header['date'], $item['detail_id'], $item['method'], $item['tracking'], "form.lines.$i.tracking");
+            if ($item['method'] === 'terminal') {
+                SalePosting::checkTerminal($plan->header['date'], $item['detail_id'], $item['tracking'], "form.lines.$i.tracking");
+            }
             if ($item['method'] === 'bank' && $item['detail_id']) {
                 ExpenseBook::checkBank($plan->header['date'], $item['detail_id'], $item['tracking']);
             }

@@ -12,7 +12,7 @@ final class JournalArchive
 {
     public const STATUSES = ['all' => 'همهٔ اسناد', 'posted' => 'قطعی', 'draft' => 'پیش‌نویس'];
 
-    public const SOURCES = ['all' => 'همهٔ منشأها', 'manual' => 'ثبت دستی', 'treasury' => 'خزانه‌داری', 'cheques' => 'چک‌ها', 'expenses' => 'هزینه‌ها و تنخواه', 'reversal' => 'سند معکوس', 'fiscal' => 'عملیات سال مالی'];
+    public const SOURCES = ['all' => 'همهٔ منشأها', 'manual' => 'ثبت دستی', 'sales' => 'فاکتور فروش', 'treasury' => 'خزانه‌داری', 'cheques' => 'چک‌ها', 'expenses' => 'هزینه‌ها و تنخواه', 'reversal' => 'سند معکوس', 'fiscal' => 'عملیات سال مالی'];
 
     public const CONTROLS = ['all' => 'همهٔ اسناد', 'unequal' => 'پیش‌نویس نامتوازن', 'attached' => 'دارای پیوست', 'missing' => 'بدون پیوست', 'reversed' => 'دارای سند معکوس'];
 
@@ -32,6 +32,7 @@ final class JournalArchive
             ->when(in_array($status, ['draft', 'posted'], true), fn ($q) => $q->where('status', $status))
             ->when($source === 'manual', fn ($q) => $q->whereNull('reverses_id')->whereNull('fiscal_kind')->whereNull('treasury_kind'))
             ->when($source === 'treasury', fn ($q) => $q->whereIn('treasury_kind', ['receipt', 'payment']))
+            ->when($source === 'sales', fn ($q) => $q->where('treasury_kind', 'sale'))
             ->when($source === 'cheques', fn ($q) => $q->where('treasury_kind', 'cheque'))
             ->when($source === 'expenses', fn ($q) => $q->whereIn('treasury_kind', ['expense', 'petty']))
             ->when($source === 'fiscal', fn ($q) => $q->whereNotNull('fiscal_kind'))

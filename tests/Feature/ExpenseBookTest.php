@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Modules\Accounting\Actions\ChartWorkspace;
 use Modules\Accounting\Actions\ChequeBook;
 use Modules\Accounting\Actions\ExpenseBook;
 use Modules\Accounting\Actions\ExpenseSettlement;
@@ -19,6 +20,7 @@ use Modules\Accounting\Actions\JournalArchive;
 use Modules\Accounting\Actions\Ledger;
 use Modules\Accounting\Actions\Treasury;
 use Modules\Accounting\Livewire\ExpensesPage;
+use Modules\Accounting\Livewire\PostingRulesPage;
 use Modules\Core\Models\Party;
 use Tests\TestCase;
 
@@ -80,6 +82,17 @@ final class ExpenseBookTest extends TestCase
     private function fund(): int
     {
         return $this->setup->fund(['name' => 'تنخواه شعبه', 'person' => $this->party, 'limit' => '500000', 'code' => '765']);
+    }
+
+    public function test_expense_rule_respects_the_category_and_overrides_only_the_fund_side(): void
+    {
+        app(ChartWorkspace::class)->change('leaf', DB::table('accounting_books')->value('chart_version'), ['code' => '1109', 'parent' => '11', 'name' => 'صندوق شعبه', 'nature' => 'debit', 'detail' => 'optional', 'groups' => ['cash']]);
+        Livewire::test(PostingRulesPage::class)->call('choose', 'expense')->set('accounts.cash', '1109')->set('category', '6002')->call('preview')->assertSet('sample.debit.code', '6002')->call('publish')->assertHasNoErrors();
+        $expense = $this->postExpense();
+        $lines = $this->ledger->lines($expense->journal_id)->keyBy('code');
+        $this->assertSame(120000, $lines['6002']->debit);
+        $this->assertSame(120000, $lines['1109']->credit);
+        $this->assertNotNull($this->ledger->journal($expense->journal_id)->rule_version_id);
     }
 
     public function test_post_is_balanced_and_idempotent_and_can_be_reversed_once(): void

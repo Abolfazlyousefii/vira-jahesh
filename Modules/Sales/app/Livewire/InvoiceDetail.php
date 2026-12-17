@@ -7,6 +7,7 @@ use Livewire\Attributes\Locked;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Customers\Actions\CustomerDirectory;
 use Modules\Sales\Actions\FulfillInvoice;
+use Modules\Sales\Actions\InvoiceAccounting;
 use Modules\Sales\Actions\InvoiceFulfillmentHistory;
 use Modules\Sales\Models\Proforma;
 use Modules\Sales\Support\FulfillmentAccess;
@@ -64,6 +65,7 @@ class InvoiceDetail extends SalesPage
             ->sortByDesc(fn ($entry) => $entry['return']->id)->values();
 
         return view('sales::livewire.invoice-detail', [
+            'saleJournal' => InvoiceAccounting::journal($sale->id),
             'selectedSale' => $sale,
             'fulfillmentStatus' => $tracking ? (FulfillInvoice::LABELS[$sale->fulfillmentOrder?->status] ?? null) : null,
             'fulfillmentHistory' => app(InvoiceFulfillmentHistory::class)->entries($sale, $tracking),

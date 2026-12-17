@@ -13,11 +13,13 @@ use Modules\Accounting\Livewire\ChequesPage;
 use Modules\Accounting\Livewire\ExpensesPage;
 use Modules\Accounting\Livewire\JournalEditor;
 use Modules\Accounting\Livewire\PartyLedgerPage;
+use Modules\Accounting\Livewire\PostingRulesPage;
 use Modules\Accounting\Livewire\TreasuryPage;
 
 Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Accounting', 'can:accounting.view'])
     ->prefix('/panel/accounting')->name('panel.accounting')->group(function (): void {
         Route::get('/', AccountingPage::class);
+        Route::get('/rules', PostingRulesPage::class)->middleware('can:accounting-settings.manage')->name('.rules');
         Route::get('/cheques', ChequesPage::class)->middleware('can:accounting-cheques.view')->name('.cheques');
         Route::middleware('can:accounting-expenses.view')->group(function (): void {
             Route::get('/expenses', ExpensesPage::class)->name('.expenses');

@@ -10,6 +10,9 @@
         <div class="vi-metric vi-metric-neutral"><span class="vi-metric-icon"><i data-lucide="check-circle-2"></i></span><div><h2>ماندهٔ پرداخت</h2><strong>{{ number_format($selectedSale->balance_toman) }} <small>تومان</small></strong><p>{{ $selectedSale->balance_toman ? 'در انتظار وصول' : 'تسویه‌شده' }}</p></div></div>
     </section>
     <section class="vi-information" aria-label="اطلاعات ثبت فاکتور">
+        @if($saleJournal)
+            <div><span class="vi-info-label">سند فروش · قطعی</span><a href="{{ route('panel.accounting.journal',$saleJournal->id) }}"><bdi>{{ str_pad((string)$saleJournal->number,5,'0',STR_PAD_LEFT) }}</bdi><i data-lucide="arrow-left"></i></a></div>
+        @endif
         @if($fulfillmentStatus)<div><span class="vi-info-label">گردش تحویل</span><strong>{{ $fulfillmentStatus }}</strong></div>@endif
         @if($canOpenProforma)<div><span class="vi-info-label">پیش‌فاکتور مبنا</span><a href="{{ route('panel.sales.proformas', ['document' => $selectedSale->proforma->id]) }}"><bdi>{{ $selectedSale->proforma->number }}</bdi> <i data-lucide="arrow-left" aria-hidden="true"></i></a></div>@endif
         @if($selectedSale->fulfillmentOrder?->dispatch_document_id && auth()->user()->can('inventory.view') && app(\App\Support\ModuleAccess::class)->available('Inventory'))
@@ -30,6 +33,9 @@
         <div class="vi-totals"><span>مبلغ کل فاکتور</span><strong>{{ number_format($selectedSale->total_toman) }} <small>تومان</small></strong></div>
         @if($refundTotal > 0)<div class="vi-refund-summary"><div><span>بازپرداخت‌های ثبت‌شده</span><strong>{{ number_format($refundTotal) }} تومان</strong></div><div><span>خالص پس از مرجوعی</span><strong>{{ number_format($selectedSale->total_toman - $refundTotal) }} تومان</strong></div><p>دریافت اولیه، مبلغ پیش از بازپرداخت مرجوعی است.</p></div>@endif
     </section>
+    @if($saleJournal && $returnHistory->isNotEmpty())
+        <p class="vi-return-help">سند فروش مبلغ اولیهٔ فاکتور را نشان می‌دهد. سند مرجوعی و بازپرداخت به‌صورت خودکار صادر نمی‌شود.</p>
+    @endif
     @if($returnHistory->isNotEmpty())<section class="vi-history" aria-labelledby="invoice-history-title"><div class="vi-section-heading"><h2 id="invoice-history-title">سوابق مرجوعی</h2><span>{{ number_format($returnHistory->count()) }} رویداد ثبت‌شده</span></div><ol>@foreach($returnHistory as $entry)@php($event = $entry['return'])<li><span class="vi-history-icon"><i data-lucide="rotate-ccw"></i></span><div><div class="vi-history-title"><strong>مرجوعی #{{ $event->id }} · {{ $entry['line']->name }}</strong><time>{{ \Morilog\Jalali\Jalalian::fromCarbon($event->created_at->timezone('Asia/Tehran'))->format('Y/m/d · H:i') }}</time></div><p>{{ number_format($event->quantity) }} عدد · <strong>{{ number_format($event->refund_toman) }} تومان</strong> · {{ $event->refund_method === 'cash' ? 'بازپرداخت نقدی' : 'کارت · بازپرداخت دستی' }}</p><p>{{ $event->reason }}</p><small>ثبت‌کننده: {{ $event->user?->name ?? 'کاربر حذف‌شده' }}</small></div></li>@endforeach</ol></section>@endif
     <section class="vi-items-panel invoice-flow-history" aria-labelledby="invoice-flow-title">
         <div class="vi-section-heading"><h2 id="invoice-flow-title">سابقهٔ ارجاع فاکتور</h2></div>
@@ -44,6 +50,7 @@
         </div><x-workspace.field label="دلیل مرجوعی *" name="returnReason"><textarea wire:model="returnReason" maxlength="255" rows="2" required></textarea></x-workspace.field>
         <div class="vi-return-preview"><span>مبلغ بازپرداخت</span><strong>{{ $returnPreviewToman !== null ? number_format($returnPreviewToman).' تومان' : 'تعداد معتبر وارد کنید' }}</strong></div>
         <label class="vi-confirm-return"><input type="checkbox" wire:model="refundConfirmed" required><span>کالای سالم و قابل فروش را دریافت و وجه را به مشتری بازگردانده‌ام.</span></label>@error('refundConfirmed')<p class="vi-error" role="alert">{{ $message }}</p>@enderror
+        @if($saleJournal)<p class="vi-return-help">سند برگشت از فروش و بازپرداخت را جداگانه در حسابداری ثبت کنید.</p>@endif
         <p class="vi-return-help">کالا به انبار همین فاکتور بازمی‌گردد. این اقدام انتقال بانکی انجام نمی‌دهد و بازپرداخت انجام‌شده را ثبت می‌کند.</p></div><footer><button type="button" class="s-btn" @click="$refs.returnDialog.close()">انصراف</button><button type="submit" class="s-btn vi-confirm-button" wire:loading.attr="disabled" wire:target="saveReturn"><span wire:loading.remove wire:target="saveReturn">ثبت قطعی مرجوعی و بازپرداخت</span><span wire:loading wire:target="saveReturn">در حال ثبت…</span></button></footer></form>@endif
     </dialog>
     @endcan

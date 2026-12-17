@@ -145,6 +145,7 @@
                         @include('sales::livewire.fulfillment-form')
                     @endif
                     @if($desk === 'finance' && $current->finance_review)
+                        @include('sales::livewire.sale-journal-link')
                         <p class="fulfillment-meta">نتیجهٔ بررسی · {{ $current->finance_review }} @if($current->finance_reference) · مرجع <bdi data-number-format="latin">{{ $current->finance_reference }}</bdi>@endif</p>
                     @endif
                     @if($current->packages && in_array($desk, ['packing', 'shipping'], true))

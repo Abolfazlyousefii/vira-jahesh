@@ -9,6 +9,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Core\Support\WorkspaceAccess;
+use Modules\Sales\Actions\InvoiceAccounting;
 use Modules\Sales\Actions\ManageProforma;
 use Modules\Sales\Models\Proforma;
 use Modules\Sales\Models\Sale;
@@ -18,6 +19,7 @@ use Modules\Sales\Support\ProformaAccess;
 #[Layout('components.layouts.panel')]
 final class ProformaDesk extends Component
 {
+    use ReviewsSaleJournal;
     use WithPagination;
 
     #[Locked]
@@ -69,7 +71,7 @@ final class ProformaDesk extends Component
         FulfillmentAccess::check('finance');
         abort_unless($this->finance, 403);
         $this->archive = $archive;
-        $this->reset('documentId', 'notice');
+        $this->reset('documentId', 'notice', 'terminal', 'postingPreview');
         $this->resetValidation();
         $this->resetPage();
     }
@@ -80,15 +82,24 @@ final class ProformaDesk extends Component
         $document = $this->listQuery()->findOrFail($id);
         $this->documentId = $document->id;
         $this->version = $document->version;
-        $this->reset('note', 'reference', 'received', 'notice');
+        $this->reset('note', 'reference', 'received', 'notice', 'terminal', 'postingPreview');
         $this->resetValidation();
         $this->dispatch('fulfillment-selected');
+    }
+
+    protected function pendingSource(): Proforma
+    {
+        abort_unless($this->finance && ! $this->archive && $this->documentId, 403);
+
+        return $this->listQuery()->where('version', $this->version)->findOrFail($this->documentId);
     }
 
     public function review(string $decision): void
     {
         abort_unless($this->finance && ! $this->archive && $this->documentId, 403);
-        $document = app(ManageProforma::class)->review($this->documentId, $this->version, $decision, $this->note, $this->reference, $this->received);
+        $digest = $this->postingPreview['digest'] ?? null;
+        $this->reset('postingPreview');
+        $document = app(ManageProforma::class)->review($this->documentId, $this->version, $decision, $this->note, $this->reference, $this->received, $this->terminalId(), $digest);
         $this->archive = true;
         $this->selectDocument($document->id);
         $this->notice = $decision === 'approve' ? 'فاکتور '.Sale::invoiceNumberFor($document->sale_id).' صادر شد و به جمع‌آوری رفت.'
@@ -145,6 +156,8 @@ final class ProformaDesk extends Component
         $title = $this->finance ? 'بررسی مالی پیش‌فاکتورها' : 'پیش‌فاکتورها';
 
         return view('sales::livewire.proforma-desk', [
+            'posting' => $this->postingOptions($this->finance && $current?->current_status === 'pending' ? $current : null),
+            'saleJournal' => $this->finance ? InvoiceAccounting::journal($current?->sale_id) : null,
             'title' => $title, 'documents' => $documents, 'current' => $current,
             'canReview' => $this->finance && auth()->user()->can('fulfillment-finance.manage') && $current?->current_status === 'pending',
             'canEdit' => ! $this->finance && auth()->user()->can('sales.manage'),

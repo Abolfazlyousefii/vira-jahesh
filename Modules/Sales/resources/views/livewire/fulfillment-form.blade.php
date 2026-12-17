@@ -2,8 +2,11 @@
     <form class="fulfillment-form" wire:submit="save('approve')">
         <h3>نتیجهٔ بررسی مالی</h3>
         <label>یادداشت بررسی<textarea wire:model="review" maxlength="500" rows="2" required></textarea></label>
-        <label>شماره مرجع مالی، در صورت وجود<input type="text" wire:model="reference" maxlength="100"></label>
-        <button class="fulfillment-button fulfillment-primary" type="submit" wire:loading.attr="disabled">تأیید و تحویل به انبار <i data-lucide="arrow-left" aria-hidden="true"></i></button>
+        <label>{{ ($posting['card']??false)?'کد پیگیری کارت‌خوان':'شماره مرجع مالی، در صورت وجود' }}<input type="text" wire:model.live.blur="reference" maxlength="{{ ($posting['card']??false)?64:100 }}" @required($posting['card']??false)></label>
+        @include('sales::livewire.sale-posting')
+        @if(!$posting || ($posting['can'] && $postingPreview))
+            <button class="fulfillment-button fulfillment-primary" type="submit" wire:loading.attr="disabled">{{ $posting?'ثبت قطعی سند و تحویل به انبار':'تأیید و تحویل به انبار' }} <i data-lucide="arrow-left" aria-hidden="true"></i></button>
+        @endif
     </form>
 @elseif($desk === 'picking')
     <div class="fulfillment-form">

@@ -29,6 +29,7 @@
             @if($review && $preview['proof'])<div class="tr-sum">مدرک جدید ضمیمه شده است.</div>
             @elseif($item?->proof_path)<div class="tr-sum"><a class="tr-link" href="{{ route('panel.accounting.expenses.proof',['id'=>$item->id]) }}"><i data-lucide="paperclip"></i>دریافت مدرک</a></div>@endif
             <div class="tr-section"><h2>{{ $item?->journal_id?'ردیف‌های سند اولیه':'پیش‌نمایش ثبت حسابداری' }}</h2><small>تومان</small></div>
+            @if(filled($preview['ruleCaption'] ?? null) && $review)<div class="tr-sum">شرح سند · {{ $preview['ruleCaption'] }}</div>@endif
             <table class="tr-table ex-journal">
                 <thead><tr><th>معین و تفصیلی</th><th>بدهکار</th><th>بستانکار</th></tr></thead>
                 <tbody>

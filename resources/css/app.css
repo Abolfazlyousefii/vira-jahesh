@@ -6,6 +6,8 @@
 @import './commerce-followups.css';
 @import './vira-fulfillment.css';
 @import './vira-accounting.css';
+@import './vira-posting-rules.css';
+@import './vira-sale-journal.css';
 @import './vira-party-ledger.css';
 @import './vira-stocktake.css';
 @source '../../Modules/**/*.blade.php';

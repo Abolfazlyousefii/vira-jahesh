@@ -277,6 +277,7 @@ final class Ledger
         return DB::transaction(function () use ($id, $date, $reason): stdClass {
             $this->lockBook();
             $original = $this->journal($id);
+            $this->require($original->sale_id === null, 'journal', 'سند فروش به فاکتور متصل است و جداگانه معکوس نمی‌شود.');
             if ($original->treasury_kind === 'cheque') {
                 ChequeBook::access(true, true);
                 $this->require($date <= now('Asia/Tehran')->toDateString(), 'reversalDate', 'تاریخ اصلاح عملیات چک نمی‌تواند در آینده باشد.');

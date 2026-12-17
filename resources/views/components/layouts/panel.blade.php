@@ -54,6 +54,7 @@
                 $link('Accounting', 'accounting-treasury.view', 'panel.accounting.treasury', 'خزانه‌داری', 'wallet'),
                 $link('Accounting', 'accounting-cheques.view', 'panel.accounting.cheques', 'چک‌های حسابداری', 'book-open-text'),
                 $link('Accounting', 'accounting-expenses.view', 'panel.accounting.expenses', 'هزینه‌ها و تنخواه', 'receipt-text'),
+                $link('Accounting', 'accounting-settings.manage', 'panel.accounting.rules', 'قواعد صدور سند', 'sliders-horizontal'),
             ] : []),
             ...(\Modules\Sales\Support\FulfillmentAccess::canView('finance') ? [
                 $link('Sales', 'fulfillment-finance.view', 'panel.fulfillment.finance', 'بررسی مالی فاکتورها', 'wallet-cards'),

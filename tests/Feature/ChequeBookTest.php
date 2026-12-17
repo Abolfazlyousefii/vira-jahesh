@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use Modules\Accounting\Actions\ChartWorkspace;
 use Modules\Accounting\Actions\ChequeBook;
 use Modules\Accounting\Actions\Ledger;
 use Modules\Accounting\Livewire\ChequesPage;
+use Modules\Accounting\Livewire\PostingRulesPage;
 use Modules\Core\Models\Party;
 use Tests\TestCase;
 
@@ -88,6 +90,21 @@ final class ChequeBookTest extends TestCase
         $this->assertSame(1234567, $lines[$credit]->credit);
 
         return $j;
+    }
+
+    public function test_only_clearance_consumes_its_selected_bank_rule(): void
+    {
+        app(ChartWorkspace::class)->change('leaf', DB::table('accounting_books')->value('chart_version'), ['code' => '1108', 'parent' => '11', 'name' => 'بانک شعبه', 'nature' => 'debit', 'detail' => 'required', 'groups' => ['bank']]);
+        $held = $this->act($this->create(), 'approve');
+        $bank = $this->act($held, 'deposit', ['account' => $this->bank]);
+        $input = $this->data();
+        $plan = $this->book->plan($bank->id, $bank->version, 'clear', $input);
+        Livewire::test(PostingRulesPage::class)->call('choose', 'clear_in')->set('accounts.bank', '1108')->set('method', 'collection')->call('preview')->assertHasNoErrors()->assertSet('sample.credit.code', '1204')->call('publish')->assertHasNoErrors();
+        $this->invalid(fn () => $this->book->commit($bank->id, $bank->version, 'clear', $input, (string) Str::uuid(), $plan->digest));
+        $this->act($bank, 'clear');
+        $j = $this->amounts('1108', '1204');
+        $this->assertNotNull($j->rule_version_id);
+        $this->assertSame(1, DB::table('accounting_journals')->whereNotNull('rule_version_id')->count());
     }
 
     public function test_deposit_is_not_clearing_and_duplicate_confirmation_cannot_double_post(): void

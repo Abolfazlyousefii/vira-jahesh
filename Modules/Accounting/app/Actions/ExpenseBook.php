@@ -108,7 +108,8 @@ final class ExpenseBook
         $party = $cost && ! empty($d['party']) ? $this->setup->people('', (int) $d['party'])->first() : null;
         ExpenseSetup::check((empty($d['party']) && $method !== 'due') || $party, 'طرف‌حساب فعال انتخاب کنید.', 'party');
         $accounts = DB::table('accounting_accounts')->where(['book_id' => 1, 'level' => 3, 'active' => true])->get()->keyBy('code');
-        $defaults = json_decode(DB::table('accounting_books')->where('id', 1)->value('account_defaults') ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+        $rule = app(PostingRules::class)->resolve($kind);
+        $defaults = $rule->codes;
         $code = match ($method) {
             'bank' => $defaults['bank'] ?? '1102','cash' => $defaults['cash'] ?? '1101','due' => $defaults['supplier'] ?? '2101','fund' => '1104'
         };
@@ -146,7 +147,7 @@ final class ExpenseBook
         $rows[] = ['account_id' => $other->id, 'detail_id' => $method === 'fund' ? $fund->detail_id : ($detail['id'] ?? null),
             'party_id' => $method === 'due' ? $party->id : null, $kind === 'refund' ? 'debit' : 'credit' => $amount, 'note' => $tracking ? 'پیگیری '.$tracking : null];
         $jalali = Ledger::jalali($date);
-        $caption = self::KINDS[$kind].' · '.$title;
+        $caption = $rule->prefix.self::KINDS[$kind].' · '.$title;
         $lines = $this->ledger->review($jalali, $caption, $rows, $ref);
         $byId = $accounts->keyBy('id');
         foreach ($lines as $index => $line) {
@@ -156,9 +157,9 @@ final class ExpenseBook
         $header = ['kind' => $kind, 'year_id' => $year, 'title' => $title, 'amount' => $amount, 'party_id' => $party?->id, 'party_name' => $party?->name,
             'date' => $date, 'category_id' => $category?->id, 'category_name' => $category?->label, 'fund_id' => $fund?->id, 'method' => $method,
             'detail_id' => $detail['id'] ?? null, 'reference' => $ref, 'tracking' => $tracking];
-        $digest = hash('sha256', json_encode([$header, $lines, $d['note'] ?? null, $fund?->available, $fund?->balance], JSON_THROW_ON_ERROR));
+        $digest = hash('sha256', json_encode([$rule->id, $header, $lines, $d['note'] ?? null, $fund?->available, $fund?->balance], JSON_THROW_ON_ERROR));
 
-        return (object) compact('header', 'rows', 'caption', 'lines', 'jalali', 'digest', 'fund', 'd');
+        return (object) compact('rule', 'header', 'rows', 'caption', 'lines', 'jalali', 'digest', 'fund', 'd');
     }
 
     // Include reversals on their own posting date. Fiscal carry-forwards do not move cash.
@@ -255,7 +256,7 @@ final class ExpenseBook
                 }
                 if ($post) {
                     $j = $this->ledger->save(null, (string) Str::uuid(), 0, $p->jalali, $p->caption, $p->rows, self::number($id).($data['reference'] ? ' · '.$data['reference'] : ''));
-                    DB::table('accounting_journals')->where('id', $j->id)->update(['treasury_kind' => $data['kind'] === 'expense' ? 'expense' : 'petty']);
+                    DB::table('accounting_journals')->where('id', $j->id)->update(['treasury_kind' => $data['kind'] === 'expense' ? 'expense' : 'petty', 'rule_version_id' => $p->rule->id]);
                     $this->ledger->post($j->id, $j->version);
                     DB::table('accounting_expenses')->where('id', $id)->update(['journal_id' => $j->id]);
                 }

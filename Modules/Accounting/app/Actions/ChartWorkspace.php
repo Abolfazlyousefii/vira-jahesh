@@ -80,6 +80,9 @@ final class ChartWorkspace
                 'archive','restore' => $this->toggle($state, $input, $operation === 'restore'),
                 default => throw ValidationException::withMessages(['chart' => 'درخواست تغییر نامعتبر است.']),
             };
+            if (in_array($operation, ['leaf', 'archive', 'defaults'], true)) {
+                app(PostingRules::class)->checkChart();
+            }
             DB::table('accounting_books')->where('id', 1)->increment('chart_version');
             DB::table('accounting_chart_changes')->insert([
                 'book_id' => 1, 'user_id' => auth()->id(), 'revision' => $revision + 1, 'operation' => $operation,

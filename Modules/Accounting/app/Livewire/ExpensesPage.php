@@ -215,7 +215,7 @@ final class ExpensesPage extends Component
             Treasury::access(true);
         }
         $this->digest = $p->digest;
-        $this->preview = ['header' => $p->header, 'lines' => $p->lines, 'note' => $p->d['note'] ?? null, 'proof' => $this->proof ? hash_file('sha256', $this->proof->getRealPath()) : null];
+        $this->preview = ['ruleCaption' => $p->rule?->id ? $p->caption : null, 'header' => $p->header, 'lines' => $p->lines, 'note' => $p->d['note'] ?? null, 'proof' => $this->proof ? hash_file('sha256', $this->proof->getRealPath()) : null];
         $this->screen('review');
     }
 

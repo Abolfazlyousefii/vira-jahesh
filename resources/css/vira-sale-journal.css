@@ -1,0 +1,54 @@
+/* Sales approval: keep ledger rows in the selected document, including on narrow desks. */
+#jstudio .v4-app .fulfillment {
+    & .sj-panel, & .sj-link {
+        width: 100%; min-width: 0; border: 1px solid var(--ff-border); border-radius: 10px;
+        background: #f6f9fb; padding: 14px; font-size: 13px;
+    }
+    & .sj-panel {
+        container-type: inline-size; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr);
+        margin: 3px 0; color: var(--ff-ink); line-height: 1.8;
+    }
+    & .sj-panel p { margin: 0; color: var(--ff-muted); font-size: 12px; overflow-wrap: anywhere }
+    & .sj-panel .sj-warning { color: #854509 }
+    & .sj-panel svg, & .sj-link svg { width: 17px; height: 17px; flex: none }
+    & :is(.sj-head,.sj-summary,.sj-link,.sj-head h3,.sj-panel a,.sj-summary span) {
+        display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    }
+    & :is(.sj-head,.sj-summary) { justify-content: space-between }
+    & .sj-head h3 { font-size: 14px }
+    & .sj-head a, & .sj-head > bdi { font-size: 12px; color: var(--ff-teal) }
+    & .sj-link { background: #eff9f5; color: #075957; font-weight: 600; min-height: 46px; border-color: #cee6df }
+    & .sj-link svg:last-child { margin-inline-start: auto }
+    & .sj-panel a:hover, & .sj-link:hover { text-decoration: underline }
+    & .sj-review { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; outline-offset: 3px; scroll-margin-block: 96px 15px }
+    & .sj-review:focus-visible { outline: 2px solid #087f85 }
+    & .sj-review .sj-head strong { overflow-wrap: anywhere; min-width: 0 }
+    & .sj-review table { min-width: 0; width: 100%; table-layout: fixed; background: white; border: 1px solid var(--ff-border); border-collapse: separate; border-spacing: 0; border-radius: 8px; overflow: hidden; font-size: 12.5px }
+    & .sj-review :is(td,th) { height: auto; min-width: 0; white-space: normal; text-align: left; vertical-align: middle; padding: 9px 10px; font-size: 12.5px; font-variant-numeric: tabular-nums; line-height: 1.75 }
+    & .sj-review :is(td,th) bdi { font-size: inherit; overflow-wrap: anywhere }
+    & .sj-review :is(td,th):first-child { text-align: right; width: 46%; overflow-wrap: anywhere }
+    & .sj-review :is(tfoot,thead), & .sj-review tr th { background: #edf4f7; color: #355769; font-weight: 600 }
+    & .sj-review tfoot tr { background: #edf4f7 }
+    & .sj-review tbody td { border-top: 1px solid #e4ecf1 }
+    & .sj-review td > span { display: none }
+    & .sj-review td small { display: block; color: var(--ff-muted); font-size: 11.5px }
+    & .sj-review .sj-skip { color: #7d939f }
+    & .sj-summary span { color: #076451; font-weight: 600 }
+    & .sj-preview { justify-self: start; color: #075f60; background: white; border-color: #b7d6d3; font-weight: 600 }
+    @container (max-width: 540px) {
+        & .sj-review table, & .sj-review :is(tbody,tfoot) { display: block }
+        & .sj-review tr { display: grid; height: auto; grid-template-columns: minmax(0,1fr); gap: 5px; padding: 9px 11px; border-top: 1px solid var(--ff-border) }
+        & .sj-review tr:first-child { border-top: 0 }
+        & .sj-review tr :is(td,th), & .sj-review tr :is(td,th):first-child { display: flex; width: auto; padding: 0; justify-content: space-between; gap: 6px; flex-wrap: wrap; border: 0; text-align: right }
+        & .sj-review tr td:first-child { display: block; height: auto; white-space: normal }
+        & .sj-review td > span { display: inline; font-size: 12px; color: #234f76 }
+        & .sj-review td:last-child > span { color: #664b82 }
+        & .sj-review thead, & .sj-review tr .sj-skip, & .sj-review tfoot tr td:last-child { display: none }
+        & .sj-review tfoot tr { display: flex; flex-wrap: wrap; justify-content: space-between }
+        & .sj-preview { width: 100% }
+    }
+}
+@media (max-width: 550px) {
+    #jstudio .v4-app .fulfillment .sj-panel { padding: 11px }
+    #jstudio .v4-app .fulfillment .fulfillment-form:has(.sj-panel) .fulfillment-primary { width: 100%; white-space: normal }
+}

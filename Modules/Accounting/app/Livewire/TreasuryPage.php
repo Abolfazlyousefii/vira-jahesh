@@ -261,7 +261,7 @@ final class TreasuryPage extends Component
         $this->resetValidation();
         $plan = app(Treasury::class)->plan($this->formYear, $this->form);
         $this->digest = $plan->digest;
-        $this->preview = ['lines' => $plan->preview, 'before' => $plan->before, 'after' => $plan->after, 'header' => $plan->header, 'items' => $plan->items];
+        $this->preview = ['ruleCaption' => $plan->rule?->id ? $plan->caption : null, 'lines' => $plan->preview, 'before' => $plan->before, 'after' => $plan->after, 'header' => $plan->header, 'items' => $plan->items];
         $this->mode = 'review';
         $this->dispatch('treasury-focus', target: 'heading');
     }

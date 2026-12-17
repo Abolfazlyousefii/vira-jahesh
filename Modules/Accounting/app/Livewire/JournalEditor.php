@@ -463,6 +463,11 @@ final class JournalEditor extends Component
         }
 
         return view('accounting::journal', [
+            'saleParty' => $document?->sale_id ? $data->pluck('party_id')->filter()->first() : null,
+            'originRule' => $document?->rule_version_id && auth()->user()->can('accounting-settings.manage')
+                ? DB::table('accounting_rule_versions')->where('book_id', 1)->find($document->rule_version_id) : null,
+            'receiptRule' => $document?->sale_receipt_rule_id && auth()->user()->can('accounting-settings.manage')
+                ? DB::table('accounting_rule_versions')->where('book_id', 1)->where('operation', 'receipt')->find($document->sale_receipt_rule_id) : null,
             'dimensions' => $editable && $accounts->isNotEmpty() ? ChartRules::dimensions() : collect(),
             'reviewLines' => $this->reviewLines,
             'yearName' => DB::table('accounting_years')->where('book_id', 1)->where('id', $this->returnYear)->value('name'),

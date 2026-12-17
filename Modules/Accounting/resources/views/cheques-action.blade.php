@@ -26,6 +26,7 @@
             </div>
             @if($preview['lines'])
                 <div class="tr-section"><h2>پیش‌نمایش سند حسابداری</h2><span class="tr-tag tr-posted">تراز · تومان</span></div>
+                @if(filled($preview['ruleCaption'] ?? null))<div class="tr-sum">شرح سند · {{ $preview['ruleCaption'] }}</div>@endif
                 <table class="tr-table tr-preview">
                     <thead><tr><th>معین و تفصیلی</th><th>بدهکار</th><th>بستانکار</th></tr></thead>
                     <tbody>

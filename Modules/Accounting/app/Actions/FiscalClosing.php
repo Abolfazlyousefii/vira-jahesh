@@ -15,6 +15,9 @@ final class FiscalClosing
 
     public static function label(object $document): string
     {
+        if (($document->treasury_kind ?? null) === 'sale') {
+            return 'فاکتور فروش';
+        }
         if (in_array($document->treasury_kind ?? null, ['expense', 'petty'], true)) {
             return $document->treasury_kind === 'expense' ? 'ثبت هزینه' : 'انتقال تنخواه';
         }

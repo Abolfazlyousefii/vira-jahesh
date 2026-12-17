@@ -10,6 +10,7 @@ use Livewire\Component;
 use Livewire\WithPagination;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Sales\Actions\FulfillInvoice;
+use Modules\Sales\Actions\InvoiceAccounting;
 use Modules\Sales\Models\FulfillmentOrder;
 use Modules\Sales\Models\Sale;
 use Modules\Sales\Support\FulfillmentAccess;
@@ -17,6 +18,7 @@ use Modules\Sales\Support\FulfillmentAccess;
 #[Layout('components.layouts.panel')]
 final class FulfillmentDesk extends Component
 {
+    use ReviewsSaleJournal;
     use WithPagination;
 
     #[Locked]
@@ -76,7 +78,7 @@ final class FulfillmentDesk extends Component
     {
         FulfillmentAccess::check($this->desk);
         $this->archived = $archived;
-        $this->reset('orderId', 'notice');
+        $this->reset('orderId', 'notice', 'postingPreview', 'terminal');
         $this->resetValidation();
         $this->resetPage();
     }
@@ -85,20 +87,29 @@ final class FulfillmentDesk extends Component
     {
         FulfillmentAccess::check($this->desk);
         $order = $this->orders()->with('lines')->findOrFail($id);
-        $this->reset('scanCode', 'review', 'reference', 'packages', 'note', 'method', 'tracking', 'notice');
+        $this->reset('scanCode', 'review', 'reference', 'packages', 'note', 'method', 'tracking', 'notice', 'postingPreview', 'terminal');
         $this->resetValidation();
         $this->syncSelection($order);
         $this->dispatch('fulfillment-selected');
     }
 
+    protected function pendingSource(): Sale
+    {
+        abort_unless($this->desk === 'finance' && ! $this->archived && $this->orderId, 403);
+
+        return $this->orders()->where('version', $this->version)->findOrFail($this->orderId)->sale;
+    }
+
     public function save(string $action): void
     {
         $input = match ($action) {
-            'approve' => ['review' => trim($this->review), 'reference' => trim($this->reference) ?: null],
+            'approve' => ['review' => trim($this->review), 'reference' => filled($this->reference) ? trim($this->reference) : null,
+                'terminal' => $this->terminalId(), 'postingDigest' => $this->postingPreview['digest'] ?? null],
             'pack' => ['packages' => WorkspaceAccess::digits($this->packages), 'note' => trim($this->note) ?: null],
             'ship' => ['method' => $this->method, 'tracking' => trim($this->tracking) ?: null],
             default => [],
         };
+        $this->reset('postingPreview');
         $this->apply($action, $input);
     }
 
@@ -196,6 +207,8 @@ final class FulfillmentDesk extends Component
         $current = $this->orderId ? $this->orders()->with(['sale.warehouse:id,name', 'lines.item'])->find($this->orderId) : null;
 
         return view('sales::livewire.fulfillment-desk', [
+            'posting' => $this->postingOptions($this->desk === 'finance' && ! $this->archived ? $current?->sale : null),
+            'saleJournal' => $this->desk === 'finance' ? InvoiceAccounting::journal($current?->sale_id) : null,
             'orders' => $orders,
             'current' => $current,
             'desks' => $this->desk === 'finance' ? [] : FulfillmentAccess::warehouseNavigation(),

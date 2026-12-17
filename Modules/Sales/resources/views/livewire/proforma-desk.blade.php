@@ -91,19 +91,23 @@
                     @else
                         <p class="fulfillment-meta">هنوز کالایی به این پیش‌نویس اضافه نشده است.</p>
                     @endif
+                    @include('sales::livewire.sale-journal-link')
                     @if($canReview)
                         <form class="fulfillment-form" wire:submit="review('approve')">
                             <h3>نتیجهٔ بررسی مالی</h3>
                             <label>یادداشت بررسی<textarea wire:model="note" rows="2" maxlength="500" required></textarea></label>
                             @if($current->payment_method !== 'terms')
-                                <label><span>مرجع دریافت <small>· اختیاری</small></span><input type="text" wire:model="reference" maxlength="100"></label>
+                                <label><span>{{ ($posting['card']??false)?'کد پیگیری کارت‌خوان':'مرجع دریافت · اختیاری' }}</span><input type="text" wire:model.live.blur="reference" maxlength="{{ ($posting['card']??false)?64:100 }}" @required($posting['card']??false)></label>
                                 <label class="proforma-confirm"><input type="checkbox" wire:model="received"> دریافت کامل مبلغ را بررسی و تأیید کردم.</label>
                             @endif
-                            @foreach(['note', 'reference', 'proforma', 'items'] as $field)
+                            @include('sales::livewire.sale-posting')
+                            @foreach(['note', 'reference', 'proforma', 'items', 'posting'] as $field)
                                 @error($field)<p class="fulfillment-error" role="alert">{{ $message }}</p>@enderror
                             @endforeach
                             <div class="proforma-actions">
-                                <button type="submit" class="fulfillment-button fulfillment-primary" wire:loading.attr="disabled" wire:target="review">تأیید و صدور فاکتور</button>
+                                @if(!$posting || ($posting['can'] && $postingPreview))
+                                    <button type="submit" class="fulfillment-button fulfillment-primary" wire:loading.attr="disabled">{{ $posting?'تأیید و ثبت قطعی سند و فاکتور':'تأیید و صدور فاکتور' }}</button>
+                                @endif
                                 <button type="button" class="fulfillment-button" wire:click="review('returned')" wire:loading.attr="disabled" wire:target="review">برگشت برای اصلاح</button>
                                 <button type="button" class="fulfillment-button proforma-danger" wire:click="review('rejected')" wire:confirm="این پیش‌فاکتور رد شود و رزرو آزاد شود؟" wire:loading.attr="disabled" wire:target="review">رد پیش‌فاکتور</button>
                             </div>

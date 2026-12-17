@@ -5,12 +5,18 @@ namespace Modules\Accounting\Livewire;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Accounting\Actions\AccountLedgerReport;
+use Modules\Accounting\Actions\ChartWorkspace;
+use Modules\Accounting\Actions\FiscalClosing;
 use Modules\Accounting\Actions\JournalArchive;
 use Modules\Accounting\Actions\Ledger;
 use Modules\Accounting\Actions\PartyLedgerReport;
+use Modules\Accounting\Actions\TrialBalanceReport;
 use Modules\Accounting\Support\AccountingAccess;
 use Modules\Accounting\Support\RetailChart;
 use Morilog\Jalali\Jalalian;
@@ -18,6 +24,7 @@ use Morilog\Jalali\Jalalian;
 #[Layout('components.layouts.panel')]
 final class AccountingPage extends Component
 {
+    use ManagesFiscalYears;
     use WithPagination;
 
     public const TABS = [
@@ -26,6 +33,7 @@ final class AccountingPage extends Component
         'chart' => ['کدینگ حساب‌ها', 'list-tree'],
         'ledger' => ['گردش حساب', 'book-open'],
         'trial' => ['تراز آزمایشی', 'scale'],
+        'years' => ['سال مالی', 'calendar-range'],
     ];
 
     #[Url(except: 'overview')]
@@ -39,6 +47,33 @@ final class AccountingPage extends Component
 
     #[Url(except: 'all')]
     public string $status = 'all';
+
+    #[Url(except: 'all')]
+    public string $control = 'all';
+
+    #[Url(except: 'recent')]
+    public string $order = 'recent';
+
+    #[Url(except: 'all')]
+    public string $flow = 'all';
+
+    #[Locked]
+    public ?int $previewId = null;
+
+    #[Url(except: 'account')]
+    public string $level = 'account';
+
+    #[Url(except: 6)]
+    public int $columns = 6;
+
+    #[Url]
+    public ?int $branch = null;
+
+    #[Url(except: 'all')]
+    public string $balance = 'all';
+
+    #[Url(except: '')]
+    public string $segment = '';
 
     #[Url(except: false)]
     public bool $includeUnusedAccounts = false;
@@ -67,14 +102,6 @@ final class AccountingPage extends Component
 
     public string $closingReason = '';
 
-    public string $accountName = '';
-
-    public string $accountCode = '';
-
-    public ?int $accountParent = null;
-
-    public bool $partyRequired = false;
-
     public string $notice = '';
 
     public function mount(): void
@@ -94,13 +121,36 @@ final class AccountingPage extends Component
 
     public function updated($name): void
     {
+        if (in_array($name, ['yearId', 'equityId', 'tab'], true)) {
+            $this->cancelRollover();
+            $this->reset('notice', 'visibleLines', 'creatingYear');
+        }
         if ($name === 'yearId') {
-            $this->reset('from', 'to', 'fromInput', 'toInput');
+            $this->reset('equityId', 'proposal');
+            $this->reset('from', 'to', 'fromInput', 'toInput', 'segment');
             $this->resetValidation(['fromInput', 'toInput']);
         }
-        if (in_array($name, ['search', 'yearId', 'accountId', 'status', 'source'], true)) {
+        if ($name === 'level') {
+            $this->branch = null;
+        }
+        if (in_array($name, ['level', 'balance', 'branch', 'segment', 'includeUnusedAccounts', 'search', 'yearId', 'accountId', 'status', 'source', 'order', 'control', 'flow'], true)) {
+            $this->previewId = null;
             $this->resetPage();
         }
+    }
+
+    public function previewJournal(int $id): void
+    {
+        AccountingAccess::check();
+        abort_unless(in_array($this->tab, ['journals', 'ledger'], true), 404);
+        $this->previewId = $id;
+        $this->dispatch('register-preview');
+    }
+
+    public function dismissPreview(): void
+    {
+        AccountingAccess::check();
+        $this->previewId = null;
     }
 
     public function chooseJournalStatus(string $status): void
@@ -125,10 +175,32 @@ final class AccountingPage extends Component
         $this->resetPage();
     }
 
+    public function clearTrialFilters(): void
+    {
+        AccountingAccess::check();
+        $this->reset('search', 'balance', 'includeUnusedAccounts');
+        $this->resetPage();
+    }
+
+    public function clearMovementFilters(): void
+    {
+        AccountingAccess::check();
+        $this->reset('search', 'source', 'flow', 'previewId');
+        $this->resetPage();
+    }
+
+    public function clearPeriod(): void
+    {
+        AccountingAccess::check();
+        $this->reset('from', 'to', 'fromInput', 'toInput', 'previewId');
+        $this->resetValidation(['fromInput', 'toInput']);
+        $this->resetPage();
+    }
+
     public function clearJournalFilters(): void
     {
         AccountingAccess::check();
-        $this->reset('search', 'status', 'source', 'from', 'to', 'fromInput', 'toInput');
+        $this->reset('search', 'status', 'source', 'from', 'to', 'fromInput', 'toInput', 'control', 'order', 'flow', 'previewId');
         $this->resetValidation(['fromInput', 'toInput']);
         $this->resetPage();
     }
@@ -137,39 +209,24 @@ final class AccountingPage extends Component
     {
         AccountingAccess::check();
         [$from, $to] = JournalArchive::dates($this->fromInput, $this->toInput, 'fromInput', 'toInput');
+        if (in_array($this->tab, ['ledger', 'trial'], true)) {
+            app(PartyLedgerReport::class)->period($this->yearId, trim($this->fromInput), trim($this->toInput), ['fromInput', 'toInput']);
+        }
         $this->from = $this->fromInput = $from ? Ledger::jalali($from) : '';
         $this->to = $this->toInput = $to ? Ledger::jalali($to) : '';
         $this->resetValidation(['fromInput', 'toInput']);
         $this->resetPage();
     }
 
-    public function openYear(Ledger $ledger): void
+    #[Renderless]
+    public function saveChart(string $operation, int $revision, array $data, string $original = ''): array
     {
-        $this->yearId = $ledger->openYear($this->yearName, $this->yearStart, $this->yearEnd);
-        $this->notice = 'سال مالی و کدینگ پایه آماده شد.';
-        $this->resetValidation();
-        $this->resetPage();
-    }
-
-    public function closeYear(Ledger $ledger): void
-    {
-        $ledger->closeYear($this->yearId ?? 0, $this->closingReason);
-        $this->closingReason = '';
-        $this->notice = 'ثبت در این سال مالی قفل شد.';
-    }
-
-    public function addAccount(Ledger $ledger): void
-    {
-        $ledger->addAccount($this->accountParent ?? 0, $this->accountCode, $this->accountName, $this->partyRequired);
-        $this->reset('accountName', 'accountCode', 'accountParent', 'partyRequired');
-        $this->resetValidation();
-        $this->notice = 'حساب به کدینگ اضافه شد.';
-    }
-
-    public function archiveAccount(int $id, Ledger $ledger): void
-    {
-        $ledger->archiveAccount($id);
-        $this->notice = 'حساب بایگانی شد.';
+        AccountingAccess::check('accounting-settings.manage');
+        try {
+            return ['state' => app(ChartWorkspace::class)->change($operation, $revision, $data, $original)];
+        } catch (ValidationException $error) {
+            return ['error' => collect($error->errors())->flatten()->first()];
+        }
     }
 
     public function render()
@@ -185,19 +242,25 @@ final class AccountingPage extends Component
         $rows = null;
         $drafts = $posted = 0;
         $accounts = collect();
-        $trial = collect();
+        $trial = $trialPage = null;
+        $trialFilters = [];
         $activity = null;
         $account = null;
         $accountTotals = null;
+        $ledgerFilters = [];
         $documentParties = collect();
         $archiveQuery = [];
         $rangeError = null;
-        $hasJournalFilters = $this->search !== '' || $this->status !== 'all' || $this->source !== 'all' || $this->from !== '' || $this->to !== '';
+        $preview = null;
+        $hasJournalFilters = $this->search !== '' || $this->status !== 'all' || $this->source !== 'all' || $this->from !== '' || $this->to !== '' || $this->control !== 'all' || $this->order !== 'recent';
         if ($journals && in_array($this->tab, ['overview', 'journals'], true)) {
             $archive = app(JournalArchive::class);
             $filters = ['q' => mb_substr(trim($this->search), 0, 100)];
             if ($this->tab === 'journals') {
+                abort_unless(isset(JournalArchive::CONTROLS[$this->control], JournalArchive::ORDERS[$this->order]), 404);
                 $filters += [
+                    'control' => $this->control !== 'all' ? $this->control : null,
+                    'order' => $this->order !== 'recent' ? $this->order : null,
                     'status' => $this->status !== 'all' && isset(JournalArchive::STATUSES[$this->status]) ? $this->status : null,
                     'source' => $this->source !== 'all' && isset(JournalArchive::SOURCES[$this->source]) ? $this->source : null,
                     'from' => $this->from, 'to' => $this->to,
@@ -224,28 +287,68 @@ final class AccountingPage extends Component
                 ] + $filters, fn ($value) => filled($value));
             }
         }
-        if ($year && in_array($this->tab, ['chart', 'ledger'], true)) {
+        if ($year && $this->tab === 'ledger') {
             $accounts = DB::table('accounting_accounts')->where('book_id', 1)->orderBy('code')->get();
         }
         if ($year && $this->tab === 'trial') {
-            $trial = $ledger->trial($year->id);
+            $trialFilters = array_filter([
+                'year' => $year->id, 'level' => $this->level, 'columns' => $this->columns,
+                'branch' => $this->branch, 'balance' => $this->balance,
+                'q' => mb_substr(trim($this->search), 0, 100), 'from' => $this->from, 'to' => $this->to,
+                'includeUnusedAccounts' => $this->includeUnusedAccounts && ! in_array($this->level, ['detail', 'center'], true) ? 1 : null,
+            ], fn ($v) => filled($v));
+            try {
+                $trial = app(TrialBalanceReport::class)->report($trialFilters);
+                $trialPage = $trial->rows->paginate(25, ['*'], 'page', null, (int) $trial->totals->row_count);
+            } catch (ValidationException $exception) {
+                $rangeError = $exception->getMessage();
+            }
         }
         if ($year && $this->tab === 'ledger' && $this->accountId) {
-            $account = $accounts->where('level', 3)->firstWhere('id', $this->accountId);
+            $account = $accounts->firstWhere('id', $this->accountId);
             abort_if($account === null, 404);
-            $activityQuery = DB::table('accounting_lines as l')->join('accounting_journals as j', 'j.id', '=', 'l.journal_id')
-                ->where('j.year_id', $year->id)->where('j.status', 'posted')->where('l.account_id', $account->id);
-            $accountTotals = (clone $activityQuery)->selectRaw('COALESCE(SUM(l.debit), 0) as debit, COALESCE(SUM(l.credit), 0) as credit')->first();
-            $activity = $activityQuery
-                ->select('l.*', 'j.number', 'j.document_date', 'j.description')
-                ->orderBy('j.document_date')->orderBy('j.number')->orderBy('l.id')->paginate(25);
+            $ledgerFilters = array_filter([
+                'segment' => $this->segment,
+                'flow' => $this->flow === 'all' ? null : $this->flow,
+                'year' => $year->id, 'account' => $account->id, 'from' => $this->from, 'to' => $this->to,
+                'source' => isset(PartyLedgerReport::SOURCES[$this->source]) ? $this->source : 'all', 'q' => mb_substr(trim($this->search), 0, 100),
+            ], fn ($value) => filled($value));
+            try {
+                $accountTotals = app(AccountLedgerReport::class)->statement($ledgerFilters, $accounts);
+                $activity = $accountTotals->movements->paginate(25);
+            } catch (ValidationException $exception) {
+                $rangeError = $exception->getMessage();
+            }
+        }
+
+        if ($this->previewId !== null) {
+            // Only preview documents represented on the currently visible, filtered page.
+            $page = $this->tab === 'ledger' ? $activity : $rows;
+            abort_unless($year && $page && in_array($this->tab, ['ledger', 'journals'], true), 404);
+            $ids = $page->getCollection()->pluck($this->tab === 'ledger' ? 'journal_id' : 'id')->unique()->values();
+            $preview = app(JournalArchive::class)->preview($year->id, $this->previewId, $ids);
+        }
+
+        $fiscal = null;
+        if ($year && $this->tab === 'years') {
+            $fiscal = app(FiscalClosing::class)->inspect($year->id, $this->equityId);
+            $this->equityId ??= $fiscal->equityId;
+            if ($this->reviewDigest && ! hash_equals($this->reviewDigest, $fiscal->digest)) {
+                $this->reset('reviewDigest', 'accepted');
+                $this->addError('rollover', 'اطلاعات دفتر تغییر کرده است. پیش‌نمایش را دوباره بررسی کنید.');
+            }
         }
 
         return view('accounting::accounting', [
+            'fiscal' => $fiscal,
+            'preview' => $preview,
+            'chartData' => $year && $this->tab === 'chart' ? app(ChartWorkspace::class)->read() : null,
             'tabs' => self::TABS, 'years' => $years, 'year' => $year, 'drafts' => $drafts, 'posted' => $posted, 'documents' => $rows,
             'documentParties' => $documentParties, 'archiveQuery' => $archiveQuery,
             'rangeError' => $rangeError, 'hasJournalFilters' => $hasJournalFilters,
-            'accounts' => $accounts, 'kinds' => RetailChart::KINDS, 'trial' => $trial, 'activity' => $activity, 'account' => $account, 'accountTotals' => $accountTotals,
-        ])->layoutData(['title' => $this->tab === 'journals' ? 'اسناد حسابداری' : 'دفتر حسابداری']);
+            'accounts' => $accounts, 'kinds' => RetailChart::KINDS, 'trial' => $trial, 'trialPage' => $trialPage, 'trialFilters' => $trialFilters, 'activity' => $activity, 'account' => $account, 'accountTotals' => $accountTotals, 'ledgerFilters' => $ledgerFilters,
+        ])->layoutData(['title' => $this->tab === 'journals' ? 'اسناد حسابداری' : match ($this->tab) {
+            'trial' => 'تراز آزمایشی','years' => 'مدیریت سال مالی', default => 'دفتر حسابداری'
+        }]);
     }
 }

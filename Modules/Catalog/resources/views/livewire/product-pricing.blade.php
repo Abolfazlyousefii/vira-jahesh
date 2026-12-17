@@ -1,6 +1,6 @@
 <div class="vd-split">
     <div><h2>قیمت‌گذاری تنوع‌ها</h2><p>{{ count($variants) }} قلم · <span x-text="unpricedCount($wire.variants)">{{ $unpriced }}</span> بدون قیمت</p></div>
-    <button class="vd-btn" type="button" @click="go('variants')" @if(!$matrix && $features['matrix'] && $possible) wire:click="prepareMatrix" @endif><i data-lucide="layers-2"></i>انتخاب ترکیب‌ها</button>
+    <button class="vd-btn" type="button" @click="go('variants')" @if(!$matrix && $features['matrix'] && $possible) wire:click="prepareMatrix" @endif><i data-lucide="layers-2"></i>تغییر تنوع‌ها</button>
 </div>
 @if(count($variants) && !$matrix)
     <div class="vd-bulk" @keydown.enter.prevent>

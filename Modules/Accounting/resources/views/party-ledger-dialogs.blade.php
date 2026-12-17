@@ -33,9 +33,9 @@
             <div class="pal-dialog-body">
                 <dl class="pal-doc-meta">
                     <div><dt>تاریخ سند</dt><dd><bdi dir="ltr">{{ $jalali($document->document_date) }}</bdi></dd></div>
-                    <div><dt>منشأ</dt><dd>{{ $reference ? 'سند معکوس' : 'ثبت دستی' }} @if($reference) · <a class="pal-document-link" href="{{ route('panel.accounting.journal', $reference->id) }}">سند <bdi>{{ Report::number($reference->number) }}</bdi></a>@endif</dd></div>
+                    <div><dt>منشأ</dt><dd>{{ \Modules\Accounting\Actions\FiscalClosing::label($document) }} @if($reference) · <a class="pal-document-link" href="{{ route('panel.accounting.journal', $reference->id) }}">سند <bdi>{{ Report::number($reference->number) }}</bdi></a>@endif</dd></div>
                     <div><dt>وضعیت</dt><dd><span class="pal-tag" data-tone="teal">قطعی</span></dd></div>
-                    @if($document->reference)
+                    @if(filled($document->reference))
                         <div><dt>مرجع مدرک</dt><dd><bdi>{{ $document->reference }}</bdi></dd></div>
                     @endif
                     @if($document->evidence_path)
@@ -45,10 +45,10 @@
                 <div class="pal-document-table" tabindex="0" aria-label="ردیف‌های سند">
                     <table class="pal-table"><thead><tr><th scope="col">حساب معین</th><th scope="col">تفصیلی</th><th scope="col" class="pal-num">بدهکار</th><th scope="col" class="pal-num">بستانکار</th></tr></thead>
                         <tbody>@foreach($preview['lines'] as $line)
-                            <tr><td>{{ $line->name }} <small><bdi>{{ $line->code }}</bdi></small>@if($line->note)<div class="pal-source">{{ $line->note }}</div>@endif</td>
-                                <td>{{ $line->party_name ?? '–' }}</td><td class="pal-num">{{ $line->debit ? $formatter($line->debit) : '–' }}</td><td class="pal-num">{{ $line->credit ? $formatter($line->credit) : '–' }}</td></tr>
+                            <tr><td><a class="pal-document-link" href="{{ route('panel.accounting', ['tab'=>'ledger','year'=>$period->id,'account'=>$line->account_id,'from'=>$from,'to'=>$to]) }}">{{ $line->name }}</a> <small><bdi>{{ $line->code }}</bdi></small>@if($line->note)<div class="pal-source">{{ $line->note }}</div>@endif</td>
+                                <td>{{ $line->party_name ?? '–' }}</td><td class="pal-num" data-label="بدهکار">{{ $line->debit ? $formatter($line->debit) : '–' }}</td><td class="pal-num" data-label="بستانکار">{{ $line->credit ? $formatter($line->credit) : '–' }}</td></tr>
                         @endforeach</tbody>
-                        <tfoot><tr><th scope="row" colspan="2">جمع سند · تومان</th><td class="pal-num">{{ $formatter($preview['lines']->sum('debit')) }}</td><td class="pal-num">{{ $formatter($preview['lines']->sum('credit')) }}</td></tr></tfoot>
+                        <tfoot><tr><th scope="row" colspan="2">جمع سند · تومان</th><td class="pal-num" data-label="بدهکار">{{ $formatter($preview['lines']->sum('debit')) }}</td><td class="pal-num" data-label="بستانکار">{{ $formatter($preview['lines']->sum('credit')) }}</td></tr></tfoot>
                     </table>
                 </div>
             </div>

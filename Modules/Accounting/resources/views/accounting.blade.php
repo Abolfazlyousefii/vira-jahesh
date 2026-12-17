@@ -1,4 +1,5 @@
-<div @class(['v-workspace v-unified-workspace acct', 'acct-journals-page' => $tab === 'journals'])>
+<div @class(['v-workspace v-unified-workspace acct', 'acct-journals-page' => $tab === 'journals', 'acct-ledger-page' => in_array($tab, ['ledger','trial','years'], true), 'fy-workspace' => $tab === 'years', 'tb-workspace' => $tab === 'trial', 'fr-register' => $year && in_array($tab, ['journals','ledger','trial','years'], true)])
+    @if($year && in_array($tab,['journals','ledger'],true)) x-data="commerceDialog" @register-preview="$nextTick(() => open($refs.preview, opener))" @endif>
     @use('Modules\Accounting\Actions\JournalArchive')
     @php
         $dates = fn ($date) => \Modules\Accounting\Actions\Ledger::jalali($date);
@@ -8,12 +9,13 @@
             ? route('panel.accounting.journals', ['year' => $year?->id, ...$params])
             : route('panel.accounting', ['tab' => $target, 'year' => $year?->id, ...$params]);
     @endphp
+    @unless($year && $tab === 'chart')
     <header class="acct-hero">
         <div class="acct-title">
-            <span class="acct-icon"><i data-lucide="{{ $tab === 'journals' ? 'files' : 'calculator' }}" aria-hidden="true"></i></span>
+            <span class="acct-icon"><i data-lucide="{{ $tab === 'journals' ? 'files' : match($tab){'ledger'=>'book-open','trial'=>'scale','years'=>'calendar-range',default=>'calculator'} }}" aria-hidden="true"></i></span>
             <div>
-                <h1>{{ $tab === 'journals' ? 'اسناد حسابداری' : 'دفتر حسابداری' }}</h1>
-                <p>{{ $tab === 'journals' ? 'آرشیو سندهای قطعی و پیش‌نویس‌ها' : 'اسناد، گردش حساب‌ها و تراز مالی مجموعه' }}</p>
+                <h1>{{ $tab === 'journals' ? 'اسناد حسابداری' : match($tab){'ledger'=>'گردش حساب','trial'=>'تراز آزمایشی','years'=>'مدیریت سال مالی',default=>'دفتر حسابداری'} }}</h1>
+                <p>{{ $tab === 'journals' ? 'آرشیو سندهای قطعی و پیش‌نویس‌ها' : match($tab){'ledger'=>'مرور گروه، کل و معین · اسناد قطعی به تومان','trial'=>'اسناد قطعی دفتر · مبالغ به تومان','years'=>'بستن حساب‌ها و انتقال مانده‌ها · تومان',default=>'اسناد، گردش حساب‌ها و تراز مالی مجموعه'} }}</p>
             </div>
         </div>
         <div class="acct-actions">
@@ -28,14 +30,23 @@
                 </label>
                 @if($tab === 'journals' && ! $rangeError)
                     @php($outputQuery = array_diff_key($archiveQuery, ['page' => true]))
-                    <a class="acct-button" href="{{ route('panel.accounting.journals.output', ['format' => 'print'] + $outputQuery) }}">
-                        <i data-lucide="printer" aria-hidden="true"></i> چاپ فهرست
+                    <div class="fr-output">
+                    <a class="acct-button" title="چاپ فهرست" href="{{ route('panel.accounting.journals.output', ['format' => 'print'] + $outputQuery) }}">
+                        <i data-lucide="printer" aria-hidden="true"></i> <span>چاپ فهرست</span>
                     </a>
-                    <a class="acct-button" href="{{ route('panel.accounting.journals.output', ['format' => 'xlsx'] + $outputQuery) }}">
-                        <i data-lucide="file-spreadsheet" aria-hidden="true"></i> خروجی اکسل
+                    <a class="acct-button" title="خروجی اکسل" href="{{ route('panel.accounting.journals.output', ['format' => 'xlsx'] + $outputQuery) }}">
+                        <i data-lucide="sheet" aria-hidden="true"></i> <span>خروجی اکسل</span>
                     </a>
+                    </div>
                 @endif
-                @if($canWrite && ! $year->closed_at)
+                @if($tab === 'trial' && $trial)
+                    <div class="fr-output">
+                        <a class="acct-button" aria-label="چاپ تراز" title="چاپ تراز" href="{{ route('panel.accounting.trial.output',['format'=>'print']+$trialFilters) }}"><i data-lucide="printer" aria-hidden="true"></i><span>چاپ تراز</span></a>
+                        <a class="acct-button acct-primary" aria-label="خروجی اکسل" title="خروجی اکسل" href="{{ route('panel.accounting.trial.output',['format'=>'xlsx']+$trialFilters) }}"><i data-lucide="sheet" aria-hidden="true"></i><span>خروجی اکسل</span></a>
+                    </div>
+                @elseif($tab === 'years' && $canConfigure)
+                    <button class="acct-button" type="button" wire:click="showYearForm" aria-expanded="{{ $creatingYear ? 'true':'false' }}"><i data-lucide="{{ $creatingYear ? 'x':'plus' }}" aria-hidden="true"></i>{{ $creatingYear ? 'بستن فرم' : 'افزودن سال مالی' }}</button>
+                @elseif(!in_array($tab,['trial','years']) && $canWrite && ! $year->closed_at)
                     <a class="acct-button acct-primary" href="{{ route('panel.accounting.create', ['year' => $year->id, 'archive' => $archiveQuery]) }}">
                         <i data-lucide="plus" aria-hidden="true"></i> سند دستی جدید
                     </a>
@@ -43,6 +54,7 @@
             @endif
         </div>
     </header>
+    @endunless
 
     @if($notice)<p class="acct-feedback acct-success" role="status">{{ $notice }}</p>@endif
     @error('account')<p class="acct-feedback acct-error" role="alert">{{ $message }}</p>@enderror
@@ -71,7 +83,22 @@
         </div>
     @else
         @unless($tab === 'journals')
-        <nav class="acct-tabs" aria-label="بخش‌های دفتر حسابداری">
+        @if(in_array($tab, ['ledger','trial','years'],true))
+            <select class="gl-mobile-nav" aria-label="بخش‌های دفتر حسابداری" x-data @change="window.location.assign($el.value)">
+                @foreach($tabs as $key => [$title, $icon])
+                    <option value="{{ $link($key) }}" @selected($tab === $key)>{{ $title }}</option>
+                @endforeach
+            </select>
+        @endif
+        <nav class="acct-tabs" aria-label="بخش‌های دفتر حسابداری"
+            @if($tab === 'chart') x-data="{ expanded:false }" data-chart-nav :class="{ 'is-expanded':expanded }"
+                @keydown.escape="expanded=false;$refs.bookMenu.focus()" @endif>
+            @if($tab === 'chart')
+                <button type="button" class="acct-book-menu" x-ref="bookMenu" @click="expanded=!expanded" :aria-expanded="expanded">
+                    <i data-lucide="book-open" aria-hidden="true"></i> بخش‌های دفتر حسابداری
+                    <i data-lucide="chevron-down" aria-hidden="true"></i>
+                </button>
+            @endif
             @foreach($tabs as $key => [$title, $icon])
                 <a href="{{ $link($key) }}" @if($tab === $key) aria-current="page" @endif>
                     <i data-lucide="{{ $icon }}" aria-hidden="true"></i>{{ $title }}
@@ -80,7 +107,7 @@
         </nav>
         @endunless
 
-        @if(in_array($tab, ['overview', 'journals'], true))
+        @if($tab === 'overview')
             @include('accounting::journal-guide')
         @endif
 
@@ -102,211 +129,32 @@
                 <div class="acct-card-head"><h2>آخرین اسناد</h2><a href="{{ $link('journals') }}">همهٔ اسناد</a></div>
                 @include('accounting::documents')
             </section>
-            @if($canConfigure)
-                <details class="acct-card acct-details" @if($errors->hasAny(['yearName', 'yearStart', 'yearEnd', 'closingReason'])) open @endif>
-                    <summary>مدیریت سال مالی</summary>
-                    <div class="acct-settings">
-                        <section>
-                            <h3>افزودن سال مالی</h3>
-                            @include('accounting::year-form')
-                        </section>
-                        <section>
-                            <h3>قفل ثبت در سال جاری</h3>
-                            @if($year->closed_at)
-                                <p>{{ $year->closing_reason }}</p>
-                            @else
-                                <form class="acct-form" wire:submit="closeYear">
-                                    <label>علت قفل دوره
-                                        <input wire:model="closingReason" maxlength="500" required>
-                                        @error('closingReason')<small class="acct-field-error">{{ $message }}</small>@enderror
-                                    </label>
-                                    <button class="acct-button" wire:confirm="قفل ثبت در این سال مالی اعمال شود؟" type="submit">قفل سال مالی</button>
-                                </form>
-                            @endif
-                        </section>
-                    </div>
-                </details>
-            @endif
+            <a class="acct-button" href="{{ $link('years') }}"><i data-lucide="calendar-range" aria-hidden="true"></i> مدیریت سال مالی</a>
+        @elseif($tab === 'years')
+            @include('accounting::fiscal-year')
         @elseif($tab === 'journals')
-            <section class="acct-card acct-archive" aria-label="آرشیو اسناد">
-                <div class="acct-archive-tools">
-                    <div class="acct-journal-statuses" role="group" aria-label="وضعیت سند">
-                        @foreach(JournalArchive::STATUSES as $key => $label)
-                            <button type="button" wire:click="chooseJournalStatus('{{ $key }}')" aria-pressed="{{ $status === $key ? 'true' : 'false' }}">
-                                {{ $label }}
-                                <span>{{ match ($key) { 'posted' => $posted, 'draft' => $drafts, default => $posted + $drafts } }}</span>
-                            </button>
-                        @endforeach
-                    </div>
-                    <label class="acct-journal-source">
-                        <span class="sr-only">منشأ سند</span>
-                        <select wire:model.live="source">
-                            @foreach(JournalArchive::SOURCES as $key => $label)
-                                <option value="{{ $key }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <label class="acct-journal-search">
-                        <span class="sr-only">جست‌وجوی سند</span>
-                        <i data-lucide="search" aria-hidden="true"></i>
-                        <input type="search" wire:model.live.debounce.300ms="search" maxlength="100" autocomplete="off" placeholder="شماره، شرح یا طرف‌حساب">
-                    </label>
-                </div>
-                <details class="acct-archive-period" @if($rangeError || $errors->hasAny(['fromInput', 'toInput'])) open @endif>
-                    <summary>
-                        <i data-lucide="calendar-days" aria-hidden="true"></i><span>بازهٔ تاریخ سند</span>
-                        @if($from || $to)
-                            <small>@if($from) از <bdi dir="ltr">{{ $from }}</bdi> @endif @if($to) تا <bdi dir="ltr">{{ $to }}</bdi> @endif</small>
-                        @endif
-                        <i data-lucide="chevron-down" aria-hidden="true"></i>
-                    </summary>
-                    <form class="acct-period-form" wire:submit="applyJournalRange">
-                        <label>از تاریخ شمسی
-                            <input type="text" dir="ltr" inputmode="numeric" maxlength="10" placeholder="۱۴۰۵/۰۱/۰۱" wire:model="fromInput">
-                            @error('fromInput')<small class="acct-field-error" role="alert">{{ $message }}</small>@enderror
-                        </label>
-                        <label>تا تاریخ شمسی
-                            <input type="text" dir="ltr" inputmode="numeric" maxlength="10" placeholder="۱۴۰۵/۱۲/۲۹" wire:model="toInput">
-                            @error('toInput')<small class="acct-field-error" role="alert">{{ $message }}</small>@enderror
-                        </label>
-                        <button class="acct-button acct-small" type="submit" wire:loading.attr="disabled" wire:target="applyJournalRange">اعمال بازه</button>
-                    </form>
-                </details>
+            <section class="acct-card acct-archive" aria-label="آرشیو اسناد" x-data="{ expanded:@js((bool) $rangeError) }">
+                @include('accounting::register-toolbar')
                 @if($rangeError)<p class="acct-feedback acct-error" role="alert">{{ $rangeError }}</p>@endif
-                <p class="acct-archive-progress" wire:loading.delay wire:target="search,source,chooseJournalStatus,chooseJournalParty,clearJournalFilters,applyJournalRange,yearId" role="status">در حال به‌روزرسانی اسناد…</p>
+                <p class="acct-archive-progress" wire:loading.delay wire:target="search,source,control,order,previewJournal,chooseJournalStatus,chooseJournalParty,clearJournalFilters,applyJournalRange,yearId" role="status">در حال به‌روزرسانی اسناد…</p>
                 @include('accounting::documents')
-                @if($documents->total())
+                @if($documents->hasPages())
                     <div class="acct-archive-foot">
                         <span role="status">{{ $documents->total() }} سند</span>
-                        @if($documents->hasPages()){{ $documents->links() }}@endif
-                        @if($hasJournalFilters)
-                            <button type="button" class="acct-button acct-small" wire:click="clearJournalFilters">پاک کردن فیلترها</button>
-                        @endif
+                        {{ $documents->links() }}
                     </div>
                 @endif
             </section>
+            @include('accounting::journal-guide')
         @elseif($tab === 'chart')
-            <section class="acct-card">
-                <div class="acct-card-head"><h2>درخت کدینگ</h2><span>گروه، کل و معین</span></div>
-                @foreach($accounts->where('level', 1) as $group)
-                    <details class="acct-tree" @if($loop->first) open @endif>
-                        <summary><bdi>{{ $group->code }}</bdi> {{ $group->name }}</summary>
-                        @foreach($accounts->where('parent_id', $group->id) as $parent)
-                            <div class="acct-branch">
-                                <h3><bdi>{{ $parent->code }}</bdi> {{ $parent->name }}</h3>
-                                @foreach($accounts->where('parent_id', $parent->id) as $leaf)
-                                    <div class="acct-leaf">
-                                        <a href="{{ $link('ledger', ['account' => $leaf->id]) }}"><bdi>{{ $leaf->code }}</bdi> {{ $leaf->name }}</a>
-                                        <span class="acct-actions">
-                                            @if(! $leaf->active)<small class="acct-chip">بایگانی</small>
-                                            @elseif($leaf->party_required)<small class="acct-chip">دارای تفصیلی شخص</small>@endif
-                                            @if($canConfigure && $leaf->active)
-                                                <button class="acct-button acct-small" type="button" wire:click="archiveAccount({{ $leaf->id }})" wire:confirm="حساب از انتخاب در اسناد جدید خارج شود؟">بایگانی</button>
-                                            @endif
-                                        </span>
-                                    </div>
-                                @endforeach
-                            </div>
-                        @endforeach
-                    </details>
-                @endforeach
-            </section>
-            @if($canConfigure)
-                <details class="acct-card acct-details" @if($errors->hasAny(['accountParent', 'accountCode', 'accountName'])) open @endif>
-                    <summary>افزودن حساب</summary>
-                    <form class="acct-form acct-form-pad" wire:submit="addAccount">
-                        <div class="acct-fields">
-                            <label>حساب بالادست
-                                <select wire:model="accountParent" required>
-                                    <option value="">انتخاب گروه یا حساب کل</option>
-                                    @foreach($accounts->where('level', '<', 3) as $parent)
-                                        <option value="{{ $parent->id }}">{{ $parent->code }} · {{ $parent->name }}</option>
-                                    @endforeach
-                                </select>
-                                @error('accountParent')<small class="acct-field-error">{{ $message }}</small>@enderror
-                            </label>
-                            <label>کد حساب <input wire:model="accountCode" inputmode="numeric" dir="ltr" maxlength="16" required>
-                                @error('accountCode')<small class="acct-field-error">{{ $message }}</small>@enderror
-                            </label>
-                            <label>نام حساب <input wire:model="accountName" maxlength="100" required>
-                                @error('accountName')<small class="acct-field-error">{{ $message }}</small>@enderror
-                            </label>
-                        </div>
-                        <label class="acct-check"><input type="checkbox" wire:model="partyRequired"> ثبت طرف‌حساب برای این معین الزامی باشد</label>
-                        <button class="acct-button acct-primary" type="submit">ذخیرهٔ حساب</button>
-                    </form>
-                </details>
-            @endif
+            @include('accounting::chart.workspace')
         @elseif($tab === 'ledger')
-            <section class="acct-card">
-                <div class="acct-card-head">
-                    <h2>گردش حساب</h2>
-                    <label class="acct-year"><span>حساب معین</span>
-                        <select wire:model.live="accountId">
-                            <option value="">انتخاب حساب معین</option>
-                            @foreach($accounts->where('level', 3) as $leaf)
-                                <option value="{{ $leaf->id }}">{{ $leaf->code }} · {{ $leaf->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                </div>
-                @if($account)
-                    @php($net = $accountTotals->debit - $accountTotals->credit)
-                    <div class="acct-account-totals" aria-label="خلاصهٔ گردش حساب به تومان">
-                        <span>جمع بدهکار <strong>{{ \Modules\Accounting\Actions\Ledger::formatAmount($accountTotals->debit) }}</strong></span>
-                        <span>جمع بستانکار <strong>{{ \Modules\Accounting\Actions\Ledger::formatAmount($accountTotals->credit) }}</strong></span>
-                        <span>ماندهٔ دوره <strong>{{ \Modules\Accounting\Actions\Ledger::formatAmount(abs($net)) }}{{ $net > 0 ? ' بدهکار' : ($net < 0 ? ' بستانکار' : '') }}</strong></span>
-                    </div>
-                    <div class="acct-table-wrap" tabindex="0" aria-label="جدول گردش حساب">
-                        <table class="acct-table">
-                            <thead><tr><th scope="col">سند</th><th scope="col">شرح و طرف‌حساب</th><th scope="col">بدهکار · تومان</th><th scope="col">بستانکار · تومان</th></tr></thead>
-                            <tbody>
-                                @forelse($activity as $item)
-                                    <tr>
-                                        <td><a href="{{ route('panel.accounting.journal', $item->journal_id) }}">{{ $item->number }}</a><small>{{ $dates($item->document_date) }}</small></td>
-                                        <td>{{ $item->note ?: $item->description }}@if($item->party_name)<small>{{ $item->party_name }}</small>@endif</td>
-                                        <td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount($item->debit) }}</td><td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount($item->credit) }}</td>
-                                    </tr>
-                                @empty
-                                    <tr><td class="acct-empty" colspan="4">برای این حساب در سال انتخابی گردش قطعی ثبت نشده است.</td></tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    @if($activity->hasPages())<div class="acct-pager">{{ $activity->links() }}</div>@endif
-                @else
-                    <p class="acct-empty">برای دیدن گردش، یک حساب معین انتخاب کنید.</p>
-                @endif
-            </section>
+            @include('accounting::account-ledger')
         @else
-            <section class="acct-card">
-                <div class="acct-card-head">
-                    <div><h2>تراز آزمایشی</h2><p>اسناد قطعی سال مالی · تومان</p></div>
-                    <label class="acct-switch"><input type="checkbox" wire:model.live="includeUnusedAccounts"> نمایش حساب‌های بدون گردش</label>
-                </div>
-                <div class="acct-table-wrap" tabindex="0" aria-label="جدول تراز آزمایشی">
-                    <table class="acct-table acct-trial">
-                        <thead><tr><th scope="col">حساب معین</th><th scope="col">گردش بدهکار</th><th scope="col">گردش بستانکار</th><th scope="col">ماندهٔ بدهکار</th><th scope="col">ماندهٔ بستانکار</th></tr></thead>
-                        <tbody>
-                            @forelse($includeUnusedAccounts ? $trial : $trial->filter(fn ($row) => $row->debit || $row->credit) as $item)
-                                <tr>
-                                    <td><a href="{{ $link('ledger', ['account' => $item->id]) }}">{{ $item->name }}</a><small><bdi>{{ $item->code }}</bdi> · {{ $kinds[$item->kind] }}</small></td>
-                                    <td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount($item->debit) }}</td><td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount($item->credit) }}</td>
-                                    <td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount(max(0, $item->balance)) }}</td><td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount(max(0, -$item->balance)) }}</td>
-                                </tr>
-                            @empty
-                                <tr><td class="acct-empty" colspan="5">هنوز سند قطعی برای این سال مالی ثبت نشده است.</td></tr>
-                            @endforelse
-                        </tbody>
-                        <tfoot><tr>
-                            <th scope="row">جمع</th>
-                            <td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount($trial->sum('debit')) }}</td><td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount($trial->sum('credit')) }}</td>
-                            <td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount($trial->sum(fn ($row) => max(0, $row->balance))) }}</td>
-                            <td class="acct-num">{{ \Modules\Accounting\Actions\Ledger::formatAmount($trial->sum(fn ($row) => max(0, -$row->balance))) }}</td>
-                        </tr></tfoot>
-                    </table>
-                </div>
-            </section>
+            @include('accounting::trial-balance')
+        @endif
+        @if(in_array($tab, ['journals', 'ledger'], true))
+            @include('accounting::register-preview')
         @endif
     @endif
 </div>

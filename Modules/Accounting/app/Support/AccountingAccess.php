@@ -9,6 +9,9 @@ final class AccountingAccess
     public const SECTIONS = [
         'accounting' => 'دفتر حسابداری و پیش‌نویس',
         'accounting-posting' => 'ثبت قطعی و اصلاح سند',
+        'accounting-treasury' => 'خزانه‌داری و دریافت و پرداخت',
+        'accounting-cheques' => 'مدیریت چک‌ها',
+        'accounting-expenses' => 'هزینه‌ها و تنخواه',
         'accounting-settings' => 'سال مالی و کدینگ',
     ];
 

@@ -8,9 +8,10 @@
         @endif
         @if($editable)
             <div class="acct-evidence-controls">
-                <label>
+                <label class="acct-file" x-data="{ filename: '' }">
                     <span>{{ $document->evidence_path ? 'جایگزینی مدرک' : 'انتخاب مدرک' }}</span>
-                    <input type="file" wire:model="journalEvidence" accept="application/pdf,image/jpeg,image/png" aria-describedby="journal-evidence-limits">
+                    <span class="acct-file-button"><i data-lucide="upload" aria-hidden="true"></i><bdi x-text="filename || 'انتخاب فایل'"></bdi></span>
+                    <input type="file" @change="filename = $el.files[0]?.name || ''" wire:model="journalEvidence" accept="application/pdf,image/jpeg,image/png" aria-describedby="journal-evidence-limits">
                 </label>
                 <button class="acct-button acct-small" type="button" wire:click="uploadEvidence"
                     wire:loading.attr="disabled" wire:target="journalEvidence,uploadEvidence,removeEvidence,post,save,discard" @disabled(! $journalEvidence)>

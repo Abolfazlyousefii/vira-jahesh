@@ -6,7 +6,7 @@
         <p><strong>سال مالی</strong> {{ $year->name }}</p>
         <p><strong>تاریخ سند</strong> <bdi dir="ltr">{{ Ledger::jalali($document->document_date) }}</bdi></p>
         <p><strong>وضعیت</strong> قطعی</p>
-        <p><strong>منشأ</strong> {{ $original ? 'معکوس سند '.Report::number($original->number) : 'ثبت دستی' }}</p>
+        <p><strong>منشأ</strong> {{ $original ? 'معکوس سند '.Report::number($original->number) : \Modules\Accounting\Actions\FiscalClosing::label($document) }}</p>
         @if($document->reference)
             <p><strong>مرجع مدرک</strong> <bdi>{{ $document->reference }}</bdi></p>
         @endif
@@ -22,7 +22,7 @@
             @foreach($lines as $line)
                 <tr>
                     <td>{{ $loop->iteration }}</td><td>{{ $line->name }} · <bdi dir="ltr">{{ $line->code }}</bdi></td>
-                    <td>{{ $line->party_name ?: '—' }}</td><td>{{ $line->note ?: '—' }}</td>
+                    <td>{{ $line->party_name ?: ($line->detail_name ?: '—') }}@if($line->center_name)<br>مرکز یا پروژه · {{ $line->center_name }}@endif</td><td>{{ $line->note ?: '—' }}</td>
                     <td class="vp-number"><bdi>{{ Ledger::formatAmount($line->debit) }}</bdi></td>
                     <td class="vp-number"><bdi>{{ Ledger::formatAmount($line->credit) }}</bdi></td>
                 </tr>

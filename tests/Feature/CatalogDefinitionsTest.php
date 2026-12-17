@@ -32,6 +32,24 @@ class CatalogDefinitionsTest extends TestCase
         return CatalogDefinition::where('name', $name)->firstOrFail();
     }
 
+    public function test_picker_offers_list_features_and_preserves_a_sparse_selection_and_its_prices(): void
+    {
+        $size = $this->entry('attribute', 'حجم بسته', ['type' => 'list', 'values' => 'کوچک، بزرگ']);
+        $pack = $this->entry('attribute', 'نوع بسته', ['type' => 'list', 'values' => 'کارتن، پاکت']);
+        $editor = Livewire::test(ProductsPage::class)->call('create')->call('chooseKind', 'variants')
+            ->assertSee('کالا چه تفاوت‌هایی دارد؟')->assertSee('حجم بسته')
+            ->call('useAttribute', $size->id, 'axis')->call('useAttribute', $pack->id, 'axis')
+            ->call('prepareMatrix')->assertSee('انتخاب تکی')->assertSee('انتخاب گروهی')
+            ->assertViewHas('matrix', fn ($m) => $m['selected'] === [])
+            ->call('applyMatrix', [[0, 0], [1, 1]])->set('variants.0.price_toman', '45000')
+            ->call('prepareMatrix')->assertViewHas('matrix', fn ($m) => $m['selected'] === [[0, 0], [1, 1]])
+            ->call('applyMatrix', [[1, 1], [0, 0], [1, 0]])->assertHasNoErrors()
+            ->assertCount('variants', 3)->assertSet('variants.0.price_toman', '45000');
+        $this->assertDatabaseCount('products', 0);
+        $this->actingAs(User::factory()->create()->assignRole('operator')->givePermissionTo('catalog.view'));
+        $editor->call('prepareMatrix')->assertForbidden();
+    }
+
     public function test_custom_template_selective_matrix_and_shared_stock_lookup(): void
     {
         $root = $this->entry('category', 'روشنایی');

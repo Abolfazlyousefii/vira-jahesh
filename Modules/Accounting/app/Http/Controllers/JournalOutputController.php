@@ -7,6 +7,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Modules\Accounting\Actions\FiscalClosing;
 use Modules\Accounting\Actions\JournalArchive;
 use Modules\Accounting\Actions\Ledger;
 use Modules\Accounting\Actions\PartyLedgerReport;
@@ -20,9 +21,11 @@ final class JournalOutputController
             'q' => 'nullable|string|max:100',
             'from' => 'nullable|string|max:10',
             'to' => 'nullable|string|max:10',
+            'control' => ['nullable', Rule::in(array_keys(JournalArchive::CONTROLS))],
+            'order' => ['nullable', Rule::in(array_keys(JournalArchive::ORDERS))],
             'status' => ['nullable', Rule::in(array_keys(JournalArchive::STATUSES))],
             'source' => ['nullable', Rule::in(array_keys(JournalArchive::SOURCES))],
-        ], [], ['year' => 'سال مالی', 'from' => 'از تاریخ', 'to' => 'تا تاریخ', 'q' => 'جست‌وجو', 'status' => 'وضعیت', 'source' => 'منشأ']);
+        ], [], ['year' => 'سال مالی', 'from' => 'از تاریخ', 'to' => 'تا تاریخ', 'q' => 'جست‌وجو', 'control' => 'کنترل سند', 'order' => 'ترتیب نمایش', 'status' => 'وضعیت', 'source' => 'منشأ']);
         $year = DB::table('accounting_years')->where('book_id', 1)->find($filters['year']);
         abort_if($year === null, 404);
         $rows = $this->rows($archive, $archive->query($year->id, $filters));
@@ -30,6 +33,9 @@ final class JournalOutputController
         $title = 'فهرست اسناد حسابداری';
         $span = $year->name.' · '.Ledger::jalali($from ?? $year->starts_on).' تا '.Ledger::jalali($to ?? $year->ends_on);
         $note = JournalArchive::STATUSES[$filters['status'] ?? 'all'].' · '.JournalArchive::SOURCES[$filters['source'] ?? 'all'];
+        if (isset($filters['control']) && $filters['control'] !== 'all') {
+            $note .= ' · '.JournalArchive::CONTROLS[$filters['control']];
+        }
         if (filled($filters['q'] ?? null)) {
             $note .= ' · جست‌وجو: '.$filters['q'];
         }
@@ -76,7 +82,7 @@ final class JournalOutputController
                 $names = $parties->get($document->id, collect())->unique('party_id')
                     ->map(fn ($party) => $party->party_name ?: PartyLedgerReport::partyCode($party->party_id))->implode('، ');
                 yield [$document->number === null ? '—' : PartyLedgerReport::number($document->number), Ledger::jalali($document->document_date), $document->description,
-                    $document->reference ?? '', $names, $document->reverses_id ? 'سند معکوس' : 'ثبت دستی',
+                    $document->reference ?? '', $names, FiscalClosing::label($document),
                     JournalArchive::STATUSES[$document->status], (int) $document->total_debit, (int) $document->total_credit];
             }
         }

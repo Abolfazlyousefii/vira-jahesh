@@ -4,7 +4,18 @@ import '../css/vira-parties.css';
 import { partyDirectory } from './party-directory.js';
 import { salesDashboardCharts, salesReportUi } from './sales-dashboard.js';
 import { commerceDialog, preserveCommerceDialogFocus, trapCommerceDialogTab } from './commerce-dialogs.js';
+import { ledgerBrowser } from './ledger-browser.js';
+import '../../Modules/Accounting/resources/assets/register.css';
+import '../../Modules/Accounting/resources/assets/trial-balance.css';
+import '../../Modules/Accounting/resources/assets/fiscal-year.css';
+import '../../Modules/Accounting/resources/assets/treasury.css';
+import '../../Modules/Accounting/resources/assets/cheques.css';
+import '../../Modules/Accounting/resources/assets/expenses.css';
+import { expenseSummary } from '../../Modules/Accounting/resources/assets/expense-summary.js';
 import { journalEditorUi } from './journal-editor.js';
+import '../../Modules/Accounting/resources/assets/journal-desk.css';
+import { viraChart } from '../../Modules/Accounting/resources/assets/chart.js';
+import '../../Modules/Accounting/resources/assets/chart.css';
 import { panelNavigation } from './panel-navigation.js';
 import { catalogMatrix } from './catalog-matrix.js';
 import { productWorkspace } from './product-workspace.js';
@@ -43,6 +54,9 @@ import {
 } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import {
     createIcons,
+    Eye,
+    Paperclip,
+    Keyboard,
     LayoutDashboard,
     LayoutTemplate,
     MonitorSmartphone,
@@ -158,6 +172,9 @@ import {
 } from 'lucide';
 
 const iconSet = {
+    Eye,
+    Paperclip,
+    Keyboard,
     Building2,
     BriefcaseBusiness,
     Ellipsis,
@@ -277,6 +294,7 @@ const refreshIcons = () =>
         attrs: { width: 18, height: 18, 'aria-hidden': true },
     });
 
+Alpine.data('viraChart', viraChart);
 Alpine.data('salesDashboardCharts', salesDashboardCharts);
 Alpine.data('salesReportUi', salesReportUi);
 Alpine.data('invoiceVariantDraft', createVariantDraft);
@@ -332,6 +350,8 @@ Livewire.hook('morphed', refreshAppUi);
 Livewire.hook('morphed', () => queueMicrotask(() => preserveCommerceDialogFocus(document)));
 document.addEventListener('keydown', (event) => trapCommerceDialogTab(event, document));
 Alpine.data('commerceDialog', commerceDialog);
+Alpine.data('ledgerBrowser', ledgerBrowser);
+Alpine.data('expenseSummary', expenseSummary);
 Alpine.data('journalEditorUi', journalEditorUi);
 Alpine.data('panelNavigation', panelNavigation);
 Alpine.data('productWorkspace', productWorkspace);

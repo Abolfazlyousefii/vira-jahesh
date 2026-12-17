@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Support\AccountingAccess;
+use Modules\Accounting\Support\ChartRules;
 use Modules\Accounting\Support\RetailChart;
 use Modules\Core\Models\Party;
 use Modules\Core\Support\WorkspaceAccess;
@@ -43,6 +44,7 @@ final class Ledger
             $this->require(! $overlaps, 'yearStart', 'بازه با سال مالی دیگری هم‌پوشانی دارد.');
             if (! DB::table('accounting_accounts')->where('book_id', self::BOOK)->exists()) {
                 RetailChart::install(self::BOOK);
+                ExpenseSetup::initialCategories();
             }
 
             return $years->insertGetId(['book_id' => self::BOOK, 'name' => $name, 'starts_on' => $start, 'ends_on' => $end]);
@@ -57,6 +59,9 @@ final class Ledger
             $this->lockBook();
             $year = $this->year($id);
             $this->require($year->closed_at === null, 'closingReason', 'این سال مالی قبلاً بسته شده است.');
+            $this->require(! $this->journals($id)->where('status', 'posted')->exists(), 'closingReason', 'برای سال دارای سند قطعی، ابتدا عملیات پایان سال را انجام دهید.');
+            $this->require(! DB::table('accounting_vouchers')->where('year_id', $id)->whereNull('journal_id')->whereNull('cancel_reason')->exists(), 'closingReason', 'ابتدا پیش‌نویس‌های خزانه را تعیین تکلیف کنید.');
+            $this->require(! ExpenseBook::hasOpenExpenses($id), 'closingReason', 'ابتدا هزینه‌های باز سال را تعیین تکلیف کنید.');
             $this->require(! $this->journals($id)->where('status', 'draft')->exists(), 'closingReason', 'ابتدا تکلیف پیش‌نویس‌های این سال مالی را مشخص کنید.');
             DB::table('accounting_years')->where('id', $id)->update([
                 'closed_at' => now(), 'closed_by' => auth()->id(), 'closing_reason' => $reason,
@@ -64,54 +69,71 @@ final class Ledger
         }, 5);
     }
 
-    public function addAccount(int $parentId, string $code, string $name, bool $partyRequired): void
+    public function rollover(int $source, int $equity, string $digest, string $reason): stdClass
     {
-        AccountingAccess::check('accounting-settings.manage');
-        $code = WorkspaceAccess::digits($code);
-        $name = $this->description($name, 'accountName', 100);
-        $this->require((bool) preg_match('/^[0-9]{2,16}$/D', $code), 'accountCode', 'کد حساب را با ۲ تا ۱۶ رقم وارد کنید.');
-        DB::transaction(function () use ($parentId, $code, $name, $partyRequired): void {
+        FiscalClosing::authorize();
+        $reason = $this->description($reason, 'closingReason');
+
+        return DB::transaction(function () use ($source, $equity, $digest, $reason): stdClass {
             $this->lockBook();
-            $accounts = DB::table('accounting_accounts')->where('book_id', self::BOOK);
-            $parent = (clone $accounts)->find($parentId);
-            $this->require($parent && $parent->active && $parent->level < 3, 'accountParent', 'یک حساب گروه یا کل فعال انتخاب کنید.');
-            $this->require(str_starts_with($code, $parent->code) && strlen($code) > strlen($parent->code), 'accountCode', 'کد باید با کد حساب بالادست شروع شود و از آن بلندتر باشد.');
-            $this->require(! (clone $accounts)->where('code', $code)->exists(), 'accountCode', 'این کد حساب قبلاً استفاده شده است.');
-            $level = $parent->level + 1;
-            $accounts->insert([
-                'book_id' => self::BOOK, 'parent_id' => $parent->id, 'code' => $code, 'name' => $name,
-                'kind' => $parent->kind, 'level' => $level, 'party_required' => $level === 3 && $partyRequired,
+            $year = $this->year($source);
+            $prior = DB::table('accounting_rollovers')->where('source_id', $source)->first();
+            if ($prior) {
+                $this->require(hash_equals($prior->digest, $digest) && $prior->equity_id === $equity && $prior->actor_id === auth()->id()
+                    && $year->closing_reason === $reason, 'rollover', 'این انتقال قبلاً انجام شده است. سوابق سال مالی را ببینید.');
+
+                return $prior;
+            }
+            $plan = app(FiscalClosing::class)->inspect($source, $equity);
+            $this->require(! $plan->blocks, 'rollover', collect($plan->blocks)->first() ?? '');
+            $this->require(hash_equals($plan->digest, $digest), 'rollover', 'اطلاعات دفتر تغییر کرده است. پیش‌نمایش را دوباره بررسی کنید.');
+            $record = ['source_id' => $source, 'target_id' => $plan->next->id, 'equity_id' => $equity,
+                'result' => $plan->result, 'digest' => $digest, 'actor_id' => auth()->id(), 'created_at' => now()];
+            foreach ($plan->documents as $kind => $rows) {
+                if (! $rows) {
+                    continue;
+                }
+                $opening = $kind === 'opening';
+                $period = $this->year($opening ? $plan->next->id : $source);
+                $date = $opening ? $period->starts_on : $period->ends_on;
+                $lines = array_map(fn ($row) => array_diff_key($row, ['code' => 1, 'name' => 1]), $rows);
+                $this->requireBalanced($lines);
+                // Recheck the account rules, but preserve the exact snapshots that were reviewed.
+                $this->validateLines($lines);
+                $id = DB::table('accounting_journals')->insertGetId([
+                    'year_id' => $period->id, 'fiscal_kind' => $kind, 'document_date' => $date,
+                    'description' => FiscalClosing::LABELS[$kind].' · '.$period->name,
+                    'request_token' => (string) Str::uuid(), 'request_hash' => hash('sha256', $digest.$kind),
+                    'author_id' => auth()->id(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                foreach (array_chunk($lines, 75) as $chunk) {
+                    $this->insertLines($id, $chunk);
+                }
+                $record[$kind.'_id'] = $this->finalize($this->journal($id), $period)->id;
+            }
+            DB::table('accounting_years')->where('id', $source)->update([
+                'closed_at' => now(), 'closed_by' => auth()->id(), 'closing_reason' => $reason,
             ]);
+            $id = DB::table('accounting_rollovers')->insertGetId($record);
+
+            return DB::table('accounting_rollovers')->find($id);
         }, 5);
     }
 
-    public function archiveAccount(int $id): void
+    private function prepare(string $date, string $description, array $rows, ?string $reference): array
     {
-        AccountingAccess::check('accounting-settings.manage');
-        DB::transaction(function () use ($id): void {
-            $this->lockBook();
-            $account = DB::table('accounting_accounts')->where('book_id', self::BOOK)->find($id);
-            $this->require($account && $account->level === 3, 'account', 'فقط حساب معین قابل بایگانی است.');
-            $this->require(! DB::table('accounting_lines')->join('accounting_journals', 'accounting_journals.id', '=', 'accounting_lines.journal_id')
-                ->where('account_id', $id)->where('status', 'draft')->exists(), 'account', 'این حساب در یک سند پیش‌نویس استفاده شده است.');
-            DB::table('accounting_accounts')->where('id', $id)->update(['active' => false]);
-        }, 5);
-    }
-
-    public function save(?int $id, string $token, int $version, string $date, string $description, array $rows, ?string $reference = null): stdClass
-    {
-        AccountingAccess::check('accounting.manage');
-        $this->require(Str::isUuid($token), 'journal', 'شناسهٔ پیش‌نویس معتبر نیست.');
         $date = self::parseDate($date, 'journalDate');
         $description = $this->description($description, 'journalDescription');
         $reference = filled($reference) ? WorkspaceAccess::digits($this->description($reference, 'journalReference', 120)) : null;
         Validator::make(['rows' => $rows], [
             'rows' => 'required|array|min:1|max:'.self::MAX_ROWS,
-            'rows.*' => 'array:account_id,party_id,note,debit,credit',
+            'rows.*' => 'array:account_id,party_id,detail_id,center_id,note,debit,credit',
+            'rows.*.detail_id' => 'nullable|integer|min:1',
+            'rows.*.center_id' => 'nullable|integer|min:1',
             'rows.*.account_id' => 'required|integer|min:1',
             'rows.*.party_id' => 'nullable|integer|min:1',
             'rows.*.note' => 'nullable|string|max:200',
-        ], [], ['rows' => 'ردیف‌های سند', 'rows.*.account_id' => 'حساب معین', 'rows.*.party_id' => 'طرف‌حساب', 'rows.*.note' => 'شرح ردیف'])->validate();
+        ], [], ['rows' => 'ردیف‌های سند', 'rows.*.account_id' => 'حساب معین', 'rows.*.party_id' => 'طرف‌حساب', 'rows.*.detail_id' => 'تفصیلی شناور', 'rows.*.center_id' => 'مرکز هزینه یا پروژه', 'rows.*.note' => 'شرح ردیف'])->validate();
         $lines = [];
         foreach (array_values($rows) as $index => $row) {
             $debit = $this->amount($row['debit'] ?? '', "rows.$index.debit");
@@ -121,7 +143,39 @@ final class Ledger
                 'account_id' => (int) $row['account_id'], 'party_id' => empty($row['party_id']) ? null : (int) $row['party_id'],
                 'note' => filled($row['note'] ?? null) ? trim($row['note']) : null, 'debit' => $debit, 'credit' => $credit,
             ];
+            // Preserve the request hash for existing documents without dimensions.
+            foreach (['detail_id', 'center_id'] as $key) {
+                if (! empty($row[$key])) {
+                    $lines[$index][$key] = (int) $row[$key];
+                }
+            }
         }
+
+        return [$date, $description, $lines, $reference];
+    }
+
+    public function review(string $date, string $description, array $rows, ?string $reference): array
+    {
+        AccountingAccess::check('accounting.manage');
+        [$date, , $lines] = $this->prepare($date, $description, $rows, $reference);
+        $this->yearFor($date, 'journalDate');
+        $this->requireBalanced($lines);
+
+        return $this->validateLines($lines);
+    }
+
+    private function requireBalanced(array $lines): void
+    {
+        $debit = array_sum(array_column($lines, 'debit'));
+        $this->require(count($lines) >= 2 && collect($lines)->every(fn ($line) => ((int) $line['debit'] > 0) !== ((int) $line['credit'] > 0))
+            && $debit > 0 && $debit === array_sum(array_column($lines, 'credit')), 'journal', 'برای ثبت قطعی، حداقل دو ردیف دارای مبلغ و جمع بدهکار و بستانکار برابر لازم است.');
+    }
+
+    public function save(?int $id, string $token, int $version, string $date, string $description, array $rows, ?string $reference = null): stdClass
+    {
+        AccountingAccess::check('accounting.manage');
+        $this->require(Str::isUuid($token), 'journal', 'شناسهٔ پیش‌نویس معتبر نیست.');
+        [$date, $description, $lines, $reference] = $this->prepare($date, $description, $rows, $reference);
         $payload = [$date, $description, $lines];
         if ($reference !== null) {
             $payload[] = $reference;
@@ -203,10 +257,12 @@ final class Ledger
             $this->require($document->status === 'draft' && $document->version === $version, 'journal', 'پیش‌نویس تغییر کرده است. آخرین نسخه را باز کنید.');
             $year = $this->yearFor($document->document_date, 'journal');
             $lines = DB::table('accounting_lines')->where('journal_id', $id)->get();
-            $debit = $lines->sum('debit');
-            $this->require($lines->count() >= 2 && $lines->every(fn ($line) => ((int) $line->debit > 0) !== ((int) $line->credit > 0))
-                && $debit > 0 && $debit === $lines->sum('credit'), 'journal', 'برای ثبت قطعی، حداقل دو ردیف دارای مبلغ و جمع بدهکار و بستانکار برابر لازم است.');
-            $this->validateLines($lines->map(fn (stdClass $line) => (array) $line)->all());
+            if (! in_array($document->treasury_kind, ['petty', 'expense'], true)) {
+                $this->require(! DB::table('accounting_funds')->whereIn('detail_id', $lines->pluck('detail_id')->filter())->exists(), 'journal', 'برای گردش تفصیلی تنخواه از بخش هزینه‌ها و تنخواه استفاده کنید.');
+            }
+            $rows = $lines->map(fn (stdClass $line) => (array) $line)->all();
+            $this->requireBalanced($rows);
+            $this->validateLines($rows);
 
             return $this->finalize($document, $year);
         }, 5);
@@ -221,6 +277,15 @@ final class Ledger
         return DB::transaction(function () use ($id, $date, $reason): stdClass {
             $this->lockBook();
             $original = $this->journal($id);
+            if ($original->treasury_kind === 'cheque') {
+                ChequeBook::access(true, true);
+                $this->require($date <= now('Asia/Tehran')->toDateString(), 'reversalDate', 'تاریخ اصلاح عملیات چک نمی‌تواند در آینده باشد.');
+            } elseif (in_array($original->treasury_kind, ['expense', 'petty'], true)) {
+                ExpenseSetup::access(true, true);
+            } elseif ($original->treasury_kind) {
+                Treasury::access(true);
+            }
+            $this->require($original->fiscal_kind === null, 'journal', 'سند سیستمی سال مالی را نمی‌توان جداگانه معکوس کرد.');
             $this->require($original->status === 'posted' && $original->reverses_id === null, 'journal', 'این سند برای ثبت معکوس معتبر نیست.');
             $description = 'معکوس سند '.$original->number.' · '.$reason;
             $existing = DB::table('accounting_journals')->where('reverses_id', $id)->first();
@@ -238,11 +303,21 @@ final class Ledger
             ]);
             $rows = DB::table('accounting_lines')->where('journal_id', $id)->orderBy('id')->get()->map(fn ($line) => [
                 'account_id' => $line->account_id, 'party_id' => $line->party_id, 'party_name' => $line->party_name,
+                'detail_id' => $line->detail_id, 'detail_name' => $line->detail_name, 'center_id' => $line->center_id, 'center_name' => $line->center_name,
                 'note' => $line->note, 'debit' => $line->credit, 'credit' => $line->debit,
             ])->all();
             $this->insertLines($reversal, $rows);
 
-            return $this->finalize($this->journal($reversal), $year);
+            $document = $this->finalize($this->journal($reversal), $year);
+            if ($original->treasury_kind === 'cheque') {
+                app(ChequeBook::class)->reverseLast($id, $document);
+            } elseif (in_array($original->treasury_kind, ['expense', 'petty'], true)) {
+                app(ExpenseBook::class)->reversed($id, $document);
+            } elseif ($original->treasury_kind === 'payment') {
+                ExpenseSettlement::onReversal($id);
+            }
+
+            return $document;
         }, 5);
     }
 
@@ -312,12 +387,14 @@ final class Ledger
         $accounts = DB::table('accounting_accounts')->where('book_id', self::BOOK)->where('level', 3)->where('active', true)
             ->whereIn('id', array_column($lines, 'account_id'))->get()->keyBy('id');
         $parties = Party::query()->whereIn('id', array_filter(array_column($lines, 'party_id')))->pluck('name', 'id');
+        $dimensions = ChartRules::dimensions()->keyBy('id');
         foreach ($lines as $index => &$line) {
             $account = $accounts->get($line['account_id']);
             $this->require($account !== null, "rows.$index.account_id", 'یک حساب معین فعال انتخاب کنید.');
             $party = $parties->get($line['party_id']);
             $this->require(($line['party_id'] === null && ! $account->party_required) || $party !== null, "rows.$index.party_id", 'طرف‌حساب معتبر برای این ردیف انتخاب کنید.');
             $line['party_name'] = $party;
+            $line = array_replace($line, ChartRules::validate(ChartRules::account($account), $line, $dimensions, $index));
         }
         unset($line);
 
@@ -372,11 +449,11 @@ final class Ledger
         throw ValidationException::withMessages([$key => 'تاریخ شمسی معتبر را با قالب ۱۴۰۵/۰۱/۰۱ وارد کنید.']);
     }
 
-    private function amount(mixed $value, string $key): int
+    public function amount(mixed $value, string $key): int
     {
         $this->require(is_string($value) || is_int($value), $key, 'مبلغ را به تومان و به‌صورت عدد صحیح وارد کنید.');
         $digits = str_replace(['٬', ','], '', WorkspaceAccess::digits((string) $value));
-        $this->require($digits === '' || (ctype_digit($digits) && strlen($digits) <= 13 && (int) $digits <= self::MAX_AMOUNT),
+        $this->require((string) $value === '' || (ctype_digit($digits) && strlen($digits) <= 13 && (int) $digits <= self::MAX_AMOUNT),
             $key, 'مبلغ را به تومان و در بازهٔ صفر تا یک تریلیون وارد کنید.');
 
         return (int) $digits;

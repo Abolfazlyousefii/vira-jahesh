@@ -1,0 +1,112 @@
+/* Fiscal review shares the register's shell, typography and controls. */
+#jstudio .v4-app .acct.fy-workspace {
+    & .fy-body {display:grid; gap:15px; color:var(--acct-navy); min-width:0; font-size:13px; line-height:1.85}
+    & .fy-body :is(h2,p,ul) {margin:0}
+    & .fy-body :is(section,aside,div) {min-width:0}
+    & .fy-body .acct-card {padding:0; border-radius:12px; overflow:hidden}
+    & .fy-body h2 {font-size:15px; font-weight:700; line-height:1.85; overflow-wrap:anywhere}
+    & .fy-body p, & .fy-body small {font-size:12px; color:var(--fr-dim); line-height:1.9; overflow-wrap:anywhere}
+    & .fy-body svg {width:17px; height:17px; flex:none}
+    & .fy-body a {display:inline-flex; align-items:center; gap:4px; color:var(--fr-teal); font-weight:600; min-height:32px}
+    & .fy-body a:hover {text-decoration:underline}
+    & .fy-body a svg {width:14px; height:14px}
+    & .fy-body :is(a,button,summary):focus-visible {outline:2px solid var(--fr-teal); outline-offset:2px}
+    & .fy-periods {display:grid; grid-template-columns:1fr auto 1fr 1fr; align-items:center}
+    & .fy-periods>div {padding:17px 22px}
+    & .fy-periods h2 {margin-block:4px 1px; min-height:32px; font-size:17px; line-height:32px}
+    & .fy-periods p {min-height:28px; display:flex; align-items:center; flex-wrap:wrap; gap:5px}
+    & .fy-caption, & .fy-head, & .fy-head h2, & .fy-meta, & .fy-reference, & .fy-history-row {display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+    & .fy-caption {font-weight:500; color:var(--fr-dim); font-size:12px; min-height:24px}
+    & .fy-caption svg, & .fy-head svg {color:var(--fr-teal)}
+    & .fy-badge {color:#75500c; background:#fff3dc; font-size:11.5px; font-weight:500; border-radius:5px; padding:1px 9px}
+    & .fy-caption .fy-badge {color:#12624e; background:#e6f4ef}
+    & .fy-body .fy-arrow {color:#668496; width:24px; height:24px}
+    & .fy-result {background:var(--fr-soft); border-inline-start:1px solid var(--fr-line); align-self:stretch}
+    & .fy-result h2 {color:#096450; overflow-wrap:anywhere}
+    & .fy-result a {font-size:12px; min-height:28px}
+    & .fy-result .fy-loss, & .fy-body .acct-field-error {color:#a32e48}
+    & .fy-layout {display:grid; grid-template-columns:minmax(0,1.95fr) minmax(295px,1fr); align-items:start; gap:15px}
+    & .fy-head, & .fy-history-row {padding:13px 17px; justify-content:space-between; border-bottom:1px solid var(--fr-line)}
+    & .fy-picks {margin:13px 15px 7px; padding:4px; border:1px solid #dfe9ef; background:#eff5f8; display:flex; gap:4px; border-radius:10px}
+    & .fy-picks button {flex:1 1 auto; background:none; color:var(--fr-dim); font-weight:500; font-size:12.5px; border:1px solid transparent; border-radius:7px; min-height:38px; padding:3px 6px; cursor:pointer}
+    & .fy-picks button[aria-pressed=true] {background:white; border-color:#cddde5; box-shadow:0 1px 3px #18354808; color:var(--fr-teal); font-weight:700}
+    & .fy-picks button:hover {color:var(--fr-teal); background:white}
+    & .fy-picks bdi {display:inline-block; min-width:21px; margin-inline-start:4px; background:#e1ebf2; font-size:11px; border-radius:5px; padding-inline:4px}
+    & .fy-picks button[aria-pressed=true] bdi {background:var(--fr-tint)}
+    & .fy-meta {padding:7px 17px 12px; justify-content:space-between}
+    & .fy-meta bdi {font-size:12px; color:var(--fr-dim)}
+    & .fy-tip {background:#fff8eb; color:#775215; padding:6px 16px}
+    & .fy-tip a {margin-inline-start:5px}
+    & .fy-data {overflow:auto}
+    & .fy-data table {width:100%; min-width:0; border-collapse:collapse; font-size:13px}
+    & .fy-data :is(th,td) {height:auto; text-align:end; padding:10px 16px; border-block:1px solid #e4ecf1; line-height:1.8; font-size:13px; white-space:normal; overflow-wrap:anywhere}
+    & .fy-data th {font-weight:500}
+    & .fy-data table tbody th {color:#173e4a; font-weight:600}
+    & .fy-data table tbody td {color:#224653; font-weight:500; font-size:14px}
+    & .fy-checks li .fy-add {margin-inline-start:auto; color:var(--fr-teal); font-weight:600; font-size:12px; cursor:pointer; padding:2px; min-height:30px; white-space:nowrap; border:0; background:none}
+    & .fy-checks li .fy-add:hover {text-decoration:underline}
+    & .fy-data th:first-child {text-align:start; width:48%}
+    & .fy-data thead th {background:#ebf3f7; color:#38596b; font-size:12px; font-weight:600}
+    & .fy-data tbody th bdi {font-size:11px; color:var(--fr-dim); margin-inline-end:4px}
+    & .fy-data tbody small {display:block}
+    & .fy-data tbody tr:nth-child(even) {background:#fbfcfe}
+    & .fy-data tbody tr:hover {background:#eef8f7}
+    & .fy-data tfoot :is(th,td) {background:#eaf5f3; font-weight:700; color:#125f58}
+    & .fy-more {display:flex; margin:10px auto}
+    & .fy-nodata {display:grid; justify-items:center; text-align:center; gap:6px; padding:34px 15px}
+    & .fy-nodata svg {width:27px; height:27px; color:var(--fr-teal)}
+    & .fy-explain, & .fy-history>p, & .fy-reference {padding:13px 16px}
+    & .fy-reference {padding-block:5px; background:var(--fr-tint); color:var(--fr-teal); border-radius:9px; gap:5px 14px}
+    & .fy-history-row {border-top:1px solid var(--fr-line); border-bottom:none}
+    & .fy-checks ul {padding:4px 16px; list-style:none}
+    & .fy-checks li {display:flex; gap:9px; align-items:flex-start; padding:10px 0; border-bottom:1px solid #e9eff3}
+    & .fy-checks li:last-child {border-bottom:none}
+    & .fy-checks li strong {font-size:12.5px; font-weight:600}
+    & .fy-checks li svg {margin-top:4px; color:#198064}
+    & .fy-checks li a {margin-inline-start:auto; min-height:25px; white-space:nowrap; font-size:12px}
+    & .fy-checks .fy-blocked svg, & .fy-blocked p {color:#8f5a0c}
+    & .fy-body .fy-steps {padding:14px 16px; background:#f8fbfc; border-top:1px solid var(--fr-line)}
+    & .fy-steps :is(select,input) {max-width:100%; background:white}
+    & .fy-steps .fy-agree {display:flex; flex-direction:row; align-items:center; gap:8px; font-size:12px}
+    & .fy-agree input[type=checkbox] {width:16px; min-height:0; height:16px; accent-color:var(--fr-teal)}
+    & .fy-steps .fy-warning {background:#fff3dc; color:#794915; padding:10px; border-radius:8px}
+    & .fy-steps .acct-button {width:100%; min-height:42px}
+    & .fy-steps .acct-button:disabled {background:#e0e9ee; color:#536b7d; border-color:#d6e3ea; cursor:not-allowed; opacity:1}
+    & .fy-steps summary {cursor:pointer; color:var(--fr-dim); padding:7px 0}
+    & .fy-body .fy-create {display:grid; grid-template-columns:1fr 1.6fr; gap:24px; padding:18px}
+    & .fy-create p {margin-top:6px}
+}
+@media (max-width:1150px) {
+    #jstudio .v4-app .acct.fy-workspace {
+        & .fy-layout {grid-template-columns:minmax(0,1fr) 276px; gap:10px}
+        & .fy-periods>div {padding:13px}
+        & .fy-data :is(th,td) {padding:9px}
+        & .fy-picks {margin:10px}
+        & .fy-picks button {padding:4px; font-size:12px}
+    }
+}
+@media (max-width:760px) {
+    #jstudio .v4-app .acct.fy-workspace {
+        & .fy-layout, & .fy-body .fy-create {grid-template-columns:100%; gap:12px}
+        & .fy-layout .fy-checks {grid-row:1}
+        & .fy-periods {grid-template-columns:1fr auto 1fr}
+        & .fy-periods>div {padding:11px}
+        & .fy-periods h2 {font-size:14px; line-height:1.7; min-height:27px}
+        & .fy-periods p {font-size:11.5px; gap:0 5px}
+        & .fy-periods>div:first-child p {display:block; text-wrap:balance}
+        & .fy-periods .fy-result {grid-column:1/-1; display:flex; gap:4px 12px; align-items:center; flex-wrap:wrap; padding-block:8px; border-inline-start:none; border-top:1px solid var(--fr-line)}
+        & .fy-result a {margin-inline-start:auto}
+        & .fy-picks button {line-height:1.6; min-height:43px; font-size:11.5px}
+        & .fy-picks bdi {display:block; width:max-content; margin:2px auto 0}
+        & .fy-data table, & .fy-data :is(tbody,tfoot) {display:block; width:100%}
+        & .fy-data thead {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+        & .fy-data :is(tbody,tfoot) tr {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px 13px; border-top:1px solid var(--fr-line)}
+        & .fy-data :is(tbody,tfoot) tr :is(th,td):nth-child(n) {width:auto; min-width:0; padding:2px 0; border:none; text-align:start}
+        & .fy-data :is(tbody,tfoot) th:first-child {grid-column:1/-1}
+        & .fy-data tbody small {display:inline; margin-inline-start:7px}
+        & .fy-data td::before {display:block; font-size:11px; color:var(--fr-dim); font-weight:400}
+        & .fy-data td:nth-child(2)::before {content:'بدهکار'}
+        & .fy-data td:nth-child(3)::before {content:'بستانکار'}
+        & .fy-data tfoot {background:#eaf5f3}
+    }
+}

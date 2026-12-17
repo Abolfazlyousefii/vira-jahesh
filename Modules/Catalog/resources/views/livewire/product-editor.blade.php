@@ -1,4 +1,5 @@
-<form x-data="{tab:'main', go(name){this.tab=name;window.scrollTo({top:0,behavior:'instant'})}}"
+<form x-data="{tab:'main', pickCount:0, canPrice:false, go(name){this.tab=name;window.scrollTo({top:0,behavior:'instant'})}}"
+      @catalog-selection="pickCount=$event.detail.count;canPrice=$event.detail.ready"
       @submit.prevent="saveCatalog($wire,'save')" @input="dirty=true" @change="dirty=true"
       @catalog-saved.window="dirty=false" @catalog-prices-ready.window="dirty=true; go('prices')">
     <header class="vd-head vd-editor-head">
@@ -8,7 +9,16 @@
         </div>
         <div class="vd-actions">
             @if($matrix)
-                <button class="vd-btn primary" type="button" @click="go('variants'); $dispatch('catalog-apply')"><i data-lucide="check"></i>تأیید ترکیب‌ها</button>
+                <button class="vd-btn primary" type="button" :disabled="!canPrice && tab==='variants'" @click="if(tab==='variants') $dispatch('catalog-apply');else go('variants')">
+                    <span x-text="tab!=='variants'?'انتخاب تنوع‌ها':'ادامه به قیمت‌گذاری'+(pickCount?' ('+pickCount.toLocaleString('fa-IR')+')':'')"></span>
+                    <i data-lucide="arrow-left"></i>
+                </button>
+            @elseif($kind==='variants' && !$variants && $features['matrix'])
+                <button type="button" class="vd-btn primary" wire:loading.attr="disabled"
+                        @click="if(tab==='variants') { if($wire.variantFeatures.length) $wire.prepareMatrix(); } else { go('variants'); if({{ $possible ? 'true':'false' }}) $wire.prepareMatrix() }"
+                        :disabled="tab==='variants' && !$wire.variantFeatures.length">
+                    <span x-text="tab==='variants'?'انتخاب گزینه‌ها':'انتخاب تنوع‌ها'"></span><i data-lucide="arrow-left"></i>
+                </button>
             @else
                 <button class="vd-btn primary" type="submit" wire:loading.attr="disabled" :disabled="saving"><i data-lucide="check"></i>{{ $editingId?'ذخیره تغییرات':'ثبت کالا' }}</button>
                 @if(!$editingId || ($form['lifecycle']??'active')==='draft')
@@ -28,9 +38,9 @@
                 <button type="button" :aria-pressed="tab==='main'" @click="go('main')"><i data-lucide="package"></i>اطلاعات اصلی</button>
                 @if($kind==='variants')
                     <button type="button" :aria-pressed="tab==='variants'" @click="go('variants')" @if(!$matrix && $features['matrix'] && $possible) wire:click="prepareMatrix" @endif>
-                        <i data-lucide="layers-2"></i>تنوع‌ها <span>{{ count($variants) ?: ($possible>1000?'۱۰۰۰+':$possible) }}</span>
+                        <i data-lucide="layers-2"></i>تنوع‌ها <span @if($matrix) x-text="pickCount.toLocaleString('fa-IR')" @endif>{{ count($variants) }}</span>
                     </button>
-                    <button type="button" :aria-pressed="tab==='prices'" @click="{{ $matrix ? "go('variants'); \$dispatch('catalog-apply')" : "go('prices')" }}"><i data-lucide="receipt-text"></i>قیمت‌گذاری</button>
+                    <button type="button" :aria-pressed="tab==='prices'" @if($matrix) :disabled="!canPrice" @else @disabled(!$variants) @endif @click="{{ $matrix ? "go('variants'); \$dispatch('catalog-apply')" : "go('prices')" }}"><i data-lucide="receipt-text"></i>قیمت‌گذاری</button>
                 @endif
                 <button type="button" :aria-pressed="tab==='ids'" @click="go('ids')"><i data-lucide="sliders-horizontal"></i>تکمیلی</button>
             </div>
@@ -62,9 +72,9 @@
                 @else
                     <div class="vd-template" wire:key="variant-callout">
                         <div><strong>{{ $templateName?:'تنوع‌های این کالا' }}</strong>
-                            <p>{{ implode(' · ',array_filter(array_column($variantFeatures,'name'))) ?: 'ویژگی‌ها و مقادیر دلخواه را تعریف کنید.' }}@if($possible) · {{ $possible>1000?'بیش از ۱۰۰۰':number_format($possible) }} ترکیب ممکن@endif</p>
+                            <p>{{ implode(' · ',array_filter(array_column($variantFeatures,'name'))) ?: 'مشخص کنید این کالا با چه مدل، رنگ یا ویژگی دیگری عرضه می‌شود.' }}@if($possible) · {{ $possible>1000?'بیش از ۱۰۰۰':number_format($possible) }} حالت ممکن@endif</p>
                         </div>
-                        <button type="button" class="vd-btn teal" @click="go('variants')" @if(!$matrix && $features['matrix'] && $possible) wire:click="prepareMatrix" @endif>انتخاب ترکیب‌ها<i data-lucide="arrow-left"></i></button>
+                        <button type="button" class="vd-btn teal" @click="go('variants')" @if(!$matrix && $features['matrix'] && $possible) wire:click="prepareMatrix" @endif>{{ $possible?'انتخاب تنوع‌ها':'تعریف ویژگی‌ها' }}<i data-lucide="arrow-left"></i></button>
                     </div>
                 @endif
                 <details class="vd-extra" @if($errors->hasAny(['form.description','form.specs.*','form.aliases'])) open @endif>
@@ -88,7 +98,8 @@
                 <div class="vd-bottom"><button type="button" class="vd-btn" @click="go('main')">بازگشت به اطلاعات اصلی</button></div>
             </section>
             @if($kind==='variants')
-                <section x-cloak x-show="tab==='variants'" class="vd-pad">
+                <section x-cloak x-show="tab==='variants'" class="vd-pad vc-variants">
+                    <p role="status" wire:loading wire:target="prepareMatrix,applyTemplate,useAttribute,addAttribute,removeAttribute,closeMatrix">در حال آماده‌سازی گزینه‌ها…</p>
                     @include('catalog::livewire.variant-builder')
                 </section>
                 <section x-cloak x-show="tab==='prices'" class="vd-pad vd-prices">

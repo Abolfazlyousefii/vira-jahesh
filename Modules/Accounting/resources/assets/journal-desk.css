@@ -1,0 +1,224 @@
+/* Manual journal workspace only. Posted documents retain their read-only layout. */
+#jstudio .v4-app .acct.acct-desk {
+    --jd-line: #d6e3ea;
+    --jd-faint: #f4f8fa;
+    --jd-green: #046e69;
+    --jd-accent: #e6f4f1;
+    --jd-muted: #526e7f;
+    gap: 14px;
+    min-width: 0;
+    font-size: 13px;
+
+    & .acct-hero {background: none; padding: 2px 0 4px; border: 0; border-radius: 0; gap: 12px}
+    & .acct-hero .acct-icon {width: 44px; height: 44px; border-radius: 11px}
+    & .acct-title h1 {font-size: 21px; line-height: 1.65}
+    & .acct-title p {font-size: 12px; color: var(--jd-muted); margin: 0}
+    & .acct-hero .acct-actions {width: auto; gap: 8px}
+    & .acct-button {font-size: 12.5px; border-radius: 8px; min-height: 40px; gap: 7px}
+    & .acct-hero .jd-help {background: transparent; border-color: transparent; color: var(--jd-muted)}
+    & .acct-hero .jd-help:hover {background: #fff; border-color: var(--jd-line)}
+    & kbd {display:inline-flex; align-items:center; justify-content:center; min-height:21px; padding:1px 5px;
+        border:1px solid #d5e0e6; border-radius:5px; color:var(--jd-muted); background:#f7fafb; font:11px/1.5 system-ui,sans-serif; white-space:nowrap}
+    & :is(button,input,select,a):focus-visible {outline: 2px solid #098781; outline-offset: 1px}
+    & .acct-card {box-shadow: none; border-color: var(--jd-line)}
+    & .acct-journal-form, & .acct-editor-main {min-width:0; gap:14px}
+    & .acct-journal-header-fields {grid-template-columns: minmax(138px,.85fr) minmax(240px,3.2fr) minmax(160px,1.1fr); align-items:start; gap:16px; padding:14px 18px 17px}
+    & .acct-journal-header-fields > div {min-width:0}
+    & .acct-journal-header-fields .vira-native-error {display:block; font-size:12px; margin-top:4px}
+    & .acct-journal-header-fields label {font-size:12px; font-weight:600; color:var(--acct-ink); gap:5px}
+    & .acct-journal-header-fields input {font-size:13px; font-weight:400; min-height:41px; border-radius:7px; padding-inline:11px}
+    & .acct-journal-header-fields [dir=ltr] {text-align:center; font-variant-numeric:tabular-nums}
+    & .jd-toolbar, & .jd-caption, & .jd-command, & .jd-grid-foot, & .jd-tool, & .jd-append, & .jd-undo {display:flex; align-items:center; gap:8px}
+    & .jd-toolbar, & .jd-grid-foot {justify-content:space-between; flex-wrap:wrap; padding:10px 15px}
+    & .jd-toolbar {min-height:56px}
+    & .jd-caption h2 {font-size:15px; font-weight:700; color:var(--acct-navy)}
+    & .jd-caption > svg {color:var(--jd-green); width:20px; height:20px}
+    & .jd-caption > span:first-of-type, & .jd-chart-picker .acct-card-head .jd-caption > span {color:var(--jd-green); background:var(--jd-accent); padding:2px 8px; font-size:12px; border-radius:6px; font-weight:600}
+    & .jd-pending, & .jd-target {font-size:12px; color:var(--jd-muted)}
+    & .jd-target b {font-weight:600; color:var(--acct-ink)}
+    & .jd-command {gap:4px}
+    & .jd-tool {background:transparent; color:var(--jd-muted); min-width:34px; min-height:34px; justify-content:center; border-radius:7px; font-size:12px; border:1px solid transparent}
+    & .jd-tool:hover:enabled {background:var(--jd-faint); border-color:var(--jd-line)}
+    & button:disabled {opacity:.48; cursor:not-allowed}
+    & .jd-divider {height:20px; width:1px; background:var(--jd-line); margin-inline:5px 9px}
+    & .jd-tool.jd-insert {border-color:#b9dcd6; color:var(--jd-green); background:#f0faf7; padding-inline:9px; font-weight:600; min-height:36px}
+    & .jd-insert kbd {background:#fff; border-color:#cfe7df; color:#38736e}
+    & :is(.jd-tool,.jd-append,.jd-undo) svg {width:16px; height:16px}
+    & .acct-journal-grid {
+        grid-template-columns: 31px minmax(128px,1.55fr) minmax(120px,1.3fr) repeat(2,minmax(103px,1fr)) minmax(96px,1.41fr) 77px;
+        padding:6px 12px; gap:9px; align-items:center;
+    }
+    & .acct-journal-lines:has(.acct-fill) .acct-journal-grid {grid-template-columns:31px minmax(128px,1.55fr) minmax(120px,1.3fr) repeat(2,minmax(103px,1fr)) minmax(96px,1.41fr) 115px}
+    & .acct-journal-columns {
+        background:#e9f1f5; color:#365569; font-size:12px; font-weight:600;
+        min-height:39px; border-block:1px solid var(--jd-line); align-items:center;
+    }
+    & .acct-journal-columns span {padding-inline:7px}
+    & .acct-journal-columns span:is(:first-child,:last-child) {text-align:center; padding:0; white-space:nowrap; font-size:11px}
+    & .acct-entry-row {min-height:59px; scroll-margin-block:80px 130px; border-bottom:1px solid #e4ecf1}
+    & .acct-entry-row + .acct-entry-row {border-top:none}
+    & .acct-entry-row:nth-child(even) {background:#fbfdfe}
+    & .acct-entry-row:is(.jd-current,:focus-within) {background:#f2faf9; box-shadow:inset -3px 0 0 #087e78}
+    & .acct-entry-index span {display:grid; place-items:center; color:var(--jd-muted); font-weight:600; width:24px; height:26px; border-radius:6px}
+    & .jd-current .acct-entry-index span {background:#d7efea; color:var(--jd-green)}
+    & .acct-entry-row :is(input, .acct-journal-picker-button,.acct-dimension select) {
+        width:100%; min-width:0; font-size:12.5px; min-height:39px; border:1px solid #dce6ec; border-radius:7px;
+        padding:6px 8px; color:var(--acct-ink); line-height:1.75; background:white;
+    }
+    & .acct-entry-row :is(input, .acct-journal-picker-button,select):hover {border-color:#9bb9c6}
+    & .acct-entry-row [aria-invalid=true] {border-color:#bd465f}
+    & .acct-entry-row input[dir=ltr] {font-size:14px; font-weight:600; padding-inline:6px; font-variant-numeric:tabular-nums}
+    & .acct-entry-row .jd-placeholder, & .acct-entry-row input::placeholder {color:#738998; font-weight:400}
+    & .jd-required, & .jd-obligations {color:#895800}
+    & .acct-journal-picker-button {text-align:right}
+    & .acct-journal-picker-button small {color:var(--jd-green); font-size:12px}
+    & .acct-entry-actions {justify-content:center; flex-wrap:nowrap}
+    & .acct-entry-actions .acct-entry-icon {width:34px; min-height:35px; border-color:transparent; background:transparent; color:var(--jd-muted)}
+    & .acct-entry-actions .acct-remove {color:#ac475c}
+    & .acct-entry-actions .acct-fill {color:var(--jd-green); background:var(--jd-accent)}
+    & .acct-entry-actions button:hover:enabled {background:white; border-color:#b2cad6}
+    & .acct-account-path {display:inline-flex; gap:5px; align-items:center; padding:3px 5px 0; line-height:1.6; font-size:11.5px}
+    & .jd-grid-foot {color:var(--jd-muted); font-size:12px; padding-block:8px; min-height:49px}
+    & .jd-grid-foot small {font-size:11.5px}
+    & .jd-append, & .jd-undo {min-height:32px; border:0; padding:3px 6px; color:var(--jd-green); font-weight:600; border-radius:6px}
+    & .jd-append:hover, & .jd-undo:hover {background:var(--jd-accent)}
+    & .jd-undo {color:var(--acct-blue)}
+    & .acct-summary {bottom:0; background:#fff; border-top:2px solid #98c7c3; align-items:center; gap:12px; padding:12px 16px}
+    & .acct-journal-balance {padding:0; container:journal-balance / inline-size}
+    & .acct-balance-title {gap:8px}
+    & .acct-balance-title h2 {font-size:13px}
+    & .acct-journal-balance dl {gap:0; padding-top:7px}
+    & .acct-journal-balance dl div {display:flex; flex-direction:column; gap:1px; padding:0 12px; background:none; border:none; border-radius:0}
+    & .acct-journal-balance dl div:first-child {padding-inline-start:0}
+    & .acct-journal-balance dl div + div {border-inline-start:1px solid var(--jd-line)}
+    & .acct-journal-balance dt {font-size:12px}
+    & .acct-journal-balance dd {font-size:16px; color:var(--acct-navy); font-weight:700; line-height:1.6; font-variant-numeric:tabular-nums}
+    & .acct-journal-balance .acct-difference dd {color:var(--jd-green)}
+    & .acct-journal-balance:has([data-state=draft]) .acct-difference dd {color:#9e6100}
+    & .acct-summary-actions {padding:0; align-items:center; justify-content:flex-end; max-width:365px}
+    & .acct-summary-actions kbd {background:#ffffff1a; border-color:#ffffff42; color:inherit}
+    & .acct-summary-actions :not(.acct-primary) kbd {display:none}
+    & .acct-summary-actions .acct-button {font-weight:600; min-height:43px; padding-inline:13px}
+    & .acct-summary-actions .acct-remove {border:none; background:none; font-weight:400; font-size:12px}
+    & .jd-shortcuts {width:min(420px,calc(100vw - 24px))}
+    & .jd-shortcuts dl {padding:5px 16px 10px}
+    & .jd-shortcuts dl div {display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0}
+    & .jd-shortcuts dl div + div {border-top:1px solid #edf2f5}
+    & .jd-shortcuts dt {font-size:12.5px}
+    & .jd-picker {width:min(520px,calc(100vw - 26px))}
+    & .jd-picker:has(.jd-with-tree) {width:min(990px,calc(100vw - 36px))}
+    & .jd-picker .acct-card-head {padding:13px 17px; background:#f6fafb}
+    & .jd-picker .acct-picker-search {padding:14px 16px}
+    & .jd-lookup {position:relative; display:block}
+    & .jd-lookup svg {position:absolute; inset-inline-start:13px; top:50%; transform:translateY(-50%); width:18px; height:18px; color:var(--jd-muted)}
+    & .jd-lookup input {padding-inline-start:40px; min-height:43px; font-size:13px}
+    & .jd-picker .acct-picker-categories {display:none}
+    & .jd-picker-grid {border-top:1px solid var(--jd-line); display:grid; grid-template-columns:minmax(0,1fr)}
+    & .jd-with-tree .jd-picker-grid {grid-template-columns:minmax(0,1fr) minmax(0,1.23fr) minmax(0,2fr)}
+    & .jd-picker-grid h3 {display:flex; align-items:center; justify-content:space-between; color:#426076; background:#edf4f7; border-bottom:1px solid var(--jd-line); padding:8px 14px; font-size:12px; font-weight:600}
+    & .jd-picker-grid h3 span {font-size:11px; font-weight:400}
+    & .jd-branch {border-inline-end:1px solid var(--jd-line)}
+    & .jd-branch > div, & .acct-picker-results {height:clamp(195px,45dvh,405px); max-height:none; overflow:auto; padding:6px; overscroll-behavior:contain}
+    & .jd-branch button, & .acct-picker-result {display:flex; align-items:center; text-align:start; gap:9px; width:100%; min-height:41px; padding:7px 10px; font-size:12.5px; border-radius:6px; overflow-wrap:anywhere}
+    & .jd-branch button[aria-pressed=true] {color:var(--jd-green); background:var(--jd-accent); font-weight:700; box-shadow:inset -3px 0 var(--jd-green)}
+    & .jd-branch button:hover, & .acct-picker-result:hover {background:#f0f7f8}
+    & .jd-picker-grid bdi {flex:none; padding:2px 5px; border-radius:5px; background:#eef4f7; color:#36566b; font-size:12px; font-variant-numeric:tabular-nums}
+    & .acct-picker-result {gap:11px; border-bottom:1px solid #e7eef2; border-radius:4px; justify-content:flex-start; min-height:46px}
+    & .acct-picker-result-title strong {font-size:13px; font-weight:600}
+    & .acct-picker-result-title small {font-size:11.5px}
+    & .jd-obligations {display:grid; gap:3px; margin-inline-start:auto; text-align:end; font-size:12px}
+    & .acct-picker-footer {display:flex; flex-wrap:wrap; align-items:center; gap:18px; font-size:12px; color:var(--jd-muted); background:var(--jd-faint)}
+    & .acct-picker-footer kbd {margin-inline-end:4px}
+}
+
+@media (min-width:761px) and (max-width:1180px) {
+    #jstudio .v4-app .acct.acct-desk {
+        & .acct-journal-lines .acct-journal-grid, & .acct-journal-lines:has(.acct-fill) .acct-journal-grid {
+            grid-template-columns:29px minmax(0,1.3fr) minmax(0,1.18fr) repeat(2,minmax(97px,1fr)) minmax(0,1.05fr) 70px;
+            padding-inline:7px; gap:5px;
+        }
+        & .acct-entry-row :is(input, .acct-journal-picker-button,.acct-dimension select) {padding-inline:5px; font-size:12px}
+        & .acct-entry-actions {display:flex; flex-wrap:wrap; gap:2px}
+        & .acct-entry-actions .acct-entry-icon {width:32px; min-height:32px}
+        & .acct-summary {grid-template-columns: minmax(0,1fr) auto; gap:8px; padding:10px 12px}
+        & .acct-summary-actions {max-width:252px}
+        & .acct-summary-actions .acct-button {font-size:12px; padding-inline:8px}
+        & .acct-summary-actions kbd {display:none}
+        & .acct-journal-balance dd {font-size:14px}
+    }
+}
+@media (max-width:760px) {
+    #jstudio .v4-app .acct.acct-desk {
+        gap:10px;
+        & .acct-hero {display:flex; flex-direction:row; align-items:center; flex-wrap:wrap; gap:6px; padding:0}
+        & .acct-title {gap:8px}
+        & .acct-title h1 {font-size:17px}
+        & .acct-title p {font-size:11.5px}
+        & .acct-title .acct-icon {width:36px; height:36px}
+        & .acct-hero .acct-actions {gap:4px; justify-content:flex-start}
+        & .acct-hero .acct-button {min-width:42px; min-height:44px; padding:4px 8px; font-size:12px}
+        & .acct-hero .jd-back span {display:none}
+        & .acct-hero .jd-help {display:none}
+        & .acct-journal-form, & .acct-editor-main {gap:10px}
+        & .acct-journal-header-fields {grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 10px; padding:11px 12px 13px}
+        & .jd-description {grid-column:1/-1; grid-row:2}
+        & .acct-journal-header-fields input {font-size:12.5px; padding:6px 8px; min-height:44px}
+        & .jd-toolbar {gap:4px; padding:8px 10px}
+        & .jd-caption {gap:5px}
+        & .jd-caption h2 {font-size:13px}
+        & .jd-target, & .jd-insert kbd, & .jd-divider {display:none}
+        & .jd-command {gap:2px}
+        & .jd-tool {min-width:38px; min-height:44px}
+        & .jd-tool.jd-insert {min-height:44px; gap:3px; padding-inline:7px}
+        & .acct-journal-columns {display:none}
+        & .acct-entry-row, & .acct-journal-lines:has(.acct-fill) .acct-entry-row {
+            grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 8px; padding:7px 11px 12px; align-items:start;
+        }
+        & .acct-entry-index {grid-column:1; grid-row:1; min-height:44px; display:flex; align-items:center; gap:6px}
+        & .acct-entry-index::before {content:'ردیف'; font-size:12px}
+        & .acct-entry-actions {grid-column:1/-1; grid-row:1; justify-self:end; margin:0; gap:4px}
+        & .acct-entry-actions .acct-entry-icon {width:42px; min-height:44px}
+        & .acct-entry-row :is(input,.acct-journal-picker-button,.acct-dimension select) {min-height:44px; padding:6px 8px; font-size:12px}
+        & .acct-entry-row .acct-entry-label {display:block; font-size:12px; color:var(--jd-muted)}
+        & .acct-entry-row .acct-entry-note {display:grid; grid-column:1/-1; gap:3px}
+        & .acct-entry-row input[dir=ltr] {font-size:14px}
+        & .acct-journal-picker-button {flex-wrap:wrap; gap:4px}
+        & .jd-grid-foot {padding:4px 10px; gap:3px}
+        & .jd-append, & .jd-undo {min-height:44px}
+        & .acct-summary {position:static; grid-template-columns:1fr; gap:12px; padding:12px}
+        & .acct-journal-balance dl div {padding-inline:6px}
+        & .acct-journal-balance dd {font-size:14px; overflow-wrap:anywhere}
+        & .acct-journal-balance dt {font-size:11px}
+        & .acct-summary-actions {max-width:none; gap:6px}
+        & .acct-summary-actions .acct-button {padding-inline:7px; min-height:44px; font-size:12px}
+        & .acct-summary-actions kbd {display:none}
+        & .jd-picker:has(.jd-with-tree) {width:calc(100vw - 20px)}
+        & .jd-picker .acct-card-head {padding:10px 12px}
+        & .jd-picker .acct-picker-search {padding:10px}
+        & .jd-picker .acct-picker-categories {display:grid; margin-top:8px}
+        & .jd-picker .acct-picker-categories select {padding:6px; min-height:44px; font-size:12px}
+        & .jd-branch, & .jd-picker .acct-picker-footer > span {display:none}
+        & .jd-picker .acct-picker-footer:not(:has(button)) {display:none}
+        & .jd-with-tree .jd-picker-grid {grid-template-columns:minmax(0,1fr)}
+        & .jd-picker .acct-picker-results {height:clamp(170px,47dvh,410px)}
+        & .acct-picker-result {padding-inline:6px; gap:7px}
+        & .jd-obligations {max-width:75px}
+    }
+}
+@container journal-balance (max-width:420px) {
+    #jstudio .v4-app .acct.acct-desk .acct-journal-balance dl {
+        grid-template-columns:1fr;
+        & div {flex-direction:row; align-items:center; padding:4px 0}
+        & div + div {border-inline-start:none; border-top:1px solid var(--jd-line)}
+        & dd {white-space:nowrap; font-size:14px}
+    }
+}
+@media (max-width:360px) {
+    #jstudio .v4-app .acct.acct-desk {
+        & .jd-command .jd-tool {min-width:35px}
+        & .jd-insert svg, & .jd-picker .jd-caption > svg {display:none}
+        & .jd-caption h2 {font-size:12.5px}
+        & .acct-entry-actions .acct-entry-icon {width:38px}
+        & .acct-summary-actions svg {display:none}
+    }
+}

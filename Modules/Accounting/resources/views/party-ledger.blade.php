@@ -25,6 +25,9 @@
         </div>
         @if($period)
             <div class="pal-actions">
+                @if($statement && !$statement['party']->archived_at && !$period->closed_at && auth()->user()->can('accounting-treasury.view') && auth()->user()->can('accounting-treasury.manage') && auth()->user()->can('accounting.manage'))
+                    <a class="pal-button" href="{{ route('panel.accounting.treasury',['year'=>$period->id,'person'=>$statement['party']->id,'action'=>$side==='customer'?'receipt':'payment']) }}"><i data-lucide="wallet" aria-hidden="true"></i>{{ $side==='customer'?'ثبت دریافت':'ثبت پرداخت' }}</a>
+                @endif
                 <a class="pal-button" href="{{ $printHref }}"><i data-lucide="printer" aria-hidden="true"></i>{{ $statement ? 'چاپ صورت‌حساب' : 'چاپ فهرست' }}</a>
                 <a class="pal-button pal-primary" href="{{ $excelHref }}" download><i data-lucide="sheet" aria-hidden="true"></i>خروجی اکسل</a>
             </div>

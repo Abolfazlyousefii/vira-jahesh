@@ -12,7 +12,11 @@ final class JournalArchive
 {
     public const STATUSES = ['all' => 'همهٔ اسناد', 'posted' => 'قطعی', 'draft' => 'پیش‌نویس'];
 
-    public const SOURCES = ['all' => 'همهٔ منشأها', 'manual' => 'ثبت دستی', 'reversal' => 'سند معکوس'];
+    public const SOURCES = ['all' => 'همهٔ منشأها', 'manual' => 'ثبت دستی', 'treasury' => 'خزانه‌داری', 'cheques' => 'چک‌ها', 'expenses' => 'هزینه‌ها و تنخواه', 'reversal' => 'سند معکوس', 'fiscal' => 'عملیات سال مالی'];
+
+    public const CONTROLS = ['all' => 'همهٔ اسناد', 'unequal' => 'پیش‌نویس نامتوازن', 'attached' => 'دارای پیوست', 'missing' => 'بدون پیوست', 'reversed' => 'دارای سند معکوس'];
+
+    public const ORDERS = ['recent' => 'جدیدترین', 'oldest' => 'قدیمی‌ترین', 'debit' => 'بیشترین بدهکار', 'credit' => 'بیشترین بستانکار'];
 
     public function __construct(private readonly Ledger $ledger) {}
 
@@ -26,11 +30,29 @@ final class JournalArchive
             ->selectSub($this->amounts('debit'), 'total_debit')
             ->selectSub($this->amounts('credit'), 'total_credit')
             ->when(in_array($status, ['draft', 'posted'], true), fn ($q) => $q->where('status', $status))
-            ->when($source === 'manual', fn ($q) => $q->whereNull('reverses_id'))
+            ->when($source === 'manual', fn ($q) => $q->whereNull('reverses_id')->whereNull('fiscal_kind')->whereNull('treasury_kind'))
+            ->when($source === 'treasury', fn ($q) => $q->whereIn('treasury_kind', ['receipt', 'payment']))
+            ->when($source === 'cheques', fn ($q) => $q->where('treasury_kind', 'cheque'))
+            ->when($source === 'expenses', fn ($q) => $q->whereIn('treasury_kind', ['expense', 'petty']))
+            ->when($source === 'fiscal', fn ($q) => $q->whereNotNull('fiscal_kind'))
             ->when($source === 'reversal', fn ($q) => $q->whereNotNull('reverses_id'))
             ->when($from, fn ($q) => $q->where('document_date', '>=', $from))
             ->when($to, fn ($q) => $q->where('document_date', '<=', $to))
-            ->latest('document_date')->latest('id');
+            ->when(($filters['control'] ?? '') === 'attached', fn ($q) => $q->whereNotNull('evidence_path'))
+            ->when(($filters['control'] ?? '') === 'missing', fn ($q) => $q->whereNull('evidence_path'))
+            ->when(($filters['control'] ?? '') === 'reversed', fn ($q) => $q->whereExists(
+                DB::table('accounting_journals as reversal')->whereColumn('reversal.reverses_id', 'accounting_journals.id')->where('reversal.status', 'posted')
+            ))
+            ->when(($filters['control'] ?? '') === 'unequal', fn ($q) => $q->where('status', 'draft')->whereExists(
+                DB::table('accounting_lines')->select('journal_id')->whereColumn('journal_id', 'accounting_journals.id')
+                    ->groupBy('journal_id')->havingRaw('SUM(debit) <> SUM(credit)')
+            ));
+        $order = $filters['order'] ?? 'recent';
+        if (in_array($order, ['debit', 'credit'], true)) {
+            $query->orderByDesc('total_'.$order);
+        }
+        $direction = $order === 'oldest' ? 'asc' : 'desc';
+        $query->orderBy('document_date', $direction)->orderBy('id', $direction);
         if ($term !== '') {
             $this->search($query, $term, WorkspaceAccess::digits($term));
         }
@@ -47,6 +69,27 @@ final class JournalArchive
         }
 
         return [$from, $to];
+    }
+
+    public function preview(int $year, int $id, Collection $page): array
+    {
+        $index = $page->search($id, true);
+        abort_if($index === false, 404);
+        $document = $this->ledger->journals($year)->find($id);
+        abort_unless($document, 404);
+        $lines = $this->ledger->lines($id);
+        $linked = $document->reverses_id
+            ? $this->ledger->journal($document->reverses_id)
+            : DB::table('accounting_journals as j')->join('accounting_years as y', 'y.id', '=', 'j.year_id')
+                ->where('y.book_id', 1)->where('j.reverses_id', $id)->where('j.status', 'posted')->first(['j.id', 'j.number']);
+        $people = DB::table('users')->whereIn('id', [$document->author_id, $document->posted_by])->pluck('name', 'id');
+
+        return [
+            'document' => $document, 'lines' => $lines, 'linked' => $linked, 'people' => $people,
+            'debit' => $lines->sum('debit'), 'credit' => $lines->sum('credit'),
+            'previous' => $page->get($index - 1), 'next' => $page->get($index + 1),
+            'position' => $index + 1, 'count' => $page->count(),
+        ];
     }
 
     public function parties(Collection $ids): Collection
@@ -71,14 +114,17 @@ final class JournalArchive
             return;
         }
 
-        $parties = $lines->leftJoin('parties as party', 'party.id', '=', 'line.party_id')
-            ->whereNotNull('line.party_id')->where(fn (Builder $names) => $names
-            ->where('line.party_name', 'like', '%'.$term.'%')->orWhere('party.name', 'like', '%'.$term.'%'));
+        $matchingLines = $lines->join('accounting_accounts as account', 'account.id', '=', 'line.account_id')->leftJoin('parties as party', 'party.id', '=', 'line.party_id')
+            ->where(fn (Builder $names) => $names
+                ->where('line.note', 'like', '%'.$term.'%')
+                ->orWhere('line.detail_name', 'like', '%'.$term.'%')->orWhere('line.center_name', 'like', '%'.$term.'%')->orWhere('account.name', 'like', '%'.$term.'%')
+                ->orWhere('account.code', 'like', $normalized.'%')
+                ->orWhere('line.party_name', 'like', '%'.$term.'%')->orWhere('party.name', 'like', '%'.$term.'%'));
 
-        $query->where(function (Builder $nested) use ($term, $normalized, $parties): void {
+        $query->where(function (Builder $nested) use ($term, $normalized, $matchingLines): void {
             $nested->where('description', 'like', '%'.$term.'%')
                 ->orWhere('reference', 'like', '%'.$normalized.'%')
-                ->orWhereExists($parties);
+                ->orWhereExists($matchingLines);
             if ($term !== $normalized) {
                 $nested->orWhere('description', 'like', '%'.$normalized.'%');
             }

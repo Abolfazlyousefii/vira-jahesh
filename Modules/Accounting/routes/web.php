@@ -1,16 +1,34 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Accounting\Http\Controllers\AccountLedgerOutputController;
+use Modules\Accounting\Http\Controllers\ExpenseProofController;
 use Modules\Accounting\Http\Controllers\JournalEvidenceController;
 use Modules\Accounting\Http\Controllers\JournalOutputController;
 use Modules\Accounting\Http\Controllers\PartyLedgerOutputController;
+use Modules\Accounting\Http\Controllers\TreasuryOutputController;
+use Modules\Accounting\Http\Controllers\TrialBalanceOutputController;
 use Modules\Accounting\Livewire\AccountingPage;
+use Modules\Accounting\Livewire\ChequesPage;
+use Modules\Accounting\Livewire\ExpensesPage;
 use Modules\Accounting\Livewire\JournalEditor;
 use Modules\Accounting\Livewire\PartyLedgerPage;
+use Modules\Accounting\Livewire\TreasuryPage;
 
 Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Accounting', 'can:accounting.view'])
     ->prefix('/panel/accounting')->name('panel.accounting')->group(function (): void {
         Route::get('/', AccountingPage::class);
+        Route::get('/cheques', ChequesPage::class)->middleware('can:accounting-cheques.view')->name('.cheques');
+        Route::middleware('can:accounting-expenses.view')->group(function (): void {
+            Route::get('/expenses', ExpensesPage::class)->name('.expenses');
+            Route::get('/expenses/{id}/proof', ExpenseProofController::class)->whereNumber('id')->name('.expenses.proof');
+        });
+        Route::middleware('can:accounting-treasury.view')->group(function (): void {
+            Route::get('/treasury', TreasuryPage::class)->name('.treasury');
+            Route::get('/treasury/output/{format}', [TreasuryOutputController::class, 'archive'])->whereIn('format', ['print', 'xlsx'])->name('.treasury.output');
+            Route::get('/treasury/{id}/print', [TreasuryOutputController::class, 'document'])->whereNumber('id')->name('.treasury.print');
+        });
+        Route::get('/chart/preview', fn () => redirect()->route('panel.accounting', ['tab' => 'chart']))->name('.chart.preview');
         Route::get('/journals', AccountingPage::class)->name('.journals');
         Route::get('/journals/output/{format}', [JournalOutputController::class, 'archive'])
             ->whereIn('format', ['print', 'xlsx'])->name('.journals.output');
@@ -19,6 +37,8 @@ Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Accounting'
         Route::get('/journals/{journalId}/print', [JournalOutputController::class, 'document'])
             ->whereNumber('journalId')->name('.journal.print');
         Route::get('/journals/{journalId}/evidence', JournalEvidenceController::class)->whereNumber('journalId')->name('.evidence');
+        Route::get('/trial/output/{format}', TrialBalanceOutputController::class)->whereIn('format', ['print', 'xlsx'])->name('.trial.output');
+        Route::get('/ledger/output/{format}', AccountLedgerOutputController::class)->whereIn('format', ['print', 'xlsx'])->name('.ledger.output');
         Route::get('/parties', PartyLedgerPage::class)->name('.parties');
         Route::get('/parties/output/{format}', PartyLedgerOutputController::class)->whereIn('format', ['print', 'xlsx'])->name('.parties.output');
         Route::get('/parties/{partyId}/{side}', PartyLedgerPage::class)->whereNumber('partyId')->whereIn('side', ['customer', 'supplier'])->name('.parties.show');

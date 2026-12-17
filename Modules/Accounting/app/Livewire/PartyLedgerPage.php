@@ -54,6 +54,12 @@ final class PartyLedgerPage extends Component
     #[Url]
     public string $source = 'all';
 
+    #[Url(except: 'all')]
+    public string $flow = 'all';
+
+    #[Url(as: 'text')]
+    public string $movementSearch = '';
+
     #[Url]
     public int $returnPage = 1;
 
@@ -76,7 +82,7 @@ final class PartyLedgerPage extends Component
     public function updated(string $name): void
     {
         AccountingAccess::check();
-        if (in_array($name, ['search', 'roleFilter', 'balanceFilter', 'source'], true)) {
+        if (in_array($name, ['flow', 'movementSearch', 'search', 'roleFilter', 'balanceFilter', 'source'], true)) {
             $this->resetPage();
             $this->journalId = null;
         }
@@ -106,6 +112,13 @@ final class PartyLedgerPage extends Component
     {
         AccountingAccess::check();
         $this->reset('search', 'roleFilter', 'balanceFilter');
+        $this->resetPage();
+    }
+
+    public function clearMovementFilters(): void
+    {
+        AccountingAccess::check();
+        $this->reset('movementSearch', 'source', 'flow', 'journalId');
         $this->resetPage();
     }
 
@@ -156,7 +169,7 @@ final class PartyLedgerPage extends Component
     {
         $period = $this->period();
         abort_unless($period && $this->partyId, 404);
-        app(PartyLedgerReport::class)->preview($journalId, $this->partyId, $this->side, $period, $this->source);
+        app(PartyLedgerReport::class)->preview($journalId, $this->partyId, $this->side, $period, $this->source, $this->movementSearch, $this->flow);
         $this->journalId = $journalId;
         $this->dispatch('party-ledger-journal-open');
     }
@@ -180,13 +193,13 @@ final class PartyLedgerPage extends Component
             'year' => $period?->id, 'from' => $this->from, 'to' => $this->to, 'role' => $this->roleFilter,
             'balance' => $this->balanceFilter, 'q' => $this->search, 'sort' => $this->sort, 'dir' => $this->direction,
         ], fn ($value) => $value !== null && $value !== '');
-        $detailParams = $this->partyId ? ['partyId' => $this->partyId, 'side' => $this->side, 'source' => $this->source] : [];
+        $detailParams = $this->partyId ? ['partyId' => $this->partyId, 'side' => $this->side, 'source' => $this->source, 'flow' => $this->flow, 'text' => mb_substr(trim($this->movementSearch), 0, 100)] : [];
 
         if ($period && $this->partyId) {
             $statement = $report->statement($this->partyId, $this->side, $period);
-            $rows = $report->movements($this->partyId, $this->side, $period, $this->source)->paginate(25);
+            $rows = $report->movements($this->partyId, $this->side, $period, $this->source, $this->movementSearch, $this->flow)->paginate(25);
             if ($this->journalId !== null) {
-                $preview = $report->preview($this->journalId, $this->partyId, $this->side, $period, $this->source);
+                $preview = $report->preview($this->journalId, $this->partyId, $this->side, $period, $this->source, $this->movementSearch, $this->flow);
             }
         } elseif ($period) {
             $accounts = $report->accounts($period, $this->roleFilter, $this->balanceFilter, $this->search);

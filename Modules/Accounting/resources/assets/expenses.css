@@ -1,0 +1,101 @@
+/* Expenses use the same controls and accounting typography as Treasury. */
+#jstudio .v4-app .tr-desk.ex {
+    & .ex-content {display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+    & .tr-editor {display:block}
+    & h1, & [role=alert] {scroll-margin-top:94px}
+    & .ex-amount {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:12px;border-radius:8px;color:#0b5b54;background:#edf8f5;font-size:12px}
+    & .ex-amount strong {font-size:17px;overflow-wrap:anywhere}
+    & .ex-difference {font-size:12px;color:#805009;background:#fff6e5;padding:9px 12px;border-radius:7px}
+    & .ex-difference.is-balanced {color:#116352;background:#edf8f5}
+    & .ex-upload {position:relative;display:flex;gap:8px;align-items:center;border:1px dashed #90acbc;color:var(--tr-teal);border-radius:8px;padding:8px 12px;min-height:44px;overflow-wrap:anywhere}
+    & .ex-upload:focus-within {outline:2px solid #087f82;outline-offset:2px}
+    & .ex-upload input[type=file] {position:absolute;inset:0;height:100%;width:100%;opacity:0;cursor:pointer}
+    & .ex-summary .tr-totals {padding-block:19px}
+    & .ex-summary strong {font-size:18px;font-weight:700;line-height:1.55}
+    & .ex-summary strong small {font-size:11px}
+    & .ex-liquidity {border-block-start:1px solid #e3edf1}
+    & summary {display:flex;align-items:center;gap:7px;cursor:pointer;color:var(--tr-teal);font-size:12px;font-weight:600;min-height:42px}
+    & summary::-webkit-details-marker {display:none}
+    & summary:focus-visible,& textarea:focus-visible {outline:2px solid #087f82;outline-offset:2px}
+    & .ex-liquidity summary {padding:8px 18px}
+    & .ex-liquidity summary svg:last-child {margin-inline-start:auto}
+    & details[open] summary svg:last-child {transform:rotate(180deg)}
+    & .ex-liquidity p {padding:0 18px 14px}
+    & .ex-count {display:inline-flex;justify-content:center;align-items:center;min-width:19px;height:19px;border-radius:5px;margin-inline-start:6px;padding:0 4px;background:#dce9ef;color:var(--tr-navy);font-size:11px}
+    & .tr-section h2, & .ex-side, & .tr-sum {overflow-wrap:anywhere}
+    & .tr-register>.tr-section {padding-block:15px}
+    & .ex-badge {display:inline-flex;border-radius:6px;font-size:11.5px;font-weight:600;padding:3px 8px;color:#405f71;background:#eff4f7}
+    & .ex-badge.posted {color:#116352;background:#e1f4ec}
+    & .ex-badge.pending {background:#fff3dc;color:#875409}
+    & .ex-badge.returned,& .ex-badge.reversed {color:#942f45;background:#ffedf1}
+    & .ex-num {font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+    & .tr-table tbody td {max-width:215px}
+    & .ex-fund {border-block-start:1px solid var(--tr-line);padding-block:6px}
+    & .ex-values {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:8px 18px 18px}
+    & .ex-values>div {display:grid;align-content:start;justify-items:start;gap:3px;overflow-wrap:anywhere;font-weight:600}
+    & .ex-fund .ex-values>div:last-child strong {color:var(--tr-teal)}
+    & .ex-layout {display:grid;grid-template-columns:minmax(0,1fr) clamp(248px,26%,314px);gap:16px;align-items:start}
+    & .ex-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:18px}
+    & .ex-wide {grid-column:1/-1}
+    & .ex-side {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:17px}
+    & .ex-side p,.ex-side label {font-size:12px;color:var(--tr-muted);line-height:2}
+    & .ex-side details {border-block:1px solid var(--tr-line)}
+    & .ex-side details summary {color:#99394a}
+    & .ex-side details .tr-btn {margin-block:10px}
+    & .ex-selected,.ex-results button {display:flex;align-items:center;justify-content:space-between;font-size:13px;width:100%;padding-inline:12px;min-height:44px;gap:7px;overflow-wrap:anywhere}
+    & .ex-selected {background:#eff8f6;border:1px solid #bfddd5;border-radius:8px}
+    & .ex-results {margin-top:5px;border:1px solid var(--tr-line);border-radius:8px;max-height:210px;overflow:auto}
+    & .ex-results p {padding:10px}
+    & .ex-results button:hover,& .ex-results button:focus-visible {background:var(--tr-soft);outline-offset:-2px}
+    & .ex-party>span {font-size:12px;font-weight:600;display:block;margin-bottom:6px}
+    & .ex-methods {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
+    & .ex-methods button {border:1px solid var(--tr-line);border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;min-height:45px;padding:5px;font-size:12px}
+    & .ex-methods button[aria-pressed=true] {border-color:#57a69e;background:#ebf7f5;color:#085e5c;font-weight:700}
+    & .ex-methods button:hover {border-color:var(--tr-teal)}
+    & .ex-piece {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:7px}
+    & textarea {font:inherit;color:var(--tr-navy);width:100%;min-width:0;border:1px solid #cbdce6;resize:vertical;border-radius:8px;padding:8px}
+    & input[type=file] {font-size:12px;overflow:hidden}
+    & .ex-event {display:grid;gap:3px;border-inline-start:2px solid #b5dcd5;padding-inline-start:11px;font-size:12px}
+    & .ex-event small {font-size:11px}
+    & .ex-journal :is(th,td):not(:first-child) {text-align:end}
+    @media(min-width:1121px) and (min-height:680px) {
+        & .tr-editor + .ex-side {position:sticky;top:82px}
+    }
+    @media(max-width:1120px) {
+        & .ex-layout {grid-template-columns:minmax(0,1fr)}
+        & .ex-values {grid-template-columns:repeat(2,minmax(0,1fr))}
+        & .tr-register table.tr-table :is(td,th) {padding:10px 7px;font-size:12px}
+        & .tr-kpi {padding-inline:12px;gap:8px}
+        & .ex-summary strong {font-size:16px}
+    }
+    @media(max-width:740px) {
+        & .ex-summary .tr-totals {padding-block:3px}
+        & .tr-kpi {padding:9px 0}
+        & .tr-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+        & .tr-tabs button {font-size:12px;padding:4px;line-height:1.6}
+        & .tr-register table.tr-table tbody tr, & .tr-register table.tr-table tbody tr td {height:auto;min-width:0;max-width:none}
+        & .tr-register table.tr-table tbody tr td {padding:0;align-self:center}
+        & .tr-register table.tr-table tbody tr td:last-child:nth-child(odd) {grid-column:1/-1;text-align:end}
+        & .tr-register .tr-table .tr-link {min-height:44px}
+        & .tr-filters select {min-width:100px}
+        & .ex-journal.tr-table :is(td,th) {padding:9px 6px;font-size:11px;max-width:none;height:auto}
+        & .ex-journal {table-layout:fixed}
+        & .ex-fields {padding:14px;gap:12px}
+        & .ex-content {gap:12px}
+        & .tr-title .tr-mark {width:36px;height:36px}
+        & .tr-title h1 bdi {font-size:12px}
+        & .ex-values {padding-inline:13px;gap:12px}
+        & .tr-title>div {min-width:0;overflow-wrap:anywhere}
+        & .ex-liquidity summary {padding-inline:12px}
+    }
+    @media(max-width:510px) {
+        & .ex-fields {grid-template-columns:minmax(0,1fr)}
+        & .ex-methods {grid-template-columns:repeat(2,minmax(0,1fr))}
+        & .ex-methods button {font-size:11.5px}
+        & .tr-head .tr-actions {display:grid;grid-template-columns:minmax(0,1fr) auto}
+        & .tr-head .tr-actions>:only-child {grid-column:1/-1}
+        & .tr-period select {font-size:11.5px;padding-inline-start:28px}
+        & .tr-period svg {inset-inline-start:7px}
+        & .tr-kpi strong {font-size:15px}
+    }
+}

@@ -7,6 +7,8 @@ const normalize = (value) =>
         .replaceAll('ي', 'ی')
         .replaceAll('ك', 'ک');
 const encode = (point) => point.join(':');
+const decode = (key) => key.split(':').map(Number);
+const volume = (sets) => sets.reduce((n, set) => n * set.size, 1);
 
 export function catalogMatrix({ axes, selected, locked, shared = [] }) {
     const rowSize = 20,
@@ -30,6 +32,62 @@ export function catalogMatrix({ axes, selected, locked, shared = [] }) {
         sources: [],
         term: '',
         busy: false,
+        exact: false,
+        picks: axes.map(() => new Set()),
+        kept: new Set(),
+        queries: axes.map(() => ''),
+        shown: axes.map(() => 18),
+        adding: false,
+        onlyChosen: false,
+        beforeExact: null,
+        initPicker() {
+            this.startGroups();
+            if (this.kept.size) {
+                this.setExact(true);
+                this.onlyChosen = !this.locked.size;
+            }
+        },
+        openAdd(i) {
+            this.axisIndex = i;
+            this.newValue = '';
+            this.message = '';
+            this.share = false;
+            this.adding = true;
+        },
+        editAxes(wire) {
+            const changed =
+                selected.length !== this.chosen.size ||
+                selected.some((p) => !this.chosen.has(encode(p))) ||
+                (!this.exact &&
+                    this.nextAxis &&
+                    this.picks.some((s) => s.size));
+            if (
+                !changed ||
+                window.confirm(
+                    'با تغییر ویژگی‌ها، انتخاب‌های تأییدنشده کنار گذاشته می‌شوند. ادامه می‌دهید؟',
+                )
+            )
+                wire.closeMatrix();
+        },
+        get nextAxis() {
+            if (
+                this.exact ||
+                (this.kept.size && this.picks.every((s) => !s.size))
+            )
+                return '';
+            return this.axes[this.picks.findIndex((s) => !s.size)]?.name ?? '';
+        },
+        get ready() {
+            return this.chosen.size > 0 && !this.nextAxis && !this.busy;
+        },
+        get example() {
+            const first = this.chosen.values().next().value;
+            return first
+                ? decode(first)
+                      .map((v, i) => this.axes[i].values[v])
+                      .join(' / ')
+                : '';
+        },
         get compact() {
             return (
                 this.axes.reduce((n, axis) => n * axis.values.length, 1) <=
@@ -37,21 +95,102 @@ export function catalogMatrix({ axes, selected, locked, shared = [] }) {
             );
         },
         startGroups() {
-            if (this.compact && !this.chosen.size)
-                this.togglePoints(this.filteredPoints, true);
+            // A sparse selection must never silently become its full Cartesian product.
+            const sets = this.axes.map(() => new Set());
+            for (const key of this.chosen) {
+                if (!this.locked.has(key))
+                    decode(key).forEach((v, i) => sets[i].add(v));
+            }
+            if (volume(sets) === this.chosen.size - this.locked.size) {
+                this.picks = sets;
+                this.kept = new Set(this.locked);
+            } else {
+                this.picks = this.axes.map(() => new Set());
+                this.kept = new Set(this.chosen);
+            }
+        },
+        setExact(value) {
+            if (this.exact === value) return;
+            this.exact = value;
+            this.adding = false;
+            this.filter = '';
+            this.onlyChosen = false;
+            this.rowPage = this.colPage = 0;
+            this.message = '';
+            if (value) this.beforeExact = new Set(this.chosen);
+            else if (
+                this.beforeExact.size !== this.chosen.size ||
+                [...this.chosen].some((k) => !this.beforeExact.has(k))
+            )
+                this.startGroups();
+        },
+        optionsFor(i) {
+            const q = normalize(this.queries[i]);
+            return range(this.axes[i].values.length).filter(
+                (j) => !q || normalize(this.axes[i].values[j]).includes(q),
+            );
+        },
+        pick(i, v) {
+            this.pickValues(i, [v], !this.picks[i].has(v));
+        },
+        pickAll(i, add) {
+            this.pickValues(i, this.optionsFor(i), add);
+        },
+        pickValues(i, indices, add) {
+            const sets = this.picks.slice();
+            sets[i] = new Set(sets[i]);
+            for (const j of indices) {
+                if (add) sets[i].add(j);
+                else sets[i].delete(j);
+            }
+            this.updatePicks(sets);
+        },
+        allCombinations() {
+            this.updatePicks(
+                this.axes.map((a) => new Set(range(a.values.length))),
+            );
+        },
+        clearPicks() {
+            this.kept = new Set(this.locked);
+            this.updatePicks(this.axes.map(() => new Set()));
+        },
+        updatePicks(sets) {
+            const size = volume(sets);
+            const error =
+                'حداکثر ۱۰۰۰ تنوع مجاز است. گزینه‌های کمتری انتخاب کنید.';
+            // Test the size first, including incomplete choices with a large prefix.
+            if (size > limit) {
+                this.message = error;
+                return;
+            }
+            let points = size ? [[]] : [];
+            for (const set of sets) {
+                const values = [...set].sort((a, b) => a - b);
+                points = points.flatMap((p) => values.map((v) => [...p, v]));
+            }
+            const next = new Set([...this.kept, ...points.map(encode)]);
+            if (next.size > limit) {
+                this.message = error;
+                return;
+            }
+            this.chosen = next;
+            this.picks = sets;
+            this.message = '';
         },
         get filteredPoints() {
-            if (!this.compact) return [];
+            if (!this.compact && !this.onlyChosen) return [];
             const words = normalize(this.filter).split(/\s+/).filter(Boolean);
-            const points = this.axes.reduce(
-                (partial, axis) =>
-                    partial.flatMap((p) =>
-                        axis.values.map((_, i) => [...p, i]),
-                    ),
-                [[]],
-            );
-            if (!words.length) return points;
-            return points.filter((p) => {
+            const visible = this.onlyChosen
+                ? [...this.chosen].map(decode)
+                : this.axes.reduce(
+                      (partial, axis) =>
+                          partial.flatMap((p) =>
+                              axis.values.map((_, i) => [...p, i]),
+                          ),
+                      [[]],
+                  );
+            if (!words.length) return visible;
+            return visible.filter((p) => {
                 const text = normalize(
                     p.map((v, i) => this.axes[i].values[v]).join(' '),
                 );
@@ -207,6 +346,13 @@ export function catalogMatrix({ axes, selected, locked, shared = [] }) {
                 this.axes[i].values.push(result.value);
                 this.newValue = '';
                 this.share = false;
+                this.adding = false;
+                this.queries[i] = '';
+                if (!this.exact) {
+                    this.shown[i] = this.axes[i].values.length;
+                    this.pick(i, this.axes[i].values.length - 1);
+                    if (this.message) return;
+                }
                 if (i === 0) {
                     this.filter = '';
                     this.rowPage = this.pageCount('row') - 1;
@@ -228,21 +374,27 @@ export function catalogMatrix({ axes, selected, locked, shared = [] }) {
             }
         },
         async copy(wire) {
-            const points = await wire.copyCoordinates(Number(this.source));
-            const before = this.chosen.size;
-            if (this.merge(points.map(encode)))
-                this.message = points.length
-                    ? this.fa(this.chosen.size - before) +
-                      ' ترکیب تازه اضافه شد.'
-                    : 'ترکیب مشترکی با این محصول پیدا نشد.';
-        },
-        async apply(wire) {
-            if (this.busy) return;
+            if (this.busy || !this.source) return;
             this.busy = true;
             try {
-                await wire.applyMatrix(
-                    [...this.chosen].map((s) => s.split(':').map(Number)),
-                );
+                const points = await wire.copyCoordinates(Number(this.source));
+                const before = this.chosen.size;
+                if (this.merge(points.map(encode))) {
+                    if (!this.exact && points.length) this.initPicker();
+                    this.message = points.length
+                        ? this.fa(this.chosen.size - before) +
+                          ' ترکیب تازه اضافه شد.'
+                        : 'ترکیب مشترکی با این محصول پیدا نشد.';
+                }
+            } finally {
+                this.busy = false;
+            }
+        },
+        async apply(wire) {
+            if (!this.ready) return;
+            this.busy = true;
+            try {
+                await wire.applyMatrix([...this.chosen].map(decode));
             } finally {
                 this.busy = false;
             }

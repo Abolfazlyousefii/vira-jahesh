@@ -1,0 +1,263 @@
+/* Journal register, account register and their shared read-only document preview. */
+#jstudio .v4-app .acct.fr-register {
+    --fr-line: #d7e3eb;
+    --fr-soft: #f3f8fa;
+    --fr-teal: #096f6a;
+    --fr-tint: #e6f4f1;
+    --fr-dim: #526e7f;
+    gap: 12px;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+
+    & .acct-hero {background: none; padding: 2px 0 5px; border: 0; gap: 10px}
+    & .acct-title {gap: 10px}
+    & .acct-title h1 {font-size: 21px; line-height: 1.65}
+    & .acct-title p {font-size: 12px; color: var(--fr-dim); margin: 0}
+    & .acct-icon, & .fr-symbol {background: #e1efef; color: var(--fr-teal)}
+    & .acct-actions {gap: 7px}
+    & .acct-actions .acct-year {margin-inline-end: 6px}
+    & .acct-button {min-height: 39px; padding: 6px 11px; font-size: 12.5px; font-weight: 600; white-space: nowrap}
+    & .acct-small {min-height: 34px; padding: 4px 8px; font-size: 12px}
+    & .acct-card {min-width: 0; border-color: var(--fr-line); box-shadow: none}
+    & :is(button,input,select,a,summary):focus-visible {outline: 2px solid #098781; outline-offset: 1px}
+    & :is(input[type=search],input[type=text],select) {font-size: 12.5px; border-radius: 7px; min-height: 39px}
+    & :is(.fr-tools,.fr-find,.fr-tools-end,.fr-actions,.fr-clear,.fr-account-search,.fr-title,.fr-travel,.fr-applied,.fr-facts,.fr-period summary) {
+        display: flex; align-items: center; gap: 8px; min-width: 0;
+    }
+    & .fr-tools {padding: 12px 15px 9px; justify-content: space-between; flex-wrap: wrap}
+    & .acct-journal-statuses {background: #eff5f7; border: 1px solid #e0eaef; border-radius: 9px; gap: 3px; padding: 3px}
+    & .acct-journal-statuses button {font-size: 12.5px; min-height: 34px; gap: 8px; padding: 3px 12px; color: var(--fr-dim)}
+    & .acct-journal-statuses button[aria-pressed=true] {border-color: #bedbd9; color: #155756; background: white}
+    & .acct-journal-statuses button span, & .fr-toggle b {background: #deebef; padding: 0 6px; border-radius: 5px; color: #355668; font-size: 11.5px}
+    & .acct-journal-statuses button[aria-pressed=true] span, & .fr-toggle b {background: #dcf2ed; color: var(--fr-teal)}
+    & .fr-toggle[aria-expanded=true] {background: var(--fr-tint); color: var(--fr-teal); border-color: #a7d2ca}
+    & .fr-tools-end select {width: auto; min-width: 136px}
+    & .fr-find {padding: 0 15px 12px; gap: 14px}
+    & .acct-journal-search {flex: 1; min-width: 0; position: relative; display: block}
+    & .acct-journal-search svg {inset-block-start: 50%; transform: translateY(-50%)}
+    & .acct-journal-search input {width: 100%; padding-inline-start: 37px; background: #fcfdfe}
+    & .fr-count {font-size: 12px; color: var(--fr-dim); white-space: nowrap}
+    & .fr-clear {color: var(--fr-teal); gap: 3px; min-height: 34px; font-weight: 600; font-size: 12px; white-space: nowrap}
+    & .fr-clear svg, & .fr-clip {width: 15px; height: 15px}
+    & .fr-clip {display: inline-block; color: var(--fr-dim); margin-inline-start: 5px}
+    & .fr-filters {display:grid; grid-template-columns: 1.3fr 1.1fr repeat(2,1fr) auto; gap: 10px; align-items: start; padding: 12px 15px; border-top: 1px solid var(--fr-line); background: var(--fr-soft)}
+    & .fr-filters label {display:grid; gap: 4px; font-size:12px; min-width:0}
+    & .fr-filters input {text-align: center}
+    & .fr-filters .acct-button {margin-top: 25px}
+    & .fr-applied {flex-wrap: wrap; padding: 0 15px 12px}
+    & .fr-applied span {background: var(--fr-tint); color: var(--fr-teal); border-radius: 6px; font-size:12px; padding: 4px 9px}
+    & .fr-unequal {font-size:11px; font-weight:600; color:#aa3650}
+    & .fr-icon, & .fr-peek {display:inline-flex; align-items:center; justify-content:center; flex:none; color:var(--fr-teal); min-height:36px; border-radius:7px; font-size:12.5px; font-weight:600; gap:5px}
+    & .fr-icon {width:37px; height:37px; background:white; border:1px solid var(--fr-line)}
+    & .fr-icon svg, & .fr-peek svg, & .fr-period summary svg {width:17px; height:17px; flex:none}
+    & :is(.fr-icon,.fr-peek):not(:disabled):hover {background:var(--fr-tint); color:#075954; border-color:#a8d1c9}
+    & .fr-icon:disabled {opacity:.4; cursor:not-allowed}
+    & .fr-actions {gap:5px; margin:0}
+    & .acct-archive-action .fr-icon {width:34px; height:34px; min-height:34px; background:var(--fr-soft); border-color:transparent}
+    & .acct-archive-table .acct-table {min-width:0; width:100%; table-layout:fixed}
+    & .acct-archive-table tbody tr:hover, & .gl-table tbody tr:hover {background:#f1faf8}
+    & .acct-archive-table :is(td,th) {padding:8px 10px; height:auto; white-space:normal; overflow-wrap:anywhere; font-size:12.5px}
+    & :is(.gl-table,.acct-archive-table table) th {background:#e9f1f5; color:#395668; font-size:12px; font-weight:600}
+    & .acct-archive-table td small {font-size:11.5px; line-height:1.75}
+    & .acct-archive-table .acct-archive-description {min-width:0}
+    & .acct-archive-table .acct-archive-amount strong {font-size:14px}
+    & .acct-archive-table :is(td,th):first-child {width:11%}
+    & .acct-archive-table :is(td,th):nth-child(3) {width:16%}
+    & .acct-archive-table :is(td,th):nth-child(4) {width:10%}
+    & .acct-archive-table :is(td,th):nth-child(5) {width:15%}
+    & .acct-archive-table :is(td,th):nth-child(6) {width:10%}
+    & .acct-archive-table :is(td,th):last-child {width:150px}
+    & .acct-archive-description strong {display:inline; font-weight:600}
+    & .acct-archive-description small {display:block}
+    & .acct-tabs {width:fit-content; padding:4px; border-radius:9px}
+    & .acct-tabs a {min-height:34px; font-size:12.5px; padding:4px 12px}
+    & .gl-heading, & .gl-period, & .gl-tools {padding:10px 15px}
+    & .gl-options {padding:12px 15px 14px}
+    & .fr-account-search select {width:min(35%,225px)}
+    & .gl-list {gap:7px; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+    & .gl-list a {min-height:42px; font-size:12.5px; border-radius:7px}
+    & .gl-list a[data-level="1"] {color:var(--fr-teal); border-color:#cbebe5; background: #edf8f6}
+    & .gl-list a[data-level="2"] {color:var(--acct-navy); background:#f0f5f8}
+    & .gl-path a {font-size:13px}
+    & .fr-period summary {padding:9px 15px; font-size:12px; min-height:41px; color:var(--fr-dim); cursor:pointer; flex-wrap:wrap}
+    & .fr-period summary::-webkit-details-marker {display:none}
+    & .fr-period summary svg:last-child {margin-inline-start:auto}
+    & .fr-period[open] summary svg:last-child {transform: rotate(180deg)}
+    & .gl-period {border-top:1px solid var(--fr-line)}
+    & .gl-metrics > div {padding:10px 15px}
+    & .gl-metrics dd {font-size:16px}
+    & .gl-tools {gap:8px}
+    & .gl-tools input[type=search] {flex:1; min-width:130px}
+    & .gl-tools select {max-width:145px}
+    & .gl-tools h2 {font-size:14px}
+    & .gl-hint {background: #f2f7fa; color: var(--fr-dim); font-size:12px}
+    & .gl-hint .fr-clear {display:inline-flex; padding-inline-end:12px; min-height:24px}
+    & .gl-table td {font-size:12.5px; padding:7px 12px}
+    & .gl-table td:nth-child(n+3) {font-size:14px}
+    & .gl-table td:first-child small {display:block}
+    & .gl-table .gl-details {font-size:11.5px}
+}
+
+#jstudio .v4-app .acct.fr-register .fr-preview {
+    margin:auto; padding:0; width:min(780px,calc(100vw - 32px)); max-width:100%;
+    border:1px solid var(--fr-line); border-radius:14px; color:var(--acct-ink); background:white;
+    max-height:92dvh; overflow:hidden; box-shadow:0 12px 50px #102f4229; font-size:13px;
+    &::backdrop {background:#14374866}
+    & .fr-sheet {display:flex; flex-direction:column; max-height:calc(92dvh - 2px)}
+    & header, & footer {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:14px 18px; gap:8px; background:#f4f8fa; flex:none}
+    & header {border-bottom:1px solid var(--fr-line)}
+    & footer {border-top:1px solid var(--fr-line)}
+    & .fr-symbol {display:grid; place-items:center; width:40px; height:40px; border-radius:9px}
+    & .fr-symbol svg {width:20px; height:20px}
+    & h2 {font-size:17px}
+    & h3 {font-size:14px; font-weight:600; overflow-wrap:anywhere}
+    & .fr-info {padding:15px 18px}
+    & .fr-facts {margin-top:7px; color:var(--fr-dim); flex-wrap:wrap; gap:4px 18px; font-size:12px}
+    & .fr-facts b {font-weight:500; color:var(--acct-navy)}
+    & .fr-body {overflow:auto; overscroll-behavior:contain; min-height:0; overflow-wrap:anywhere}
+    & .fr-body a {display:inline-flex; align-items:center; gap:6px; color:var(--fr-teal); font-weight:600}
+    & .fr-body a:hover {text-decoration:underline}
+    & .fr-body a svg {width:14px; height:14px; flex:none}
+    & .fr-body .fr-party {display:flex; width:fit-content; color:var(--acct-blue); font-size:12px; font-weight:500}
+    & table.fr-lines {min-width:0; width:100%; table-layout:fixed; border-collapse:collapse; font-size:13px}
+    & .fr-lines :is(th,td) {height:auto; text-align:end; padding:10px 18px; border-block:1px solid var(--fr-line); font-size:13px; white-space:normal; overflow-wrap:anywhere}
+    & .fr-lines :is(th,td):first-child {width:52%; text-align:start}
+    & .fr-lines :is(th,td):last-child {color:#185883}
+    & .fr-lines thead th {position:sticky; top:0; z-index:1; color:#385768; font-weight:600; background:#e9f1f5; font-size:12px}
+    & .fr-lines tfoot :is(th,td) {background:#f4f8fa; font-weight:700}
+    & .fr-lines .fr-match {background:#f0faf7; box-shadow:inset -3px 0 var(--fr-teal)}
+    & .fr-lines td bdi {font-size:14px; font-weight:600}
+    & .fr-lines a bdi {font-size:12px; padding:1px 5px; background:var(--fr-soft); border-radius:4px}
+    & small {display:block; font-size:11.5px; color:var(--fr-dim)}
+    & .fr-advice {padding:9px 18px; background:#fff7e7; color:#82500f; font-size:12px}
+    & .fr-travel span {font-size:12px; color:var(--fr-dim)}
+}
+
+@media (min-width:761px) and (max-width:1180px) {
+    #jstudio .v4-app .acct.fr-register {
+        & .acct-archive-table :is(td,th) {font-size:12px; padding:8px 5px}
+        & .acct-archive-table :is(td,th):first-child {width:13%}
+        & .acct-archive-table :is(td,th):nth-child(4) {width:11%}
+        & .acct-archive-table :is(td,th):last-child {width:121px}
+        & .acct-archive-action .acct-button {padding-inline:6px}
+        & .acct-archive-action .acct-button svg {display:none}
+        & .acct-archive-amount bdi {font-size:12px}
+        & .acct-archive-table .acct-chip {padding:3px 5px; white-space:normal; line-height:1.55}
+        & .gl-table :is(td,th) {padding:7px; font-size:12px}
+        & .gl-tools {padding-inline:10px; gap:6px}
+        & .gl-tools select {max-width:110px}
+        & .gl-metrics > div {padding:10px}
+        & .gl-metrics dd {font-size:14px}
+        & .fr-filters {grid-template-columns:repeat(4,minmax(0,1fr)) auto; padding:10px}
+        & .fr-filters :is(input[type=text],select) {padding-inline:4px}
+        & .acct-tabs a {padding-inline:8px}
+        & .acct-journal-statuses button {padding-inline:9px}
+    }
+}
+@media (max-width:760px) {
+    #jstudio .v4-app .acct.fr-register {
+        gap:10px;
+        & .acct-hero {display:grid; grid-template-columns:1fr auto; gap:8px; padding:0}
+        & .acct-title {gap:7px}
+        & .acct-title h1 {font-size:17px}
+        & .acct-title p {display:none}
+        & .acct-icon {width:35px; height:35px}
+        & .acct-icon svg {width:18px; height:18px}
+        & .acct-hero .acct-actions {display:contents}
+        & .acct-hero .acct-primary {grid-row:1; grid-column:2; justify-self:end}
+        & .acct-hero .acct-year {grid-row:2; grid-column:1; margin:0; min-width:0}
+        & .acct-hero .acct-year span {display:none}
+        & .acct-button {min-height:42px; font-size:12px; padding-inline:8px}
+        & .fr-output {grid-row:2; grid-column:2; display:flex; gap:5px; justify-self:end}
+        & .fr-output .acct-button {width:43px; padding:0}
+        & .fr-output span {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+        & .fr-tools {padding:10px 10px 0; gap:8px}
+        & .fr-tools-end {width:100%; justify-content:space-between}
+        & .fr-tools-end select {flex:1}
+        & .acct-journal-statuses {width:100%; flex:1 1 100%; gap:2px}
+        & .acct-journal-statuses button {font-size:12px; gap:5px; padding-inline:4px; min-height:39px}
+        & .fr-find {padding:8px 10px 10px; gap:5px}
+        & .fr-count {display:none}
+        & :is(input[type=search],input[type=text],select) {min-height:42px}
+        & .fr-filters {grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px; gap:8px}
+        & .fr-filters .acct-button {grid-column:1/-1; margin-top:1px; width:100%}
+        & .fr-filters select {padding-inline:4px}
+        & .acct-archive-table tbody tr {gap:6px 8px; padding:12px}
+        & .acct-archive-table tbody tr td:nth-child(n) {width:auto; min-width:0; padding:0}
+        & .acct-archive-table .acct-archive-id {display:flex; align-items:center; gap:7px; flex-wrap:wrap}
+        & .acct-archive-table .acct-archive-id small {margin:0}
+        & .acct-archive-description {grid-column:1/-1}
+        & .acct-archive-table .acct-archive-party .acct-mobile-label, & .acct-archive-source .acct-mobile-label {display:none}
+        & .acct-archive-table .acct-archive-party {grid-row:3; grid-column:1; min-width:0}
+        & .acct-archive-table .acct-archive-source {grid-row:3; grid-column:2; justify-self:end}
+        & .acct-archive-table .acct-archive-action, & .acct-archive-table .acct-archive-amount {grid-row:4}
+        & .acct-archive-action .fr-icon, & .fr-icon {width:42px; height:42px}
+        & .acct-archive-action .acct-button {padding-inline:6px; min-height:42px}
+        & .acct-archive-action .acct-button svg {display:none}
+        & .acct-archive-amount .acct-mobile-label {margin:0}
+        & .gl-mobile-nav {grid-column:1/-1}
+        &.acct-ledger-page .acct-year {grid-column:1/-1}
+        & .gl-heading, & .gl-options, & .gl-period {padding:9px 10px}
+        & .fr-account-search {flex-wrap:wrap}
+        & .fr-account-search select {width:100%}
+        & .gl-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+        & .gl-list a {font-size:12px; padding:6px; gap:5px; min-height:44px}
+        & .gl-heading h2 {font-size:14px}
+        & .fr-period summary {gap:5px; padding-inline:10px; font-size:11.5px}
+        & .fr-period summary svg {width:14px; height:14px}
+        & .gl-metrics > div {padding:9px 10px}
+        & .gl-metrics dd {font-size:14px}
+        & .gl-metrics dt {font-size:11.5px}
+        & .gl-tools {display:grid; grid-template-columns:1fr 1fr; gap:7px; padding:9px 10px}
+        & .gl-tools .fr-actions {grid-column:2; grid-row:1; justify-self:end}
+        & .gl-tools input[type=search] {grid-row:2; grid-column:1/-1; width:100%; max-width:none}
+        & .gl-tools select {grid-row:3; width:100%; max-width:none}
+        & .gl-table tbody tr {padding:9px 11px}
+        & .gl-table tbody tr td:nth-child(n) {width:auto; padding:0; font-size:12.5px}
+        & .gl-table .fr-peek {min-height:34px}
+        & .fr-preview {width:calc(100vw - 20px)}
+        & .fr-preview :is(header,footer,.fr-info) {padding:11px 12px}
+        & .fr-preview footer {gap:6px}
+        & .fr-preview .fr-travel {gap:5px}
+        & .fr-preview .fr-symbol {display:none}
+        & .fr-preview .fr-lines thead {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden}
+        & .fr-preview .fr-lines, & .fr-preview .fr-lines :is(tbody,tfoot) {display:block; width:100%}
+        & .fr-preview .fr-lines tr {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:10px 13px; border-top:1px solid var(--fr-line)}
+        & .fr-preview .fr-lines :is(td,th):nth-child(n) {width:auto; border:0; padding:0; text-align:start}
+        & .fr-preview .fr-lines :is(td,th):first-child {grid-column:1/-1}
+        & .fr-preview .fr-lines [data-label]::before {content:attr(data-label); display:block; font-size:11px; font-weight:400; color:var(--fr-dim)}
+        & .fr-preview .fr-lines tfoot tr {background:var(--fr-soft)}
+    }
+    #jstudio .v4-app .pal .pal-register-tools:has(.pal-movement-search) {
+        display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px;
+        & :is(.pal-account-line,.pal-movement-search) {grid-column:1/-1; width:100%; max-width:none}
+        & select {width:100%; max-width:none; min-height:42px}
+    }
+}
+@media (max-width:365px) {
+    #jstudio .v4-app .acct.fr-register {
+        & .acct-journal-statuses button {font-size:11.5px; gap:3px; padding-inline:2px}
+        & .acct-journal-statuses button span {padding-inline:4px}
+        & .acct-hero .acct-button {font-size:11.5px; padding-inline:7px}
+        & .acct-title h1 {font-size:16px}
+        & .acct-hero .acct-icon, & .fr-period summary svg:first-child {display:none}
+        & .fr-preview footer {justify-content:center}
+        & .fr-preview .fr-travel .fr-icon {width:37px; height:40px}
+        & .fr-preview .acct-primary svg {display:none}
+    }
+}
+@media (min-width:761px) {
+    #jstudio .v4-app .acct.fr-register .fr-output {display:contents}
+}
+
+#jstudio .v4-app .pal .pal-register-hint {
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:4px 14px;
+    padding-block:5px;
+    color:#456478;
+    background:#f2f8fa;
+    & button {min-height:32px; white-space:nowrap; color:#08665f}
+    & span {flex:1 1 270px}
+}

@@ -219,3 +219,34 @@
     .v4-app .pal-register-tools select { max-width: 117px; }
 }
 @media (prefers-reduced-motion: reduce) { .v4-app .pal-button { transition: none; } }
+.v4-app .pal-movement-search {
+    min-height: 42px;
+    flex: 1 1 205px;
+    max-width: 310px;
+    min-width: 0;
+    padding: 8px 10px;
+    margin-inline-start: auto;
+    font-size: 12px;
+    border: 1px solid #cbdbe6;
+    color: var(--pal-ink);
+    background: #fff;
+    border-radius: 8px;
+}
+.v4-app .pal-filter-hint { margin: 0; padding: 7px 14px; color: #74532b; background: #fff7e8; font-size: 12px; }
+@media (max-width: 760px) {
+    .v4-app .pal-movement-search { min-height: 44px; flex-basis: 135px; max-width: none; }
+}
+.v4-app .pal-account-line .pal-document-link svg { width: 14px; height: 14px; display: inline-block; vertical-align: middle; }
+.v4-app .pal-document .pal-document-link { white-space: normal; }
+@media (max-width: 760px) {
+    .v4-app .pal-register-tools:has(.pal-movement-search) .pal-account-line { width: 100%; }
+    #jstudio .v4-app .pal-document-table .pal-table { display: block; min-width: 0; }
+    .v4-app .pal-document-table .pal-table :is(tbody,tfoot) { display: block; }
+    .v4-app .pal-document-table thead { clip-path: inset(50%); position: absolute; width: 1px; height: 1px; overflow: hidden; }
+    .v4-app .pal-document-table tr { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px 8px; padding: 10px; }
+    .v4-app .pal-document-table tr + tr { border-top: 1px solid var(--pal-border); }
+    #jstudio .v4-app .pal-document-table .pal-table :is(td,th) { height: auto; min-width: 0; padding: 0; border: 0; font-size: 12px; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+    .v4-app .pal-document-table tfoot { background: #eef4f7; }
+    .v4-app .pal-document-table tfoot th { grid-column: 1/-1; }
+    .v4-app .pal-document-table td[data-label]::before { content: attr(data-label); display: block; color: var(--pal-muted); font-weight: 400; font-size: 11px; }
+}

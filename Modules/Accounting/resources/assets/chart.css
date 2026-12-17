@@ -1,0 +1,245 @@
+#jstudio #chart-lab {
+    --cl-ink: #17384a;
+    --cl-fade: #566f82;
+    --cl-line: #d7e3eb;
+    --cl-soft: #f5f9fb;
+    --cl-accent: #056d68;
+    --cl-mint: #e6f5f1;
+    color: var(--cl-ink);
+    max-width: 1560px;
+    width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+    font-size: 13px;
+    line-height: 1.8;
+    container: chart / inline-size;
+    padding: 3px 0 24px;
+
+    & [x-cloak], &[x-cloak] {display: none !important}
+    & :is(h1,h2,p,small,strong,fieldset,legend) {margin: 0; padding: 0; line-height: 1.8; color: inherit; letter-spacing: normal}
+    & h1 {font-size: 22px; font-weight: 750}
+    & h2 {font-size: 13px; font-weight: 700}
+    & strong {font-weight: 650; font-size: 13px}
+    & p {color: var(--cl-fade); font-size: 12px}
+    & small {display: block; color: var(--cl-fade); font-size: 11.5px}
+    & svg {width: 17px; height: 17px; flex: none; stroke-width: 1.8}
+    & :is(button,input,select) {margin: 0; font: inherit; line-height: 1.65; color: inherit; min-width: 0; box-shadow: none; min-height: 0; max-width: 100%; letter-spacing: normal}
+    & button {display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 7px; text-align: center; white-space: normal; transition: background-color .14s, color .14s, border-color .14s}
+    & button:disabled, & :is(input,select):disabled, & input:read-only {cursor: default; opacity: .58}
+    & :focus-visible {outline: 2px solid #087f85; outline-offset: 2px}
+    & :is(.cl-hero,.cl-actions,.cl-line,.cl-title,.cl-tools,.cl-tabs,.cl-field,.cl-col-head,.cl-inspector,.cl-focus,.cl-meta,.cl-tags,.cl-dialog-head,footer,.cl-toast) {display: flex; align-items: center; gap: 10px}
+    & .cl-hero {justify-content: space-between; gap: 16px; flex-wrap: wrap}
+    & .cl-title {gap: 13px}
+    & :is(.cl-brand,.cl-emblem) {display: grid; place-items: center; color: var(--cl-accent); background: #dff0ee; width: 48px; height: 48px; border-radius: 13px; flex: none}
+    & .cl-brand svg {width: 25px; height: 25px}
+    & .cl-demo {color: #895006; background: #fff3da; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 6px}
+    & .cl-btn {min-height: 39px; padding: 7px 14px; background: white; border: 1px solid #cddce6; font-weight: 500; font-size: 12.5px; border-radius: 8px; white-space: nowrap}
+    & .cl-btn.cl-icon {padding: 0; width: 39px; color: var(--cl-fade)}
+    & .cl-btn.soft {color: var(--cl-accent); background: #f3fbf9; border-color: #b7ddd5}
+    & .cl-btn:hover:enabled {border-color: #7fb7b5; background: #eef9f8}
+    & .cl-btn.main {background: var(--cl-ink); color: white; border-color: var(--cl-ink); font-weight: 700}
+    & .cl-btn.main:hover:enabled {background: #23546a}
+    & .cl-small {width: 29px; height: 29px; border: 1px solid transparent; flex: none; color: var(--cl-fade)}
+    & .cl-small:hover:enabled {color: var(--cl-accent); border-color: #c1e3df; background: var(--cl-mint)}
+    & .cl-small svg {width: 15px; height: 15px}
+    & .cl-tabs {margin: 16px 0; border-bottom: 1px solid var(--cl-line); gap: 15px}
+    & .cl-tabs button {position: relative; font-size: 13px; font-weight: 500; color: var(--cl-fade); min-height: 46px; padding: 7px 12px; border-radius: 0}
+    & .cl-tabs button:is(:hover,[aria-current]) {color: var(--cl-accent)}
+    & .cl-tabs [aria-current] {font-weight: 700}
+    & .cl-tabs [aria-current]::after {position: absolute; content: ''; inset: auto 0 -1px; border-bottom: 3px solid var(--cl-accent); border-radius: 3px}
+    & .cl-board {background: white; border: 1px solid var(--cl-line); border-radius: 13px; box-shadow: 0 2px 4px #233e5004}
+    & .cl-tools {padding: 14px 16px; border-bottom: 1px solid var(--cl-line); gap: 12px; flex-wrap: wrap}
+    & .cl-tools > p {margin-inline-end: auto}
+    & .cl-tools select {width: auto; min-width: 155px}
+    & .cl-tools > label.cl-field {width: auto; max-width: 495px; margin-inline-end: auto}
+    & .cl-lookup {position: relative; flex: 1; min-width: 220px; max-width: 495px}
+    & .cl-field {flex: 1; gap: 9px; min-width: 160px; background: white; padding: 0 12px; height: 40px; color: var(--cl-fade); border: 1px solid #cddde8; border-radius: 8px; margin: 0}
+    & .cl-field:focus-within {border-color: #299590; box-shadow: 0 0 0 3px #00888013}
+    & .cl-field input {flex: 1; height: 36px; border: 0; border-radius: 0; padding: 0; outline: 0; font-size: 12.5px; background: none; box-shadow: none; color: var(--cl-ink)}
+    & input::placeholder {color: #758b9a; opacity: 1}
+    & kbd {font: 12px/21px sans-serif; text-align: center; min-width: 22px; border: 1px solid var(--cl-line); border-radius: 5px; color: var(--cl-fade); background: var(--cl-soft)}
+    & .cl-results {position: absolute; inset: calc(100% + 6px) 0 auto; max-height: min(335px,48vh); overflow: auto; background: white; border: 1px solid var(--cl-line); box-shadow: 0 14px 35px #0f395327; padding: 5px; border-radius: 10px; z-index: 20}
+    & .cl-results button {display: flex; width: 100%; text-align: right; justify-content: flex-start; padding: 8px 10px; gap: 10px}
+    & .cl-results button > small {margin-inline-start: auto; flex: none}
+    & .cl-results button:is([aria-selected=true],:hover) {background: var(--cl-mint)}
+    & .cl-meta {margin-inline-start: auto; color: var(--cl-fade); font-size: 12px; gap: 12px}
+    & .cl-meta b {color: var(--cl-ink); font-weight: 650}
+    & .cl-meta span+span {padding-inline-start: 12px; border-inline-start: 1px solid var(--cl-line)}
+    & .cl-steps {display: none}
+    & .cl-grid {display: grid; grid-template-columns: .87fr 1fr 1.15fr 1fr}
+    & .cl-col {min-width: 0}
+    & .cl-col+.cl-col {border-inline-start: 1px solid var(--cl-line)}
+    & .cl-col-head {height: 49px; background: var(--cl-soft); border-bottom: 1px solid #e1eaf0; padding: 0 12px; gap: 5px}
+    & .cl-col-head > span {color: #496577; margin-inline-end: auto; min-width: 22px; padding: 0 5px; background: #e7eef3; border-radius: 5px; font-size: 11.5px; text-align: center}
+    & .cl-col-head .cl-small:last-child {color: var(--cl-accent); background: white; border-color: var(--cl-line)}
+    & .cl-col-head .cl-small:last-child svg {width: 17px; height: 17px}
+    & .cl-filter input {width: 100%; padding: 4px 8px; height: 33px; border: 1px solid #8ebebc; border-radius: 6px; background: white; font-size: 12px}
+    & .cl-list {padding: 7px; height: clamp(294px,36vh,448px); overflow: auto; scrollbar-width: thin; scrollbar-color: #bbcdd7 transparent}
+    & .cl-choice {position: relative; width: 100%; min-height: 43px; padding: 8px 10px; margin-bottom: 3px; justify-content: flex-start; gap: 9px; text-align: right; line-height: 1.65; overflow-wrap: anywhere}
+    & .cl-choice svg {margin-inline-start: auto; width: 15px; height: 15px; color: #92a7b6}
+    & :is(.cl-choice,.cl-results button,.cl-samples) bdi {font-size: 12px; font-weight: 500; background: #eff4f7; border-radius: 5px; color: #496477; line-height: 22px; padding: 0 6px; min-width: 27px; text-align: center; flex: none}
+    & .cl-choice bdi {max-width: 44%; overflow-wrap: anywhere}
+    & .cl-choice:hover {background: #f2f7f9}
+    & .cl-choice[aria-pressed=true] {background: var(--cl-mint); color: #005e59; font-weight: 650; box-shadow: inset -3px 0 #139286}
+    & .cl-choice[aria-pressed=true] bdi {background: #ccebe5; color: #075e59}
+    & .cl-choice[aria-pressed=true] svg {color: currentColor}
+    & .cl-col:nth-child(3) .cl-choice[aria-pressed=true] {background: #086d69; color: white; box-shadow: none}
+    & .cl-col:nth-child(3) .cl-choice[aria-pressed=true] bdi {background: #ffffff29; color: white}
+    & .cl-inspector {padding: 17px 19px; background: #f8fbfc; border-top: 1px solid var(--cl-line); border-radius: 0 0 13px 13px; justify-content: space-between; gap: 14px}
+    & .cl-inspector > div {max-width: 28%; overflow-wrap: anywhere}
+    & .cl-inspector .cl-emblem {width: 37px; height: 37px; border-radius: 10px}
+    & .cl-inspector strong {display: block; margin-top: 2px; font-size: 12.5px}
+    & .cl-blank {text-align: center; padding: 45px 10px; color: var(--cl-fade)}
+    & .cl-blank svg {display: block; width: 24px; height: 24px; margin: 0 auto 10px; color: #8ca4b4}
+    & .cl-link {color: var(--cl-accent); font-size: 12px; padding: 4px 2px}
+    & .cl-link:hover {text-decoration: underline; text-underline-offset: 3px}
+    & .cl-row {display: grid; grid-template-columns: 1.15fr .9fr 1.6fr 58px; gap: 14px; align-items: center; padding: 12px 20px; overflow-wrap: anywhere}
+    & .cl-row+.cl-row {border-top: 1px solid #e6edf2}
+    & .cl-row > :last-child:not(select) {justify-self: center}
+    & .cl-row.cl-heading {background: var(--cl-soft); color: var(--cl-fade); font-weight: 500; font-size: 12px}
+    & .cl-map {grid-template-columns: 1.1fr .8fr 1.35fr}
+    & .cl-tags {flex-wrap: wrap; gap: 6px 12px}
+    & .cl-tag {display: inline-block; font-size: 12px; color: var(--cl-accent); padding: 2px 9px; background: var(--cl-mint); border-radius: 6px}
+    & .cl-tag.project {background: #ebf1ff; color: #305798}
+    & dialog {position: fixed; inset: 0; margin: auto; width: min(520px,calc(100vw - 24px)); max-width: none; max-height: 92dvh; padding: 0; border: 0; border-radius: 15px; color: var(--cl-ink); background: white; box-shadow: 0 25px 80px #102e4260; overscroll-behavior: contain}
+    & dialog::backdrop {background: #0c2e4666; backdrop-filter: blur(2px)}
+    & dialog:not([open]) {display: none}
+    & dialog form {margin: 0}
+    & .cl-dialog-head, & footer {position: sticky; z-index: 1; background: white; padding: 15px 20px}
+    & .cl-dialog-head {top: 0; justify-content: space-between; border-bottom: 1px solid var(--cl-line)}
+    & .cl-dialog-head h2 {font-size: 16px}
+    & .cl-body {padding: 20px; display: grid; grid-template-columns: 100%; gap: 15px}
+    & .cl-body p {line-height: 2; font-size: 13px}
+    & footer {bottom: 0; justify-content: flex-end; border-top: 1px solid var(--cl-line)}
+    & :is(dialog label,legend) {display: block; min-width: 0; color: var(--cl-ink); font-size: 12.5px; font-weight: 550; margin: 0}
+    & dialog label > span {color: var(--cl-fade); margin-inline-start: 4px; font-weight: 400}
+    & fieldset {border: none; min-width: 0}
+    & dialog input:not([type=checkbox]), & select {display: block; width: 100%; height: 40px; background-color: white; padding: 6px 10px; border: 1px solid #c9d9e3; border-radius: 7px; font-size: 13px; font-weight: 400; text-overflow: ellipsis}
+    & select {appearance: auto; background-image: none}
+    & dialog :is(input:not([type=checkbox]),select) {margin-top: 5px}
+    & :is(select:disabled,input:read-only:not([type=checkbox])) {background-color: var(--cl-soft); opacity: .8}
+    & .cl-pair {display: grid; grid-template-columns: 1fr 1fr; gap: 12px}
+    & .cl-pair.code {grid-template-columns: .55fr 1.45fr}
+    & .cl-switch {display: flex; padding: 4px; background: #edf3f6; border-radius: 9px}
+    & .cl-switch button {flex: 1; padding: 7px 3px; color: var(--cl-fade); font-size: 12.5px}
+    & .cl-switch button[aria-pressed=true] {background: white; box-shadow: 0 1px 3px #18394a24; color: var(--cl-accent); font-weight: bold}
+    & .cl-checks {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px 12px; margin-top: 6px}
+    & .cl-checks label {display: flex; align-items: center; flex-wrap: wrap; gap: 4px; cursor: pointer; min-height: 34px; overflow-wrap: anywhere}
+    & .cl-checks input {width: 16px; height: 16px; cursor: pointer; accent-color: var(--cl-accent); opacity: 1}
+    & .cl-checks label:has(:checked) span {color: var(--cl-accent); font-weight: 600}
+    & .cl-samples > div {display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--cl-line)}
+    & .cl-samples small {margin-inline-start: auto}
+    & .cl-feedback {background: var(--cl-mint); color: #08604b; padding: 10px 13px; border-radius: 7px; font-size: 12.5px}
+    & .cl-feedback.error {background: #fff0ef; color: #a63237; margin: 0 20px 15px}
+    & .cl-toast {position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); max-width: 90vw; width: max-content; z-index: 60; background: var(--cl-ink); color: white; box-shadow: 0 8px 26px #17384a22; padding: 10px 18px; border-radius: 9px; pointer-events: none}
+
+    @container chart (max-width: 960px) {
+        & .cl-tabs {gap: 5px; justify-content: space-between}
+        & .cl-tabs button {font-size: 12px; padding-inline: 5px}
+        & .cl-col-head {padding: 0 7px; gap: 3px}
+        & .cl-col-head h2 {font-size: 12px}
+        & .cl-col-head span {display: none}
+        & .cl-col-head button:first-of-type {margin-inline-start: auto}
+        & .cl-list {padding: 5px}
+        & .cl-choice {font-size: 12px; gap: 6px; padding: 8px 6px}
+        & .cl-choice svg {display: none}
+        & .cl-inspector {padding: 13px 10px; gap: 10px}
+        & .cl-emblem {display: none}
+        & .cl-inspector .cl-btn {padding-inline: 9px}
+        & .cl-meta {display: none}
+        & .cl-tools {justify-content: space-between}
+        & .cl-tools .cl-lookup {max-width: none}
+        & .cl-title .cl-brand {display: none}
+    }
+    @container chart (710px <= width <= 960px) {
+        & .cl-grid {grid-template-columns: .94fr .98fr 1.06fr 1.02fr}
+        & .cl-col-head {padding-inline: 5px; gap: 1px}
+        & .cl-col-head .cl-small {width: 26px}
+        & .cl-col-head h2 {font-size: 11.5px}
+    }
+    @container chart (max-width: 709px) {
+        & .cl-hero {align-items: stretch; flex-direction: column; gap: 12px}
+        & .cl-title .cl-brand {display: grid; width: 42px; height: 42px}
+        & h1 {font-size: 19px}
+        & .cl-actions {justify-content: flex-start; gap: 7px}
+        & :is(.cl-btn,.cl-small) {min-height: 42px}
+        & .cl-btn {font-size: 12px; padding-inline: 11px}
+        & .cl-btn.cl-icon {width: 42px}
+        & .cl-small {width: 38px; min-height: 38px}
+        & .cl-tabs {display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #e6edf2; border-radius: 10px; padding: 4px; border: 0; margin: 15px 0 12px}
+        & .cl-tabs button {min-height: 42px; border-radius: 7px; padding: 6px 2px; gap: 5px}
+        & .cl-tabs [aria-current] {background: white; box-shadow: 0 1px 2px #17384a15}
+        & .cl-tabs [aria-current]::after {display: none}
+        & .cl-tools {padding: 11px; gap: 10px}
+        & .cl-lookup {min-width: 0; flex: 1 1 200px}
+        & .cl-field {min-width: 0; height: 42px; padding: 0 8px}
+        & .cl-tools .cl-meta {display: flex; margin: 0; gap: 6px; font-size: 11.5px}
+        & .cl-meta span+span {padding-inline-start: 6px}
+        & kbd {display: none}
+        & .cl-tools .cl-btn {min-height: 38px}
+        & .cl-steps {display: grid; grid-template-columns: repeat(4,1fr); gap: 3px; padding: 7px; border-bottom: 1px solid var(--cl-line)}
+        & .cl-steps button {display: block; padding: 6px 3px; color: var(--cl-fade); font-size: 11.5px}
+        & .cl-steps strong {display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--cl-ink)}
+        & .cl-steps button[aria-current] {background: var(--cl-mint); color: var(--cl-accent)}
+        & .cl-grid {display: block}
+        & .cl-col:not(.current) {display: none}
+        & .cl-col+.cl-col {border: 0}
+        & .cl-col-head {padding: 0 10px; gap: 6px; height: 52px}
+        & .cl-col-head h2 {font-size: 13px}
+        & .cl-col-head span, & .cl-choice svg {display: block}
+        & .cl-filter input {height: 40px}
+        & .cl-list {padding: 7px; height: auto; max-height: max(300px,45dvh)}
+        & .cl-choice {font-size: 13px; padding: 9px 10px; min-height: 44px; gap: 10px}
+        & .cl-inspector {display: grid; grid-template-columns: 1fr 1fr; padding: 14px}
+        & .cl-inspector > div {max-width: none}
+        & .cl-inspector button {grid-column: span 2}
+        & .cl-row.cl-heading {display: none}
+        & .cl-row {grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; padding: 13px}
+        & .cl-row:not(.cl-map)>:is(:nth-child(2),:nth-child(3)) {grid-column: 1}
+        & .cl-row:not(.cl-map)>.cl-small {grid-area: 1/2}
+        & .cl-map select {grid-column: span 2}
+        & .cl-tools > p {flex-basis: 100%}
+        & .cl-body {padding: 15px}
+        & .cl-checks {grid-template-columns: repeat(2,minmax(0,1fr))}
+        & .cl-checks label {min-height: 40px}
+    }
+    @container chart (max-width: 465px) {
+        & .cl-title .cl-brand {display: none}
+        & .cl-actions .cl-btn:last-child {margin-inline-start: auto}
+        & .cl-tools > :is(.cl-lookup,.cl-field) {flex: 1 1 100%}
+        & .cl-tools > select {min-width: 0; flex: 1}
+        & .cl-tabs button {font-size: 11.5px}
+        & .cl-tabs svg {width: 15px; height: 15px}
+        & .cl-body :is(input:not([type=checkbox]),select) {height: 44px}
+        & .cl-dialog-head, & footer {padding: 10px 14px}
+    }
+    @container chart (max-width: 345px) {
+        & .cl-tabs svg, & .cl-actions button:nth-child(2) svg, & .cl-tools .cl-meta {display: none}
+        & .cl-actions {gap: 5px}
+        & .cl-btn {padding-inline: 8px; gap: 5px; font-size: 11.5px}
+        & .cl-tools > .cl-btn.soft {flex: 1}
+        & .cl-pair:not(.code) {grid-template-columns: 1fr}
+    }
+    @media (prefers-reduced-motion: reduce) {
+        & *, & *::before, & *::after {transition: none !important; animation: none !important}
+    }
+}
+
+#jstudio .acct-entry-party .acct-dimension {display:block; min-width:0}
+#jstudio .acct-entry-party :is(button,.acct-dimension) + .acct-dimension {margin-top:5px}
+#jstudio .acct-entry-party .acct-dimension select {
+    width:100%; min-width:0; min-height:40px; padding:5px 8px; border:1px solid var(--acct-border);
+    border-radius:7px; color:var(--acct-ink); background:white; font:inherit; text-overflow:ellipsis;
+}
+
+#jstudio #chart-lab .cl-more {display:flex; margin:10px auto}
+#jstudio [data-chart-nav] .acct-book-menu {display:none}
+@media (max-width:640px) {
+    #jstudio [data-chart-nav]:not(.is-expanded) a {display:none}
+    #jstudio [data-chart-nav] .acct-book-menu {
+        display:flex; flex:1 0 100%; align-items:center; gap:9px; min-height:44px;
+        padding-inline:10px; font-size:12px; color:var(--acct-navy); background:none; border:none;
+    }
+    #jstudio [data-chart-nav] .acct-book-menu svg:last-child {margin-inline-start:auto}
+    #jstudio [data-chart-nav].is-expanded .acct-book-menu svg:last-child {transform:rotate(180deg)}
+}

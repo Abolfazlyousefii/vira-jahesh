@@ -24,6 +24,7 @@
                     </td>
                     <td class="acct-archive-description">
                         <strong>{{ $item->description }}</strong>
+                        @if($item->evidence_path)<i class="fr-clip" data-lucide="paperclip" aria-label="دارای پیوست" title="دارای پیوست"></i>@endif
                         @if($item->reference)<small>مرجع <bdi>{{ $item->reference }}</bdi></small>@endif
                     </td>
                     <td class="acct-archive-party">
@@ -45,11 +46,12 @@
                     </td>
                     <td class="acct-archive-source">
                         <span class="acct-mobile-label">منشأ</span>
-                        <span class="acct-chip" @if($item->reverses_id) data-state="reversal" @endif>{{ $item->reverses_id ? 'سند معکوس' : 'ثبت دستی' }}</span>
+                        <span class="acct-chip" @if($item->reverses_id) data-state="reversal" @endif>{{ \Modules\Accounting\Actions\FiscalClosing::label($item) }}</span>
                     </td>
                     <td class="acct-archive-amount">
                         <span class="acct-mobile-label">مبلغ به تومان</span>
                         @if($hasDifference)
+                            <span class="fr-unequal">نامتوازن</span>
                             <small>بدهکار <bdi class="acct-num" dir="ltr">{{ Ledger::formatAmount($item->total_debit) }}</bdi></small>
                             <small>بستانکار <bdi class="acct-num" dir="ltr">{{ Ledger::formatAmount($item->total_credit) }}</bdi></small>
                         @else
@@ -58,10 +60,18 @@
                     </td>
                     <td class="acct-archive-state"><span class="acct-chip" data-state="{{ $item->status }}">{{ $item->status === 'posted' ? 'قطعی' : 'پیش‌نویس' }}</span></td>
                     <td class="acct-archive-action">
+                        <div class="fr-actions">
+                        @if($tab === 'journals')
+                            <button type="button" class="fr-icon" aria-haspopup="dialog" title="پیش‌نمایش سند" aria-label="پیش‌نمایش {{ $item->number ?: $item->description }}"
+                                @click="opener=$el; $wire.previewJournal({{ $item->id }})" wire:loading.attr="disabled" wire:target="previewJournal">
+                                <i data-lucide="eye" aria-hidden="true"></i>
+                            </button>
+                        @endif
                         <a class="acct-button acct-small" href="{{ $href }}" aria-label="مشاهدهٔ {{ $item->description }}">
                             {{ $item->status === 'draft' && $canWrite && ! $year->closed_at ? 'ادامهٔ ثبت' : 'مشاهده' }}
                             <i data-lucide="chevron-left" aria-hidden="true"></i>
                         </a>
+                        </div>
                     </td>
                 </tr>
             @endforeach

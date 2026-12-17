@@ -22,7 +22,7 @@ final class PartyLedgerReport
 
     public const BALANCES = ['all' => 'همهٔ مانده‌ها', 'debit' => 'بدهکار', 'credit' => 'بستانکار', 'zero' => 'تسویه'];
 
-    public const SOURCES = ['all' => 'همهٔ اسناد', 'manual' => 'ثبت دستی', 'reversal' => 'سند معکوس'];
+    public const SOURCES = ['all' => 'همهٔ اسناد'] + JournalArchive::SOURCES;
 
     public const SORTS = ['name' => 'p.name', 'opening' => 'x.opening', 'debit' => 'x.debit', 'credit' => 'x.credit', 'closing' => 'x.closing'];
 
@@ -106,12 +106,9 @@ final class PartyLedgerReport
         $roles = $this->lines()->where('l.party_id', $partyId)->distinct()->pluck('a.code')->all();
         abort_unless(isset(self::ROLES[$side]) && in_array(self::ROLES[$side][0], $roles, true), 404);
         $code = self::ROLES[$side][0];
-        $party = Party::query()->findOrFail($partyId);
-        $summary = $this->lines($period)->where('l.party_id', $partyId)->where('a.code', $code)
-            ->selectRaw('COUNT(*) AS entries, COALESCE(SUM(CASE WHEN j.document_date < ? THEN CAST(l.debit AS SIGNED) - CAST(l.credit AS SIGNED) ELSE 0 END), 0) AS opening', [$period->from])
-            ->selectRaw('COALESCE(SUM(CASE WHEN j.document_date >= ? THEN l.debit ELSE 0 END), 0) AS debit', [$period->from])
-            ->selectRaw('COALESCE(SUM(CASE WHEN j.document_date >= ? THEN l.credit ELSE 0 END), 0) AS credit', [$period->from])
-            ->selectRaw('COALESCE(SUM(CAST(l.debit AS SIGNED) - CAST(l.credit AS SIGNED)), 0) AS closing')->first();
+        $party = Party::query()->leftJoin('party_profiles as pp', 'pp.party_id', '=', 'parties.id')
+            ->select('parties.*', 'pp.archived_at')->findOrFail($partyId);
+        $summary = LedgerMovements::totals($this->lines($period)->where('l.party_id', $partyId)->where('a.code', $code), $period);
 
         return [
             'party' => $party, 'account' => DB::table('accounting_accounts')->where('book_id', self::BOOK)->where('code', $code)->first(),
@@ -119,28 +116,17 @@ final class PartyLedgerReport
         ];
     }
 
-    public function movements(int $partyId, string $side, stdClass $period, string $source = 'all'): Builder
+    public function movements(int $partyId, string $side, stdClass $period, string $source = 'all', string $search = '', string $flow = 'all'): Builder
     {
         abort_unless(isset(self::ROLES[$side]), 404);
-        $running = $this->lines($period)->where('l.party_id', $partyId)->where('a.code', self::ROLES[$side][0])
-            ->select('l.id', 'l.debit', 'l.credit', 'l.note', 'j.id as journal_id', 'j.number', 'j.document_date', 'j.description', 'j.reverses_id', 'origin.number as reference_number')
-            ->leftJoin('accounting_journals as origin', 'origin.id', '=', 'j.reverses_id')
-            ->selectRaw('SUM(CAST(l.debit AS SIGNED) - CAST(l.credit AS SIGNED)) OVER (ORDER BY j.document_date, j.number, l.id ROWS UNBOUNDED PRECEDING) AS running');
+        $lines = $this->lines($period)->where('l.party_id', $partyId)->where('a.code', self::ROLES[$side][0]);
 
-        $query = DB::query()->fromSub($running, 'movement')->where('document_date', '>=', $period->from)
-            ->orderBy('document_date')->orderBy('number')->orderBy('id');
-        match ($source) {
-            'manual' => $query->whereNull('reverses_id'),
-            'reversal' => $query->whereNotNull('reverses_id'),
-            default => null,
-        };
-
-        return $query;
+        return LedgerMovements::rows($lines, $period, $source, $search, $flow);
     }
 
-    public function preview(int $journalId, int $partyId, string $side, stdClass $period, string $source): array
+    public function preview(int $journalId, int $partyId, string $side, stdClass $period, string $source, string $search = '', string $flow = 'all'): array
     {
-        abort_unless($this->movements($partyId, $side, $period, $source)->where('journal_id', $journalId)->exists(), 404);
+        abort_unless($this->movements($partyId, $side, $period, $source, $search, $flow)->where('journal_id', $journalId)->exists(), 404);
         $document = app(Ledger::class)->journal($journalId);
         $lines = DB::table('accounting_lines as l')->join('accounting_accounts as a', 'a.id', '=', 'l.account_id')
             ->where('l.journal_id', $journalId)->orderBy('l.id')->get(['l.*', 'a.code', 'a.name']);
@@ -170,16 +156,7 @@ final class PartyLedgerReport
 
     private function lines(?stdClass $period = null): Builder
     {
-        AccountingAccess::check();
-        $query = DB::table('accounting_lines as l')->join('accounting_journals as j', 'j.id', '=', 'l.journal_id')
-            ->join('accounting_years as y', 'y.id', '=', 'j.year_id')->join('accounting_accounts as a', 'a.id', '=', 'l.account_id')
-            ->where('y.book_id', self::BOOK)->where('a.book_id', self::BOOK)->where('a.level', 3)
-            ->where('j.status', 'posted')->whereNotNull('l.party_id')->whereIn('a.code', array_column(self::ROLES, 0));
-        if ($period) {
-            $query->where('j.year_id', $period->id)->where('j.document_date', '<=', $period->to);
-        }
-
-        return $query;
+        return LedgerMovements::posted($period)->whereNotNull('l.party_id')->whereIn('a.code', array_column(self::ROLES, 0));
     }
 
     private function search(Builder $query, string $search): Builder

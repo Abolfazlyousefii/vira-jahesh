@@ -82,7 +82,9 @@
             <div x-show="!past">
                 @if($notice)<div class="ar-note ar-success" role="status" tabindex="-1" x-init="$nextTick(()=>$el.focus())"><i data-lucide="check-circle-2"></i>{{ $notice }}</div>@endif
                 @if($saleSimulation && !$restoring)<p class="ar-note ar-warn">این نسخه برای آزمون ذخیره شده بود. تا تأیید دوباره، این عملیات با پیش‌فرض دفتر ثبت می‌شود.</p>@endif
-                @if($prepared)<div class="ar-note ar-warn"><i data-lucide="book-open"></i>تنظیمات ذخیره می‌شود. در این مرحله از {{ $operation==='cost'?'خروج انبار':'فاکتور' }} سند واقعی صادر نمی‌شود.</div>@endif
+                @if($operation==='cost')
+                    <div class="ar-note"><i data-lucide="book-open"></i>این قاعده هنگام تأیید سند بهای خروج در ارزش‌گذاری موجودی اعمال می‌شود. ثبت سند، تعداد موجودی را تغییر نمی‌دهد.</div>
+                @elseif($prepared)<div class="ar-note ar-warn">این قاعده فقط پیش‌نمایش دارد.</div>@endif
                 @if($restoring)
                     <div class="ar-note ar-warn" role="status">پس از تأیید، این عملیات دوباره از حساب‌های پیش‌فرض دفتر استفاده می‌کند.
                         <button type="button" class="ar-link" wire:click="choose('{{ $operation }}')">انصراف</button>

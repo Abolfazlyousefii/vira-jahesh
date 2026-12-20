@@ -10,6 +10,8 @@ export default defineConfig({
                 'resources/css/vira-print.css',
                 'resources/css/vira-form-feedback.css',
                 'resources/js/app.js',
+                'Modules/Accounting/resources/js/valuation.js',
+                'Modules/Accounting/resources/css/valuation.css',
                 'Modules/Accounting/resources/js/purchases.js',
                 'Modules/Accounting/resources/css/purchases.css',
                 'resources/js/persian-form-validation.js',

@@ -1,0 +1,1051 @@
+@import './purchases.css';
+#valuation-app {
+    .vbody {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .metrics {
+        margin: 0;
+    }
+    .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(335px, 1fr);
+        gap: 18px;
+    }
+    .split .panel {
+        display: flex;
+        flex-direction: column;
+    }
+    .split .bar,
+    .panel .bar {
+        padding-block: 9px;
+    }
+    .panel .bar .btn:not(.primary, .secondary),
+    td .link {
+        min-height: 32px;
+        padding: 4px 7px;
+    }
+    .panel .bar .quiet {
+        font-size: 12px;
+        color: var(--muted);
+    }
+    .plot {
+        padding: 13px 21px 12px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .plot > svg {
+        width: 100%;
+        max-height: 200px;
+        display: block;
+        overflow: visible;
+    }
+    .plot text {
+        text-anchor: middle;
+        font: 12px Vazir;
+        fill: #5b7585;
+    }
+    .plot g:hover rect {
+        fill: #086f6d12;
+    }
+    .plot-head,
+    .axis,
+    .key,
+    .task,
+    .delta,
+    footer,
+    .strip {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+    .plot-head,
+    .axis {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        color: var(--muted);
+        font-size: 12px;
+    }
+    #point strong {
+        font-size: 14px;
+        color: var(--teal);
+    }
+    .axis {
+        font-size: 11px;
+    }
+    .key i {
+        background: #128375;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 4px #e7f4ef;
+    }
+    .tasks {
+        padding-inline: 16px;
+        flex: 1;
+        display: grid;
+    }
+    .task,
+    .delta {
+        border: 0;
+        width: 100%;
+        border-radius: 0;
+        font-size: 13px;
+        padding: 10px 3px;
+        text-align: right;
+        min-height: 56px;
+        color: var(--ink);
+    }
+    .task + .task {
+        border-top: 1px solid #e6edf2;
+    }
+    .task b,
+    .delta b {
+        margin-inline-start: auto;
+        font-size: 14px;
+    }
+    .task:hover,
+    .delta:hover {
+        background: #edf7f7;
+    }
+    .task > svg,
+    .delta > svg {
+        color: #577788;
+    }
+    .task .avatar {
+        width: 33px;
+        height: 33px;
+    }
+    .delta {
+        padding: 12px 19px;
+        background: #f7fafc;
+        border-top: 1px solid var(--line);
+        color: var(--teal);
+    }
+    .delta b {
+        color: var(--ink);
+    }
+    .positive {
+        color: var(--green);
+    }
+    .negative {
+        color: var(--rose);
+    }
+
+    .strip {
+        gap: 0;
+        padding: 17px 0;
+        border-bottom: 1px solid var(--line);
+        background: #f9fbfd;
+    }
+    .strip > div {
+        flex: 1;
+        display: grid;
+        gap: 4px;
+        padding: 0 18px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+    .strip > div + div {
+        border-inline-start: 1px solid var(--line);
+    }
+    .strip b {
+        font-size: 16px;
+        color: var(--ink);
+    }
+    .sub {
+        margin: 18px 0 10px;
+        font-size: 14px;
+    }
+    .bar > select,
+    .filters label select,
+    .filters > select {
+        width: auto;
+    }
+    .filters {
+        flex-wrap: wrap;
+    }
+    .filters label:not(.finder) {
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .filters .finder {
+        min-width: 145px;
+    }
+    .pricebar {
+        background: #f7fafc;
+    }
+    .tick {
+        gap: 10px;
+    }
+    .pricebar .tick,
+    input[type='checkbox'] {
+        cursor: pointer;
+    }
+    #result,
+    .correction {
+        margin: 10px 0 14px;
+    }
+    .move {
+        padding-inline: 0;
+    }
+    .move + .notice {
+        margin: 12px 0;
+    }
+    .move .field {
+        font-size: 13px;
+    }
+    dialog .notice {
+        margin-top: 12px;
+    }
+    dialog small,
+    td small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+    }
+    table tr:last-child td {
+        border-bottom: 0;
+    }
+    .more {
+        flex-direction: row-reverse;
+    }
+    .more svg {
+        width: 15px;
+    }
+    footer {
+        justify-content: center;
+        color: var(--muted);
+        margin-top: 17px;
+        font-size: 12px;
+    }
+    .nav-modal .brand,
+    .nav-modal .nav-label {
+        display: none;
+    }
+    .nav-modal .railfoot {
+        margin-top: 15px;
+    }
+    .nav-modal .nav-label {
+        margin-top: 0;
+    }
+    dialog .tabs {
+        padding-inline: 0;
+    }
+    dialog .summaryline {
+        gap: 12px;
+    }
+    .btn:disabled {
+        opacity: 1;
+        background: #d9e4eb;
+        color: #466273;
+        border-color: #cedde6;
+        cursor: not-allowed;
+    }
+    @media (max-width: 1280px) {
+        td,
+        th {
+            padding-inline: 7px;
+            font-size: 12px;
+        }
+        td:first-child,
+        th:first-child {
+            padding-inline-start: 12px;
+        }
+        td:last-child,
+        th:last-child {
+            padding-inline-end: 12px;
+        }
+        td strong {
+            font-size: 13px;
+        }
+        td .btn {
+            font-size: 12px;
+        }
+        .split {
+            grid-template-columns: minmax(0, 1.45fr) minmax(305px, 1fr);
+        }
+        .plot {
+            padding-inline: 15px;
+        }
+    }
+    @media (max-width: 1110px) {
+        td .avatar {
+            display: none;
+        }
+        .split {
+            gap: 12px;
+        }
+        .task,
+        .delta {
+            font-size: 12px;
+        }
+        .metrics .metric-count {
+            display: none;
+        }
+        .plot-head,
+        .axis {
+            font-size: 11px;
+        }
+    }
+    @media (max-width: 800px), (min-width: 921px) and (max-width: 1000px) {
+        .split {
+            grid-template-columns: 1fr;
+        }
+        .plot > svg {
+            max-height: 190px;
+        }
+    }
+    @media (max-width: 760px), (min-width: 921px) and (max-width: 985px) {
+        .responsive td:first-child {
+            grid-column: 1/-1;
+        }
+        .responsive td .avatar {
+            display: flex;
+        }
+        .responsive td .link {
+            padding-inline: 0;
+            margin: 0;
+            justify-content: flex-start;
+            min-height: 39px;
+        }
+        .responsive td:first-child:has(.identity)::before {
+            display: none;
+        }
+        .responsive .identity {
+            gap: 10px;
+        }
+        .responsive td:has(> .btn)::before {
+            display: none;
+        }
+        .responsive td:has(> .btn) {
+            align-self: end;
+        }
+        .responsive td .identity small {
+            display: inline-block;
+            margin-inline-start: 7px;
+        }
+        .responsive tr {
+            gap: 8px 12px;
+        }
+        .responsive tr:nth-child(even) {
+            background: #f7fafc;
+        }
+        .vbody {
+            gap: 12px;
+        }
+        .tabs {
+            flex-wrap: wrap;
+            gap: 3px 16px;
+            padding-inline: 12px;
+        }
+        .tabs button {
+            flex: none;
+        }
+        .strip {
+            flex-wrap: wrap;
+            padding: 12px;
+            gap: 10px 16px;
+        }
+        .strip > div {
+            padding: 0;
+            flex: 1 1 115px;
+        }
+        .strip > div + div {
+            border-inline-start: none;
+        }
+        .strip b {
+            font-size: 14px;
+        }
+        .filters > select,
+        .filters label {
+            flex: 1;
+        }
+        .filters .finder {
+            flex-basis: 100%;
+            max-width: none;
+        }
+        .filters > .btn {
+            width: auto;
+        }
+        .filters label select {
+            flex: 1;
+        }
+        .panel .bar {
+            gap: 7px;
+        }
+        .bar h2 {
+            font-size: 14px;
+        }
+        .crumb .mobile {
+            width: 38px;
+        }
+        .plot text {
+            font-size: 17px;
+        }
+        .axis {
+            font-size: 11px;
+        }
+        footer {
+            align-items: flex-start;
+        }
+        footer svg {
+            flex: none;
+        }
+        .pricebar .btn {
+            width: 100%;
+        }
+        .panel .bar .btn,
+        .panel .bar select {
+            font-size: 12px;
+        }
+    }
+    @media (max-width: 520px) {
+        .grid.fields {
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .grid .field:first-child {
+            grid-column: 1/-1;
+        }
+        .grid select,
+        .grid input {
+            font-size: 13px;
+            padding-inline: 7px;
+        }
+        .plot-head {
+            gap: 6px;
+        }
+        .metric strong {
+            font-size: 16px;
+        }
+        .bar .identity {
+            flex: 1 0 100%;
+        }
+        .tabs .btn {
+            font-size: 12px;
+        }
+        .plot {
+            gap: 11px;
+        }
+        .task .avatar {
+            width: 29px;
+            height: 29px;
+        }
+        dialog .summaryline {
+            flex-wrap: wrap;
+        }
+    }
+    @media (max-width: 370px) {
+        .crumb > strong {
+            font-size: 12px;
+        }
+        .demo svg,
+        .title > .symbol {
+            display: none;
+        }
+        .btn {
+            font-size: 12px;
+            padding-inline: 10px;
+        }
+        .task,
+        .delta {
+            font-size: 11.5px;
+            gap: 5px;
+        }
+        .delta b {
+            font-size: 12px;
+        }
+        .strip > div {
+            flex: 1 1 102px;
+        }
+        .strip b {
+            font-size: 13px;
+        }
+        .grid.fields {
+            grid-template-columns: 1fr;
+        }
+        .panel .bar {
+            padding-inline: 12px;
+        }
+        .panel .bar .btn {
+            padding-inline: 7px;
+        }
+        .modalbody {
+            padding-inline: 12px;
+        }
+    }
+    @media print {
+        .panel,
+        .vbody {
+            overflow: visible;
+            display: block;
+        }
+        .panel {
+            margin-bottom: 12px;
+            break-inside: auto;
+        }
+        .bar,
+        h2,
+        .strip,
+        tr {
+            break-inside: avoid;
+        }
+        .split {
+            display: block;
+        }
+        .tasks,
+        .split .panel:nth-child(2),
+        .pricebar,
+        .btn,
+        input[type='checkbox'],
+        .notice {
+            display: none !important;
+        }
+        td .link:not(.more) {
+            display: inline-block !important;
+            padding: 0;
+            border: none;
+        }
+        .responsive {
+            display: table !important;
+        }
+        .responsive thead {
+            display: table-header-group !important;
+        }
+        .responsive tbody {
+            display: table-row-group !important;
+        }
+        .responsive tr {
+            display: table-row !important;
+        }
+        .responsive td {
+            display: table-cell !important;
+        }
+        .responsive td::before {
+            display: none !important;
+        }
+        .strip {
+            display: flex;
+        }
+        footer {
+            display: block;
+        }
+        .plot path {
+            stroke: #284557;
+        }
+    }
+
+    .on-paper {
+        display: none;
+    }
+    @media (min-width: 761px) and (max-width: 1180px) {
+        .stockfilters {
+            display: grid;
+            grid-template-columns: minmax(150px, 1fr) repeat(4, auto);
+        }
+        .stockfilters > select {
+            min-width: 0;
+            width: 100%;
+            max-width: 135px;
+        }
+        .stockfilters > .btn {
+            padding-inline: 6px;
+        }
+    }
+    @media (max-width: 700px) {
+        .datefilters,
+        .stockfilters {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .datefilters > select,
+        .stockfilters .finder {
+            grid-column: 1/-1;
+            width: 100%;
+            max-width: none;
+        }
+        .datefilters > .btn {
+            grid-column: 1/-1;
+            min-height: 36px;
+        }
+        .stockfilters > select {
+            width: 100%;
+            min-width: 0;
+        }
+        .tabs.tab-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding-block: 9px;
+        }
+        .tabs.tab-group .tab {
+            width: auto;
+            flex: 1 1 28%;
+            padding-inline: 5px;
+        }
+        dialog .end {
+            padding: 9px;
+        }
+        .tabs .tab:not([aria-pressed='true']) {
+            background: white;
+            border: 1px solid #e4ecf1;
+        }
+        .modalbody .tab-kind {
+            gap: 7px;
+            grid-template-columns: 1fr 1fr;
+        }
+        #result .strip {
+            border-radius: 8px;
+            gap: 10px;
+            border: 1px solid var(--line);
+        }
+        #result .strip > div:last-child {
+            flex-basis: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bar > .quiet,
+        .bar > .link,
+        .panel .bar > .quiet,
+        .panel .bar > .link {
+            min-height: 42px;
+        }
+    }
+    @media print {
+        .on-paper {
+            display: block;
+            color: black;
+            margin-bottom: 12px;
+        }
+        .no-print,
+        table:has(th.no-print) td:last-child,
+        .bar select {
+            display: none !important;
+        }
+        .panel table {
+            font-size: 11px;
+        }
+        .panel td,
+        .panel th {
+            padding: 6px !important;
+        }
+        .panel .strip {
+            break-inside: avoid;
+        }
+        .bar .link,
+        td .link[data-action^='price:'],
+        td .link[data-action^='card:'],
+        td .link[data-action^='breakdown:'] {
+            display: none !important;
+        }
+        td .link:not(.more) {
+            min-height: 0;
+        }
+    }
+}
+
+#valuation-app {
+    min-width: 0;
+    --v-gap: 14px;
+    .valuation-nav,
+    .year,
+    .valuation-nav nav,
+    .pricebar label:not(.tick) {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+    .valuation-nav {
+        margin-bottom: 18px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+    .valuation-nav nav {
+        background: #e8eff4;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        padding: 4px;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+    .valuation-nav button {
+        color: #496673;
+        min-height: 39px;
+        padding: 7px 12px;
+    }
+    .valuation-nav [aria-current] {
+        background: white;
+        color: var(--teal);
+        font-weight: 700;
+        border-color: #cfe0e7;
+    }
+    .year {
+        position: relative;
+        max-width: 245px;
+    }
+    .year svg {
+        position: absolute;
+        right: 11px;
+        pointer-events: none;
+    }
+    .year select {
+        padding-inline-start: 35px;
+    }
+    .vbody,
+    .tabs,
+    .bar,
+    .filters,
+    .identity,
+    .year {
+        min-width: 0;
+    }
+    .task,
+    .delta {
+        background: #fff;
+        font-size: 13px;
+        font-family: inherit;
+    }
+    .delta {
+        background: #f7fafc;
+    }
+    .delta:hover,
+    .task:hover {
+        background: #edf7f7;
+    }
+    .metric-count {
+        white-space: nowrap;
+    }
+    .heading .title p {
+        max-width: 52ch;
+    }
+    .pricebar input:not([type='checkbox']),
+    .datefilters input {
+        width: 112px;
+        text-align: center;
+        padding: 5px;
+    }
+    .pricebar label {
+        font-size: 12px;
+    }
+    .pricebar {
+        gap: 10px;
+    }
+    .strip {
+        flex-wrap: wrap;
+    }
+    .strip > div {
+        min-width: 118px;
+    }
+    .btn.link {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .summaryline strong,
+    .identity div,
+    .strip div {
+        overflow-wrap: anywhere;
+    }
+    .correction {
+        display: grid;
+        gap: 12px;
+    }
+    .progress-msg {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        padding: 10px;
+        background: #e2f5ee;
+        color: var(--green);
+        text-align: center;
+    }
+    .plot svg {
+        flex-shrink: 1;
+    }
+    .notice {
+        margin: 0;
+    }
+    .panel h2,
+    .panel h3 {
+        margin: 0;
+    }
+    #valuation-modal .bar {
+        flex-wrap: nowrap;
+    }
+    #valuation-modal h2 {
+        overflow-wrap: anywhere;
+    }
+    #valuation-modal .notice {
+        margin-top: 12px;
+    }
+    #valuation-modal .end {
+        gap: 8px;
+    }
+    @media (max-width: 1180px) {
+        .valuation-nav button {
+            padding-inline: 7px;
+        }
+        .valuation-nav nav {
+            flex: 1;
+        }
+        .valuation-nav nav button {
+            flex: auto;
+            font-size: 12px;
+        }
+        .year {
+            max-width: 172px;
+        }
+        .pricebar .btn {
+            font-size: 12px;
+        }
+        .datefilters label {
+            flex-wrap: wrap;
+        }
+    }
+    .valuation-nav #section {
+        display: none;
+    }
+    @media (max-width: 760px), (min-width: 921px) and (max-width: 1030px) {
+        .valuation-nav {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        }
+        .valuation-nav nav {
+            display: none;
+        }
+        .valuation-nav #section {
+            display: block;
+            width: 100%;
+            min-width: 0;
+            color: var(--teal);
+            font-weight: 700;
+        }
+        .year {
+            max-width: 100%;
+            width: 100%;
+        }
+        .year select {
+            width: 100%;
+            max-width: none;
+        }
+        .datefilters label {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .datefilters input {
+            width: 100%;
+        }
+        .pricebar label {
+            flex-wrap: wrap;
+        }
+        .btn.link {
+            white-space: normal;
+        }
+        .valuation-nav button svg {
+            display: none;
+        }
+        .responsive .identity {
+            padding-inline: 0;
+        }
+        .summaryline {
+            flex-wrap: wrap;
+        }
+        .strip > div + div {
+            border: 0;
+        }
+        .task {
+            padding-block: 11px;
+        }
+    }
+    @media (max-width: 560px) {
+        .valuation-nav select {
+            font-size: 12px;
+            padding-inline: 5px;
+        }
+        .year svg {
+            display: none;
+        }
+        .year select {
+            padding-inline-start: 7px;
+        }
+        .valuation-nav {
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .pricebar label:not(.tick) {
+            flex: 1 1 100%;
+            justify-content: space-between;
+        }
+        .pricebar > span {
+            order: -1;
+        }
+        .pricebar > .tick {
+            order: -2;
+        }
+        .datefilters .btn {
+            width: auto;
+        }
+        .heading .tools .btn {
+            flex: auto;
+        }
+        footer {
+            display: block;
+            line-height: 2;
+        }
+        .strip > div {
+            min-width: 104px;
+        }
+        .plot-head {
+            gap: 4px;
+        }
+        .delta {
+            flex-wrap: wrap;
+        }
+    }
+}
+@page {
+    size: A4 landscape;
+    margin: 10mm;
+}
+@media print {
+    body:has(#valuation-app)
+        :is(#jstudio, .workspace, .v4-panel-main, .v4-panel-body, .v4-app) {
+        min-height: 0 !important;
+    }
+    #valuation-app {
+        color: #141414;
+        zoom: 0.88;
+        footer svg {
+            display: none !important;
+        }
+        .panel .bar {
+            padding-block: 4px;
+        }
+        .metrics .metric {
+            flex: 1;
+            justify-content: center;
+            gap: 12px;
+        }
+        .heading,
+        .bar,
+        .metrics .metric,
+        .plot {
+            padding: 5px 8px;
+            min-height: 0;
+            height: auto;
+        }
+        .heading {
+            margin: 0;
+        }
+        .heading h1 {
+            font-size: 17px;
+        }
+        .heading .symbol,
+        .identity .symbol,
+        .metric-count svg {
+            display: none;
+        }
+        .plot > svg {
+            height: 128px;
+        }
+        .plot-head,
+        .plot-foot {
+            margin: 0;
+        }
+        .panel td,
+        .panel th {
+            padding-block: 4px !important;
+            height: auto;
+        }
+        .on-paper,
+        footer {
+            font-size: 11px;
+        }
+    }
+    #valuation-app,
+    #valuation-app * {
+        visibility: visible;
+    }
+    body:has(#valuation-app) {
+        background: white !important;
+    }
+    body:has(#valuation-app)
+        #jstudio
+        :is(
+            .workspace > header,
+            .v4-panel-main > :not(.v4-panel-body),
+            .listfoot
+        ) {
+        display: none !important;
+    }
+    body:has(#valuation-app)
+        :is(
+            .sidebar,
+            .dashboard-topbar,
+            .valuation-nav,
+            .heading > .tools,
+            #toast,
+            .filters,
+            .tabs,
+            dialog,
+            .progress-msg
+        ) {
+        display: none !important;
+    }
+    body:has(#valuation-app),
+    body:has(#valuation-app)
+        :is(
+            .dashboard,
+            .dashboard-main,
+            main,
+            #jstudio,
+            .workspace,
+            .dashboard-content,
+            .v4-panel-main,
+            .v4-app
+        ) {
+        display: block !important;
+        position: static !important;
+        height: auto !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+    #valuation-app .panel {
+        border: 1px solid #999;
+        margin-block: 10px;
+    }
+    #valuation-app .metrics {
+        display: flex;
+        justify-content: space-between;
+        margin-block: 12px;
+    }
+    #valuation-app .metric {
+        display: flex !important;
+    }
+    #valuation-app .metric .symbol,
+    #valuation-app .metric svg {
+        display: none;
+    }
+    #valuation-app .task {
+        display: none !important;
+    }
+    #valuation-app .on-paper {
+        display: block;
+    }
+    #valuation-app .heading p {
+        display: none;
+    }
+    #valuation-app .bar button {
+        display: none !important;
+    }
+}

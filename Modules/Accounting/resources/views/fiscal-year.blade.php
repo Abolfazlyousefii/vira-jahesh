@@ -62,6 +62,9 @@
             </div>
             <p>{{ $year->closing_reason }}</p>
             @if($fy->history)
+                @if($fy->history->valuation_review)
+                    <p class="fy-warning">بررسی مغایرت بهای فروش هنگام بستن سال تأیید شد. {{ $fy->history->valuation_review }}</p>
+                @endif
                 @foreach($labels as $key=>$name)
                     @php($docId = $fy->history->{$key.'_id'})
                     <div class="fy-history-row"><strong>{{ $name }}</strong>
@@ -117,8 +120,8 @@
             <aside class="acct-card fy-checks">
                 <div class="fy-head"><h2><i data-lucide="list-checks"></i> کنترل‌های پایان سال</h2></div>
                 <ul>
-                    @foreach(['empty'=>'اسناد قطعی','drafts'=>'پیش‌نویس‌ها','treasury'=>'خزانه‌داری','expenses'=>'برگه‌های هزینه','purchases'=>'فاکتورهای خرید','balance'=>'توازن اسناد','next'=>'آمادگی سال مقصد','account'=>'حساب‌های دارای مانده'] as $key=>$title)
-                        @if(in_array($key,['account','treasury','expenses','purchases'],true) && !isset($fy->blocks[$key])) @continue @endif
+                    @foreach(['empty'=>'اسناد قطعی','drafts'=>'پیش‌نویس‌ها','treasury'=>'خزانه‌داری','expenses'=>'برگه‌های هزینه','purchases'=>'فاکتورهای خرید','valuation'=>'بهای خروج فروش','balance'=>'توازن اسناد','next'=>'آمادگی سال مقصد','account'=>'حساب‌های دارای مانده'] as $key=>$title)
+                        @if(in_array($key,['account','treasury','expenses','purchases','valuation'],true) && !isset($fy->blocks[$key])) @continue @endif
                         <li @class(['fy-blocked'=>isset($fy->blocks[$key])])>
                             <i data-lucide="{{ isset($fy->blocks[$key]) ? 'clock-alert':'check-circle-2' }}"></i>
                             <div><strong>{{ $title }}</strong>
@@ -130,6 +133,9 @@
                     @endforeach
                 </ul>
                 <div class="fy-steps acct-form">
+                    @if($fy->valuationWarning)
+                        <p class="fy-warning" role="status">{{ $fy->valuationWarning }}</p>
+                    @endif
                     <label>حساب انتقال سود و زیان
                         <select wire:model.live.number="equityId" @disabled(!$canClose || $reviewDigest)>
                             @unless($fy->equityId)<option value="">انتخاب حساب</option>@endunless
@@ -147,6 +153,9 @@
                                     <input type="text" x-ref="reason" wire:model="closingReason" maxlength="500" required>
                                     @error('closingReason')<small class="acct-field-error">{{ $message }}</small>@enderror
                                 </label>
+                                @if($fy->valuationWarning)
+                                    <label class="fy-agree"><input type="checkbox" wire:model="valuationAccepted" required> مغایرت بهای فروش و اثر آن بر سود سال را بررسی کردم.</label>
+                                @endif
                                 <label class="fy-agree"><input type="checkbox" wire:model="accepted" required> مانده‌ها و سال مقصد را بررسی کردم.</label>
                                 @error('accepted')<p class="acct-field-error" role="alert">{{ $message }}</p>@enderror
                                 <button type="submit" class="acct-button acct-primary" wire:loading.attr="disabled">بستن سال و ثبت انتقال</button>

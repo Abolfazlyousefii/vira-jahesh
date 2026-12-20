@@ -36,6 +36,10 @@
                     @if(app(\App\Support\ModuleAccess::class)->available('Inventory') && auth()->user()->can('inventory.view') && auth()->user()->can('accounting-purchases.view'))
                         <a href="{{ route('panel.accounting.purchases',['year'=>$document->year_id,'journal'=>$document->id]) }}">مشاهدهٔ فاکتور خرید</a>
                     @endif
+                @elseif($document?->treasury_kind==='cost')
+                    @if(\Modules\Accounting\Support\ValuationAccess::visible())
+                        <a href="{{ route('panel.accounting.valuation',['year'=>$document->year_id,'journal'=>$document->id]) }}">حواله‌های سند بها</a>
+                    @endif
                 @elseif(in_array($document?->treasury_kind,['expense','petty'],true))
                     @can('accounting-expenses.view')<a href="{{ route('panel.accounting.expenses',['journal'=>$document->id]) }}">پروندهٔ هزینه و تنخواه</a>@endcan
                 @elseif($document?->treasury_kind === 'cheque')
@@ -307,7 +311,7 @@
         @endif
         @if($reversed || $document->reverses_id)
             <a class="acct-button" href="{{ route('panel.accounting.journal', ['journalId' => $reversed ?: $document->reverses_id, 'archive' => $archiveQuery]) }}">{{ $reversed ? 'مشاهدهٔ سند معکوس' : 'مشاهدهٔ سند اصلی' }}</a>
-        @elseif($immutable && $document->treasury_kind!=='purchase' && !$document->sale_id && !$document->fiscal_kind && auth()->user()->can('accounting-posting.manage') && (!$document->treasury_kind || (auth()->user()->can('accounting.manage') && match($document->treasury_kind) {
+        @elseif($immutable && !in_array($document->treasury_kind,['purchase','cost'],true) && !$document->sale_id && !$document->fiscal_kind && auth()->user()->can('accounting-posting.manage') && (!$document->treasury_kind || (auth()->user()->can('accounting.manage') && match($document->treasury_kind) {
             'cheque' => auth()->user()->can('accounting-cheques.view') && auth()->user()->can('accounting-cheques.manage'),
             'expense','petty' => auth()->user()->can('accounting-expenses.view') && auth()->user()->can('accounting-expenses.manage'),
             default => auth()->user()->can('accounting-treasury.view') && auth()->user()->can('accounting-treasury.manage')

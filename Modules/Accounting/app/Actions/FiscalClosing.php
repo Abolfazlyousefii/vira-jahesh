@@ -15,6 +15,9 @@ final class FiscalClosing
 
     public static function label(object $document): string
     {
+        if (($document->treasury_kind ?? null) === 'cost') {
+            return 'بهای تمام‌شده فروش';
+        }
         if (($document->treasury_kind ?? null) === 'purchase') {
             return 'فاکتور خرید';
         }
@@ -37,7 +40,7 @@ final class FiscalClosing
         AccountingAccess::check('accounting-posting.manage');
     }
 
-    public function inspect(int $yearId, ?int $equityId = null): stdClass
+    public function inspect(int $yearId, ?int $equityId = null, bool $lock = false): stdClass
     {
         AccountingAccess::check();
         $years = DB::table('accounting_years')->where('book_id', 1);
@@ -70,6 +73,11 @@ final class FiscalClosing
         }
         if (PurchaseBook::hasDrafts($yearId)) {
             $blocks['purchases'] = 'پیش‌نویس فاکتورهای خرید را قطعی یا لغو کنید.';
+        }
+        $valuation = ValuationPosting::closingCheck($year, $lock);
+        $valuationWarning = $valuation['warning'];
+        if ($valuation['block']) {
+            $blocks['valuation'] = $valuation['block'];
         }
         if (ExpenseBook::hasOpenExpenses($yearId)) {
             $blocks['expenses'] = 'هزینه‌های پیش‌نویس، در انتظار تأیید و برگشتی را پیش از بستن سال تعیین تکلیف کنید.';
@@ -132,9 +140,9 @@ final class FiscalClosing
             }
             $totals[$kind] = compact('debit', 'credit');
         }
-        $digest = hash('sha256', json_encode([$year, $next, $equityId, $drafts, $posted, $documents], JSON_THROW_ON_ERROR));
+        $digest = hash('sha256', json_encode([$year, $next, $equityId, $drafts, $posted, $documents, $valuation], JSON_THROW_ON_ERROR));
 
-        return (object) compact('year', 'next', 'nextDate', 'previous', 'history', 'choices', 'equityId', 'posted', 'drafts', 'blocks', 'result', 'documents', 'totals', 'digest');
+        return (object) compact('year', 'next', 'nextDate', 'previous', 'history', 'choices', 'equityId', 'posted', 'drafts', 'blocks', 'valuationWarning', 'result', 'documents', 'totals', 'digest');
     }
 
     private function balances(int $year): Collection

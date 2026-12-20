@@ -19,6 +19,8 @@ trait ManagesFiscalYears
 
     public bool $accepted = false;
 
+    public bool $valuationAccepted = false;
+
     public bool $creatingYear = false;
 
     public string $proposal = 'opening';
@@ -65,7 +67,7 @@ trait ManagesFiscalYears
     public function cancelRollover(): void
     {
         AccountingAccess::check();
-        $this->reset('reviewDigest', 'accepted', 'closingReason');
+        $this->reset('reviewDigest', 'accepted', 'valuationAccepted', 'closingReason');
         $this->resetValidation();
     }
 
@@ -104,7 +106,7 @@ trait ManagesFiscalYears
             return;
         }
         $this->validate(['accepted' => 'accepted', 'closingReason' => 'required|string|max:500'], ['accepted.accepted' => 'تأیید بررسی مانده‌ها الزامی است.'], ['closingReason' => 'علت بستن سال', 'accepted' => 'تأیید مانده‌ها']);
-        $ledger->rollover($this->yearId ?? 0, $this->equityId, $this->reviewDigest, $this->closingReason);
+        $ledger->rollover($this->yearId ?? 0, $this->equityId, $this->reviewDigest, $this->closingReason, $this->valuationAccepted);
         $this->cancelRollover();
         $this->notice = 'سال مبدأ بسته شد. سوابق انتقال در همین صفحه در دسترس است.';
     }

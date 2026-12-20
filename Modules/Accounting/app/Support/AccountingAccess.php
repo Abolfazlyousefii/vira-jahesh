@@ -12,6 +12,7 @@ final class AccountingAccess
         'accounting-treasury' => 'خزانه‌داری و دریافت و پرداخت',
         'accounting-cheques' => 'مدیریت چک‌ها',
         'accounting-purchases' => 'خرید و تأمین‌کنندگان',
+        'accounting-valuation' => 'ارزش‌گذاری موجودی و بهای فروش',
         'accounting-expenses' => 'هزینه‌ها و تنخواه',
         'accounting-settings' => 'سال مالی و کدینگ',
     ];

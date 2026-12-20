@@ -27,7 +27,7 @@ final class PostingRules
 
     public const METHODS = ['cash' => 'نقدی', 'bank' => 'حواله بانکی', 'terminal' => 'کارت‌خوان', 'direct' => 'وصول مستقیم', 'collection' => 'در جریان وصول', 'issued' => 'چک تحویلی', 'due' => 'پرداخت‌نشده', 'fund' => 'از تنخواه', 'invoice' => 'مبلغ فاکتور', 'cost' => 'بهای خروج'];
 
-    public const PREPARED = ['cost'];
+    public const PREPARED = [];
 
     public const TITLES = [
         'customer' => 'دریافتنی مشتری', 'supplier' => 'پرداختنی تأمین‌کننده', 'cash' => 'صندوق', 'bank' => 'بانک',
@@ -177,6 +177,7 @@ final class PostingRules
             DB::table('accounting_rule_versions')->insert([
                 'book_id' => 1, 'operation' => $input['operation'], 'revision' => $input['version'] + 1,
                 'purchase_approved' => $input['operation'] === 'purchase' && ! $input['restore'],
+                'cost_approved' => $input['operation'] === 'cost' && ! $input['restore'],
                 'sale_approved' => $input['operation'] === 'sale' && ! $input['restore'],
                 'enabled' => ! $input['restore'], 'accounts' => json_encode($plan['map'], JSON_THROW_ON_ERROR),
                 'prefix' => $plan['prefix'] !== '' ? $plan['prefix'] : null, 'user_id' => auth()->id(), 'created_at' => now(),
@@ -208,6 +209,7 @@ final class PostingRules
         return match ($version->operation) {
             'sale' => (bool) $version->sale_approved,
             'purchase' => (bool) $version->purchase_approved,
+            'cost' => (bool) $version->cost_approved,
             default => true,
         };
     }
@@ -217,6 +219,13 @@ final class PostingRules
         $row = $this->options()->get($code);
 
         return $row && $this->allowed('stock', $row);
+    }
+
+    public function validCost(string $code): bool
+    {
+        $row = $this->options()->get($code);
+
+        return $row && $this->allowed('cost', $row);
     }
 
     public function checkChart(): void

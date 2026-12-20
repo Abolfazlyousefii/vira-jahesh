@@ -70,25 +70,27 @@ final class Ledger
         }, 5);
     }
 
-    public function rollover(int $source, int $equity, string $digest, string $reason): stdClass
+    public function rollover(int $source, int $equity, string $digest, string $reason, bool $valuationAccepted = false): stdClass
     {
         FiscalClosing::authorize();
         $reason = $this->description($reason, 'closingReason');
 
-        return DB::transaction(function () use ($source, $equity, $digest, $reason): stdClass {
+        return DB::transaction(function () use ($source, $equity, $digest, $reason, $valuationAccepted): stdClass {
             $this->lockBook();
             $year = $this->year($source);
             $prior = DB::table('accounting_rollovers')->where('source_id', $source)->first();
             if ($prior) {
                 $this->require(hash_equals($prior->digest, $digest) && $prior->equity_id === $equity && $prior->actor_id === auth()->id()
-                    && $year->closing_reason === $reason, 'rollover', 'این انتقال قبلاً انجام شده است. سوابق سال مالی را ببینید.');
+                    && $year->closing_reason === $reason && (! $prior->valuation_review || $valuationAccepted), 'rollover', 'این انتقال قبلاً انجام شده است. سوابق سال مالی را ببینید.');
 
                 return $prior;
             }
-            $plan = app(FiscalClosing::class)->inspect($source, $equity);
+            $plan = app(FiscalClosing::class)->inspect($source, $equity, true);
             $this->require(! $plan->blocks, 'rollover', collect($plan->blocks)->first() ?? '');
             $this->require(hash_equals($plan->digest, $digest), 'rollover', 'اطلاعات دفتر تغییر کرده است. پیش‌نمایش را دوباره بررسی کنید.');
+            $this->require(! $plan->valuationWarning || $valuationAccepted, 'rollover', 'بررسی مغایرت بهای فروش را جداگانه تأیید کنید.');
             $record = ['source_id' => $source, 'target_id' => $plan->next->id, 'equity_id' => $equity,
+                'valuation_review' => $plan->valuationWarning,
                 'result' => $plan->result, 'digest' => $digest, 'actor_id' => auth()->id(), 'created_at' => now()];
             foreach ($plan->documents as $kind => $rows) {
                 if (! $rows) {
@@ -278,6 +280,7 @@ final class Ledger
         return DB::transaction(function () use ($id, $date, $reason): stdClass {
             $this->lockBook();
             $original = $this->journal($id);
+            $this->require($original->treasury_kind !== 'cost', 'journal', 'سند بهای تمام‌شده به خروج کالا متصل است و جداگانه معکوس نمی‌شود.');
             $this->require($original->treasury_kind !== 'purchase', 'journal', 'سند خرید متصل به فاکتور جداگانه معکوس نمی‌شود.');
             $this->require($original->sale_id === null, 'journal', 'سند فروش به فاکتور متصل است و جداگانه معکوس نمی‌شود.');
             if ($original->treasury_kind === 'cheque') {

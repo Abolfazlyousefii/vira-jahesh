@@ -78,18 +78,14 @@ class FoundationDashboard extends Component
     {
         $user = auth()->user();
         abort_unless($user !== null, 403);
+        $widgets = app(WidgetRegistry::class)->visibleTo($user);
+        $position = array_search($key, array_column($widgets, 'key'), true);
+        abort_if($position === false, 403);
 
         return DashboardWidgetPreference::firstOrCreate(
             ['user_id' => $user->id, 'widget_key' => $key],
-            ['position' => $this->defaultPosition($key), 'size' => 'compact', 'is_visible' => true]
+            ['position' => $position, 'size' => 'compact', 'is_visible' => $widgets[$position]['defaultVisible']]
         );
-    }
-
-    private function defaultPosition(string $key): int
-    {
-        $keys = array_column(app(WidgetRegistry::class)->visibleTo(auth()->user()), 'key');
-
-        return (int) array_search($key, $keys, true);
     }
 
     private function orderedWidgets(): array
@@ -105,7 +101,7 @@ class FoundationDashboard extends Component
                     ...$widget,
                     'position' => $pref?->position ?? $index,
                     'size' => $pref?->size ?? 'compact',
-                    'is_visible' => $pref?->is_visible ?? true,
+                    'is_visible' => $pref?->is_visible ?? $widget['defaultVisible'],
                     'original_index' => $index,
                 ];
             })

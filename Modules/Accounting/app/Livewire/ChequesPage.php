@@ -83,6 +83,10 @@ final class ChequesPage extends Component
             $this->show($id);
         } elseif (request()->has('cheque')) {
             $this->show(request()->integer('cheque'));
+        } elseif (request()->query('due') === 'today') {
+            $this->when = 'open';
+            $this->endDate = now('Asia/Tehran')->toDateString();
+            $this->to = Ledger::jalali($this->endDate);
         }
     }
 

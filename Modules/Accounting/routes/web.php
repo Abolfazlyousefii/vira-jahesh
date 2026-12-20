@@ -9,6 +9,7 @@ use Modules\Accounting\Http\Controllers\PartyLedgerOutputController;
 use Modules\Accounting\Http\Controllers\PurchaseController;
 use Modules\Accounting\Http\Controllers\TreasuryOutputController;
 use Modules\Accounting\Http\Controllers\TrialBalanceOutputController;
+use Modules\Accounting\Http\Controllers\ValuationController;
 use Modules\Accounting\Livewire\AccountingPage;
 use Modules\Accounting\Livewire\ChequesPage;
 use Modules\Accounting\Livewire\ExpensesPage;
@@ -26,6 +27,10 @@ Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Accounting'
             Route::get('print', [PurchaseController::class, 'print'])->name('.print');
             Route::get('{id}/print', [PurchaseController::class, 'print'])->whereNumber('id')->name('.document');
             Route::get('{id}/proof', [PurchaseController::class, 'proof'])->whereNumber('id')->name('.proof');
+        });
+        Route::middleware(['module.active:Inventory', 'module.active:Sales', 'can:inventory.view', 'can:sales.view', 'can:accounting-valuation.view'])->group(function (): void {
+            Route::get('/valuation', [ValuationController::class, 'index'])->name('.valuation');
+            Route::post('/valuation', [ValuationController::class, 'save'])->name('.valuation.save');
         });
         Route::get('/rules', PostingRulesPage::class)->middleware('can:accounting-settings.manage')->name('.rules');
         Route::get('/cheques', ChequesPage::class)->middleware('can:accounting-cheques.view')->name('.cheques');

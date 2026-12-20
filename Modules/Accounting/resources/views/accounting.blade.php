@@ -20,6 +20,9 @@
         </div>
         <div class="acct-actions">
             @if($year)
+                @if($tab === 'overview')
+                    <a class="acct-button" href="{{ route('panel.accounting.statements', ['year'=>$year->id]) }}"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i>صورت‌های مالی</a>
+                @endif
                 <label class="acct-year">
                     <span>سال مالی</span>
                     <select wire:model.live="yearId">

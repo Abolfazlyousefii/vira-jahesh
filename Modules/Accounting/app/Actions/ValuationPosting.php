@@ -194,7 +194,7 @@ final class ValuationPosting
         }, 5);
     }
 
-    /** @return array{block: ?string, warning: ?string} */
+    /** @return array{block: ?string, warning: ?string, stockCheckSkipped?: bool} */
     public static function closingCheck(stdClass $period, bool $lock): array
     {
         AccountingAccess::check();
@@ -240,7 +240,12 @@ final class ValuationPosting
         // or dispatched in a different year, cannot be costed in this period.
         $modules = app(ModuleAccess::class);
         $available = $modules->available('Inventory') && $modules->available('Sales');
-        if ($available && auth()->user()->can(['accounting-settings.manage', 'accounting-posting.manage'])) {
+        $canCheck = auth()->user()->can(['accounting-settings.manage', 'accounting-posting.manage']);
+        if ($available && ! $canCheck) {
+            // A balanced invoice total alone cannot prove every physical movement has a cost.
+            $clear['stockCheckSkipped'] = true;
+        }
+        if ($available && $canCheck) {
             $posted = DB::table('accounting_valuation_issues')->where('year_id', $year)->pluck('movement_id')->all();
             if (app(ValuationSources::class)->hasUnpricedIssues($sales->pluck('sale_id')->all(), $period->starts_on, $period->ends_on, $posted, $lock)) {
                 return ['block' => 'پیش از بستن سال، سند بهای خروج‌های فروش این دوره را ثبت کنید.', 'warning' => null];
@@ -256,6 +261,6 @@ final class ValuationPosting
             ? 'زمان خروج کالا و اثر آن بر سود این دوره را بررسی کنید.'
             : 'کنترل خروج انبار در دسترس نیست. پیش از بستن سال، بهای فروش و سود دوره را تطبیق دهید.';
 
-        return ['block' => null, 'warning' => $warning];
+        return ['warning' => $warning] + $clear;
     }
 }

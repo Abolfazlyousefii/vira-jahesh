@@ -11,6 +11,7 @@
         <p class="acct-feedback acct-error" role="alert">{{ $rangeError }}</p>
     @elseif($trial)
         <div class="tb-toolbar">
+            <a class="acct-button" href="{{ route('panel.accounting.statements', $span) }}"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i>صورت‌های مالی</a>
             <nav class="tb-levels" aria-label="سطح گزارش">
                 @foreach($levels as $key=>$name)
                     @php

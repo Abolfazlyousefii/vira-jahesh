@@ -47,7 +47,7 @@
             ...($canSeeSalesManagement ? [$salesSection] : []),
         ]],
         ['key' => 'finance', 'title' => 'مالی', 'icon' => 'wallet-cards', 'items' => [
-            $link('Accounting', 'accounting.view', 'panel.accounting', 'دفتر حسابداری', 'calculator') + ['matches' => ['panel.accounting']],
+            $link('Accounting', 'accounting.view', 'panel.accounting', 'دفتر حسابداری', 'calculator') + ['matches' => ['panel.accounting', 'panel.accounting.statements*']],
             $link('Accounting', 'accounting.view', 'panel.accounting.journals', 'اسناد حسابداری', 'files') + ['matches' => ['panel.accounting.journals', 'panel.accounting.create', 'panel.accounting.journal']],
             $link('Accounting', 'accounting.view', 'panel.accounting.parties', 'گردش حساب اشخاص', 'book-open-text') + ['matches' => ['panel.accounting.parties*', 'panel.accounting.collections*', ...(request()->route('side') === 'sale' ? ['panel.accounting.returns'] : [])]],
             ...($user->can('accounting.view') ? [

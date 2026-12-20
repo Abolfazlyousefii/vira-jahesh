@@ -9,6 +9,7 @@ use Modules\Accounting\Http\Controllers\JournalOutputController;
 use Modules\Accounting\Http\Controllers\PartyLedgerOutputController;
 use Modules\Accounting\Http\Controllers\PurchaseController;
 use Modules\Accounting\Http\Controllers\ReturnController;
+use Modules\Accounting\Http\Controllers\StatementController;
 use Modules\Accounting\Http\Controllers\TreasuryControlController;
 use Modules\Accounting\Http\Controllers\TreasuryOutputController;
 use Modules\Accounting\Http\Controllers\TrialBalanceOutputController;
@@ -24,6 +25,13 @@ use Modules\Accounting\Livewire\TreasuryPage;
 Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Accounting', 'can:accounting.view'])
     ->prefix('/panel/accounting')->name('panel.accounting')->group(function (): void {
         Route::get('/', AccountingPage::class);
+        Route::prefix('statements')->name('.statements')->group(function (): void {
+            Route::get('/', [StatementController::class, 'index']);
+            Route::get('trace', [StatementController::class, 'trace'])->name('.trace');
+            Route::get('{format}', [StatementController::class, 'index'])->whereIn('format', ['print', 'xlsx'])->name('.output');
+            Route::post('classify', [StatementController::class, 'classify'])->name('.classify');
+            Route::post('review', [StatementController::class, 'review'])->name('.review');
+        });
         Route::middleware(['module.active:Inventory', 'can:inventory.view', 'can:accounting-purchases.view'])->prefix('purchases')->name('.purchases')->group(function (): void {
             Route::get('/', [PurchaseController::class, 'index']);
             Route::post('/', [PurchaseController::class, 'save'])->name('.save');

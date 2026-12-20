@@ -34,6 +34,15 @@ final class WarehouseProductDirectory
         return Product::with(['media', 'group.media'])->whereIn('id', $ids)->orderBy('id')->when($lock, fn ($q) => $q->lockForUpdate())->get()->keyBy('id');
     }
 
+    public function purchaseItems(?array $skus = null): array
+    {
+        WorkspaceAccess::check('Inventory', 'inventory.view');
+
+        return Product::query()->when($skus !== null, fn ($q) => $q->whereIn('sku', $skus))
+            ->orderBy('name')->get(['id', 'sku', 'name', 'size', 'color', 'options'])
+            ->mapWithKeys(fn ($product) => [(string) $product->sku => ['product' => $product->id, 'name' => collect([$product->name, $product->color, $product->size, ...array_values($product->options ?? [])])->flatten()->filter(fn ($v) => is_scalar($v) && (string) $v !== '')->implode(' · ')]])->all();
+    }
+
     public function idsBySku(array $skus): array
     {
         WorkspaceAccess::check('Inventory', 'inventory.manage');

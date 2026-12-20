@@ -154,12 +154,13 @@ final class ChequeBook
     private function event(object $ch, string $op, string $token, string $fingerprint, string $holder, ?string $note, ?string $reference, ?int $journalId, ?array $prior): void
     {
         ExpenseSettlement::onCheque($ch);
+        PurchaseSettlement::syncCheque($ch);
         DB::table('accounting_cheque_events')->insert(['cheque_id' => $ch->id, 'operation' => $op, 'user_id' => auth()->id(), 'state' => $ch->state,
             'date' => $ch->last_date, 'token' => $token, 'fingerprint' => $fingerprint, 'holder' => $holder, 'note' => $note, 'reference' => $reference, 'journal_id' => $journalId,
             'prior' => $prior ? json_encode($prior, JSON_THROW_ON_ERROR) : null, 'created_at' => now()]);
     }
 
-    public function register(array $input, string $token): stdClass
+    public function registration(array $input): array
     {
         self::access(true);
         $data = Validator::make($input, [
@@ -181,6 +182,19 @@ final class ChequeBook
         $this->ensure(ctype_digit($data['serial']), 'شماره چک را فقط با رقم وارد کنید.');
         $sayad = $data['format'] === 'sayad' ? WorkspaceAccess::digits($data['sayad'] ?? '') : null;
         $this->ensure($sayad === null || preg_match('/^\d{16}$/D', $sayad) === 1, 'شناسهٔ صیاد باید ۱۶ رقم باشد.');
+
+        return compact('data', 'amount', 'sayad');
+    }
+
+    public function checkNewSayad(string $sayad): void
+    {
+        self::access(true);
+        $this->ensure(! DB::table('accounting_cheques')->where('identity_hash', $this->hash(['sayad', $sayad]))->exists(), 'این چک قبلاً ثبت شده است. پروندهٔ قبلی را باز کنید.');
+    }
+
+    public function register(array $input, string $token): stdClass
+    {
+        ['data' => $data, 'amount' => $amount,'sayad' => $sayad] = $this->registration($input);
 
         return DB::transaction(function () use ($data, $amount, $token, $sayad) {
             DB::table('accounting_books')->where('id', 1)->lockForUpdate()->sole();

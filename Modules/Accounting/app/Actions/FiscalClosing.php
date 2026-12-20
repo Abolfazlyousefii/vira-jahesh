@@ -15,6 +15,9 @@ final class FiscalClosing
 
     public static function label(object $document): string
     {
+        if (($document->treasury_kind ?? null) === 'purchase') {
+            return 'فاکتور خرید';
+        }
         if (($document->treasury_kind ?? null) === 'sale') {
             return 'فاکتور فروش';
         }
@@ -64,6 +67,9 @@ final class FiscalClosing
         }
         if (DB::table('accounting_vouchers')->where('year_id', $yearId)->whereNull('journal_id')->whereNull('cancel_reason')->exists()) {
             $blocks['treasury'] = 'پیش‌نویس باز خزانه را قطعی یا لغو کنید.';
+        }
+        if (PurchaseBook::hasDrafts($yearId)) {
+            $blocks['purchases'] = 'پیش‌نویس فاکتورهای خرید را قطعی یا لغو کنید.';
         }
         if (ExpenseBook::hasOpenExpenses($yearId)) {
             $blocks['expenses'] = 'هزینه‌های پیش‌نویس، در انتظار تأیید و برگشتی را پیش از بستن سال تعیین تکلیف کنید.';

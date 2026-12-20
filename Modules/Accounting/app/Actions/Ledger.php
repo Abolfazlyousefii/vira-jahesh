@@ -61,6 +61,7 @@ final class Ledger
             $this->require($year->closed_at === null, 'closingReason', 'این سال مالی قبلاً بسته شده است.');
             $this->require(! $this->journals($id)->where('status', 'posted')->exists(), 'closingReason', 'برای سال دارای سند قطعی، ابتدا عملیات پایان سال را انجام دهید.');
             $this->require(! DB::table('accounting_vouchers')->where('year_id', $id)->whereNull('journal_id')->whereNull('cancel_reason')->exists(), 'closingReason', 'ابتدا پیش‌نویس‌های خزانه را تعیین تکلیف کنید.');
+            $this->require(! PurchaseBook::hasDrafts($id), 'closingReason', 'ابتدا پیش‌نویس فاکتورهای خرید را تعیین تکلیف کنید.');
             $this->require(! ExpenseBook::hasOpenExpenses($id), 'closingReason', 'ابتدا هزینه‌های باز سال را تعیین تکلیف کنید.');
             $this->require(! $this->journals($id)->where('status', 'draft')->exists(), 'closingReason', 'ابتدا تکلیف پیش‌نویس‌های این سال مالی را مشخص کنید.');
             DB::table('accounting_years')->where('id', $id)->update([
@@ -277,6 +278,7 @@ final class Ledger
         return DB::transaction(function () use ($id, $date, $reason): stdClass {
             $this->lockBook();
             $original = $this->journal($id);
+            $this->require($original->treasury_kind !== 'purchase', 'journal', 'سند خرید متصل به فاکتور جداگانه معکوس نمی‌شود.');
             $this->require($original->sale_id === null, 'journal', 'سند فروش به فاکتور متصل است و جداگانه معکوس نمی‌شود.');
             if ($original->treasury_kind === 'cheque') {
                 ChequeBook::access(true, true);
@@ -316,6 +318,7 @@ final class Ledger
                 app(ExpenseBook::class)->reversed($id, $document);
             } elseif ($original->treasury_kind === 'payment') {
                 ExpenseSettlement::onReversal($id);
+                PurchaseSettlement::releaseVoucher($id);
             }
 
             return $document;

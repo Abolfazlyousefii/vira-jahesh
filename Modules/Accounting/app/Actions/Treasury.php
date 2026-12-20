@@ -229,7 +229,7 @@ final class Treasury
         }
     }
 
-    private function checkTracking(stdClass $plan): void
+    public function checkTracking(stdClass $plan): void
     {
         foreach ($plan->items as $i => $item) {
             if ($item['method'] === 'cash') {

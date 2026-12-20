@@ -11,6 +11,7 @@ final class AccountingAccess
         'accounting-posting' => 'ثبت قطعی و اصلاح سند',
         'accounting-treasury' => 'خزانه‌داری و دریافت و پرداخت',
         'accounting-cheques' => 'مدیریت چک‌ها',
+        'accounting-purchases' => 'خرید و تأمین‌کنندگان',
         'accounting-expenses' => 'هزینه‌ها و تنخواه',
         'accounting-settings' => 'سال مالی و کدینگ',
     ];

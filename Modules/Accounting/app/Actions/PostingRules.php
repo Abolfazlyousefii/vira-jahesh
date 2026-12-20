@@ -27,7 +27,7 @@ final class PostingRules
 
     public const METHODS = ['cash' => 'نقدی', 'bank' => 'حواله بانکی', 'terminal' => 'کارت‌خوان', 'direct' => 'وصول مستقیم', 'collection' => 'در جریان وصول', 'issued' => 'چک تحویلی', 'due' => 'پرداخت‌نشده', 'fund' => 'از تنخواه', 'invoice' => 'مبلغ فاکتور', 'cost' => 'بهای خروج'];
 
-    public const PREPARED = ['purchase', 'cost'];
+    public const PREPARED = ['cost'];
 
     public const TITLES = [
         'customer' => 'دریافتنی مشتری', 'supplier' => 'پرداختنی تأمین‌کننده', 'cash' => 'صندوق', 'bank' => 'بانک',
@@ -176,6 +176,7 @@ final class PostingRules
             self::ensure(hash_equals($plan['digest'], $digest), 'ابتدا پیش‌نمایش جدید را بررسی کنید.');
             DB::table('accounting_rule_versions')->insert([
                 'book_id' => 1, 'operation' => $input['operation'], 'revision' => $input['version'] + 1,
+                'purchase_approved' => $input['operation'] === 'purchase' && ! $input['restore'],
                 'sale_approved' => $input['operation'] === 'sale' && ! $input['restore'],
                 'enabled' => ! $input['restore'], 'accounts' => json_encode($plan['map'], JSON_THROW_ON_ERROR),
                 'prefix' => $plan['prefix'] !== '' ? $plan['prefix'] : null, 'user_id' => auth()->id(), 'created_at' => now(),
@@ -190,7 +191,7 @@ final class PostingRules
         self::ensure(isset(self::OPERATIONS[$operation]), 'نوع عملیات معتبر نیست.');
         $book = DB::table('accounting_books')->find(1);
         $version = $this->latest($operation)->get($operation);
-        $enabled = $version?->enabled && ($operation !== 'sale' || $version->sale_approved);
+        $enabled = $version?->enabled && self::approved($version);
         $map = $enabled ? json_decode($version->accounts, true, flags: JSON_THROW_ON_ERROR) : [];
         if ($map) {
             $accounts = $this->options();
@@ -202,10 +203,26 @@ final class PostingRules
         return (object) ['id' => $enabled ? $version->id : null, 'codes' => $map + $this->defaults($book), 'prefix' => $enabled && filled($version->prefix) ? $version->prefix.' · ' : ''];
     }
 
+    public static function approved(object $version): bool
+    {
+        return match ($version->operation) {
+            'sale' => (bool) $version->sale_approved,
+            'purchase' => (bool) $version->purchase_approved,
+            default => true,
+        };
+    }
+
+    public function validStock(string $code): bool
+    {
+        $row = $this->options()->get($code);
+
+        return $row && $this->allowed('stock', $row);
+    }
+
     public function checkChart(): void
     {
         self::check();
-        $versions = $this->latest()->where('enabled', true)->reject(fn ($row) => $row->operation === 'sale' && ! $row->sale_approved);
+        $versions = $this->latest()->where('enabled', true)->reject(fn ($row) => ! self::approved($row));
         if ($versions->isEmpty()) {
             return;
         }

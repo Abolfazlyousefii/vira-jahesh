@@ -33,6 +33,7 @@ final class ExpenseSettlement
                 })->select(['s.id', 's.due as date', 's.serial as title', 's.amount']);
 
         return $q->where('s.party_id', $expense->party_id)->where('s.amount', '<=', $expense->remaining)
+            ->whereNotExists(fn ($q) => $q->from('accounting_purchase_payments as p')->whereColumn('p.'.$kind.'_id', 's.id'))
             ->when($id !== null, fn ($q) => $q->where('s.id', $id))->whereNotExists(fn ($q) => $q->from('accounting_expense_links as x')
             ->whereNull('x.released_at')->whereColumn('x.'.$kind.'_id', 's.id'))->orderByDesc('s.id')->get();
     }

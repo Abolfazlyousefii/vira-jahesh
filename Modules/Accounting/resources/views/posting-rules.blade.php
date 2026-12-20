@@ -4,7 +4,7 @@
     [$title,$family,$methods]=PostingRules::OPERATIONS[$operation];
     $prepared=in_array($operation,PostingRules::PREPARED,true);
     $active=(bool) $current?->enabled;
-    $saleSimulation=$operation==='sale' && $active && !$current->sale_approved;
+    $saleSimulation=$active && !PostingRules::approved($current);
     $money=Ledger::formatAmount(...);
     $icons=['receipt'=>'arrow-down-left','payment'=>'arrow-up-right','clear_in'=>'book-open-check','clear_out'=>'book-open-text','expense'=>'receipt-text','load'=>'wallet','refund'=>'rotate-ccw','sale'=>'file-text','purchase'=>'clipboard-list','cost'=>'scale'];
     $labels=PostingRules::TITLES;
@@ -40,7 +40,7 @@
                             <button type="button" wire:key="ar-op-{{ $key }}" x-show="matches(@js($name))"
                                     @click="if(leave()) {query=''; $wire.choose('{{ $key }}')}" @if($key===$operation) aria-current="true" @endif>
                                 <i data-lucide="{{ $icons[$key] }}"></i><span>{{ $name }}</span>
-                                @if($versions->get($key)?->enabled && ($key!=='sale'||$versions->get($key)->sale_approved))<span class="ar-dot" title="قاعدهٔ اختصاصی" aria-label="قاعدهٔ اختصاصی"></span>@endif
+                                @if($versions->get($key)?->enabled && PostingRules::approved($versions->get($key)))<span class="ar-dot" title="قاعدهٔ اختصاصی" aria-label="قاعدهٔ اختصاصی"></span>@endif
                                 <i data-lucide="chevron-left"></i>
                             </button>
                         @endforeach
@@ -71,7 +71,7 @@
                 @forelse($history as $item)
                     <article @class(['ar-selected'=>$historyVersion===$item->revision])
                              @if($historyVersion===$item->revision) tabindex="-1" aria-current="true" x-init="$nextTick(()=>$el.focus())" @endif>
-                        <div><strong>نسخهٔ {{ $item->revision }}</strong> · {{ $item->enabled?($operation==='sale'&&!$item->sale_approved?'آزمایشی':'اختصاصی'):'بازگشت به پیش‌فرض' }} <small>{{ $item->author }} · <bdi dir="ltr">{{ \Morilog\Jalali\Jalalian::fromCarbon(\Carbon\Carbon::parse($item->created_at)->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</bdi></small></div>
+                        <div><strong>نسخهٔ {{ $item->revision }}</strong> · {{ $item->enabled?(!PostingRules::approved($item)?'آزمایشی':'اختصاصی'):'بازگشت به پیش‌فرض' }} <small>{{ $item->author }} · <bdi dir="ltr">{{ \Morilog\Jalali\Jalalian::fromCarbon(\Carbon\Carbon::parse($item->created_at)->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</bdi></small></div>
                         <div class="ar-log">@foreach($item->mapping as $role=>$code)<span>{{ $labels[$role] }} <bdi>{{ $code }}</bdi></span>@endforeach</div>
                         @if(filled($item->prefix))<p>پیشوند شرح «{{ $item->prefix }}»</p>@endif
                     </article>
@@ -81,7 +81,7 @@
             </div>
             <div x-show="!past">
                 @if($notice)<div class="ar-note ar-success" role="status" tabindex="-1" x-init="$nextTick(()=>$el.focus())"><i data-lucide="check-circle-2"></i>{{ $notice }}</div>@endif
-                @if($saleSimulation && !$restoring)<p class="ar-note ar-warn">این نسخه برای آزمون ذخیره شده بود. تا تأیید دوباره، فروش با پیش‌فرض دفتر ثبت می‌شود.</p>@endif
+                @if($saleSimulation && !$restoring)<p class="ar-note ar-warn">این نسخه برای آزمون ذخیره شده بود. تا تأیید دوباره، این عملیات با پیش‌فرض دفتر ثبت می‌شود.</p>@endif
                 @if($prepared)<div class="ar-note ar-warn"><i data-lucide="book-open"></i>تنظیمات ذخیره می‌شود. در این مرحله از {{ $operation==='cost'?'خروج انبار':'فاکتور' }} سند واقعی صادر نمی‌شود.</div>@endif
                 @if($restoring)
                     <div class="ar-note ar-warn" role="status">پس از تأیید، این عملیات دوباره از حساب‌های پیش‌فرض دفتر استفاده می‌کند.
@@ -132,7 +132,9 @@
                     </div>
                     <div class="ar-block ar-test">
                         <div class="ar-between"><h3>آزمون قاعده</h3><span>بدون ثبت در دفتر</span></div>
-                        @if($operation==='sale')
+                        @if($operation==='purchase')
+                            <p class="ar-hint">هنگام تأیید مالی خرید، بهای خالص کالا و حمل در موجودی ثبت می‌شوند. اعتبار مالیاتی در معین ۱۲۰۶ و پرداخت در خزانه یا چک‌ها ثبت می‌شود.</p>
+                        @elseif($operation==='sale')
                             <p class="ar-hint">این نمونه برای فروش شرایطی است. قاعده هنگام تأیید مالی فاکتور اجرا می‌شود. حساب نقدی و کارت‌خوان را در «دریافت از مشتری» تنظیم کنید.</p>
                         @endif
                         <div class="ar-sim">

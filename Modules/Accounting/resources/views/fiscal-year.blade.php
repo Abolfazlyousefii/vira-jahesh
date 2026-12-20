@@ -117,8 +117,8 @@
             <aside class="acct-card fy-checks">
                 <div class="fy-head"><h2><i data-lucide="list-checks"></i> کنترل‌های پایان سال</h2></div>
                 <ul>
-                    @foreach(['empty'=>'اسناد قطعی','drafts'=>'پیش‌نویس‌ها','treasury'=>'خزانه‌داری','expenses'=>'برگه‌های هزینه','balance'=>'توازن اسناد','next'=>'آمادگی سال مقصد','account'=>'حساب‌های دارای مانده'] as $key=>$title)
-                        @if(in_array($key,['account','treasury','expenses'],true) && !isset($fy->blocks[$key])) @continue @endif
+                    @foreach(['empty'=>'اسناد قطعی','drafts'=>'پیش‌نویس‌ها','treasury'=>'خزانه‌داری','expenses'=>'برگه‌های هزینه','purchases'=>'فاکتورهای خرید','balance'=>'توازن اسناد','next'=>'آمادگی سال مقصد','account'=>'حساب‌های دارای مانده'] as $key=>$title)
+                        @if(in_array($key,['account','treasury','expenses','purchases'],true) && !isset($fy->blocks[$key])) @continue @endif
                         <li @class(['fy-blocked'=>isset($fy->blocks[$key])])>
                             <i data-lucide="{{ isset($fy->blocks[$key]) ? 'clock-alert':'check-circle-2' }}"></i>
                             <div><strong>{{ $title }}</strong>
@@ -159,7 +159,7 @@
                     @else
                         <p>انتقال به هر دو مجوز مدیریت سال مالی و ثبت قطعی نیاز دارد.</p>
                     @endif
-                    @if($canConfigure && !$fy->posted && !$fy->drafts && !isset($fy->blocks['treasury']) && !isset($fy->blocks['expenses']))
+                    @if($canConfigure && !$fy->posted && !$fy->drafts && !isset($fy->blocks['treasury']) && !isset($fy->blocks['expenses']) && !isset($fy->blocks['purchases']))
                         <details><summary>قفل سال خالی بدون انتقال</summary>
                             <form class="acct-form" wire:submit="closeYear">
                                 <label>علت قفل دوره<input wire:model="closingReason" maxlength="500" required></label>

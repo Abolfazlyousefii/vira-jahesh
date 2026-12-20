@@ -5,7 +5,7 @@
 - Read `VIRA-PROJECT-CONTEXT.fa.md` for the full Persian product context; editable source documents are indexed in `docs/product/README.md`.
 - Keep implemented behavior distinct from planned requirements. After changing product scope or completing a milestone, update the relevant source documents and regenerate the consolidated context file.
 - One Laravel modular monolith with the V4 ERP panel at /panel and Fortify authentication.
-- This repository has a retail base plus catalog/staff, stock-document and reporting upgrades: product images/variants, owner-managed staff access, stock ledger, single-SKU purchase receipts/suppliers, atomic warehouse transfers, manual paid sales/POS and partial returns with manually confirmed refunds, filtered gross/refund/net reports with event CSV and permission-filtered low-stock alerts, CRM, widgets and an optional accounting foundation. Supplier payments, profit/cost accounting and full accounting are future work. See docs/retail-reports.md and previous milestone reports.
+- This repository has a retail base plus catalog/staff, stock-document and reporting upgrades: product images/variants, owner-managed staff access, stock ledger, single-SKU purchase receipts/suppliers, atomic warehouse transfers, manual paid sales/POS and partial returns with manually confirmed refunds, filtered gross/refund/net reports with event CSV and permission-filtered low-stock alerts, CRM, widgets and an optional accounting foundation. Supplier invoice settlement uses Accounting, Treasury and ChequeBook. Cost of sales and purchase returns remain future work. See docs/retail-reports.md and previous milestone reports.
 - One business per installation for now. Tenant isolation and subscription billing are not implemented.
 - Persian RTL UI, local Vazir font, Blade + Livewire + Alpine. The approved V4 panel uses a fixed navy/teal identity, one light theme, and a right-hand sidebar. Do not restore palette swatches or dark-mode toggles.
 - Keep a calm, accessible, low-density V4 dashboard with three primary metrics, a true sales chart, due follow-ups, and recent invoices. More information belongs behind progressive disclosure, never fabricated demo data. See docs/panel-v4.md.
@@ -15,7 +15,7 @@
 - `Customers`: shared customer identity plus profile UI composed through optional Sales/Crm actions; identity and installation availability must not depend on CRM. See docs/customer-profiles.md.
 - `Crm`: optional relationship follow-ups, notes and calls.
 - `Catalog`: product identity, variants and pricing.
-- `Inventory`: stock movement, physical purchase receipts/supplier identity, warehouse transfers and future reservations; purchase orders/accounting are not implemented.
+- `Inventory`: stock movement, physical purchase receipts/supplier identity, warehouse transfers and future reservations; Accounting owns invoice matching and posting without replaying stock. Purchase orders remain future work.
 - `Sales`: orders, invoices, returns and payment state.
 - `Pos`: in-person sales channel that uses Sales actions.
 - Keep code in its owning module. Use named actions/contracts across module boundaries, not other modules' controllers or ad hoc stock updates.

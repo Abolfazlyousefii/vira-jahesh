@@ -53,6 +53,7 @@
             ...($user->can('accounting.view') ? [
                 $link('Accounting', 'accounting-treasury.view', 'panel.accounting.treasury', 'خزانه‌داری', 'wallet'),
                 $link('Accounting', 'accounting-cheques.view', 'panel.accounting.cheques', 'چک‌های حسابداری', 'book-open-text'),
+                ...($moduleAccess->available('Inventory') && $user->can('inventory.view') ? [$link('Accounting','accounting-purchases.view','panel.accounting.purchases','خرید و تأمین‌کنندگان','shopping-bag')] : []),
                 $link('Accounting', 'accounting-expenses.view', 'panel.accounting.expenses', 'هزینه‌ها و تنخواه', 'receipt-text'),
                 $link('Accounting', 'accounting-settings.manage', 'panel.accounting.rules', 'قواعد صدور سند', 'sliders-horizontal'),
             ] : []),

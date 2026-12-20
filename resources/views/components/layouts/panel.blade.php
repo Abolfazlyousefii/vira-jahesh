@@ -51,7 +51,7 @@
             $link('Accounting', 'accounting.view', 'panel.accounting.journals', 'اسناد حسابداری', 'files') + ['matches' => ['panel.accounting.journals', 'panel.accounting.create', 'panel.accounting.journal']],
             $link('Accounting', 'accounting.view', 'panel.accounting.parties', 'گردش حساب اشخاص', 'book-open-text') + ['matches' => ['panel.accounting.parties*', 'panel.accounting.collections*', ...(request()->route('side') === 'sale' ? ['panel.accounting.returns'] : [])]],
             ...($user->can('accounting.view') ? [
-                $link('Accounting', 'accounting-treasury.view', 'panel.accounting.treasury', 'خزانه‌داری', 'wallet'),
+                $link('Accounting', 'accounting-treasury.view', 'panel.accounting.treasury', 'خزانه‌داری', 'wallet') + ['matches' => ['panel.accounting.treasury*']],
                 $link('Accounting', 'accounting-cheques.view', 'panel.accounting.cheques', 'چک‌های حسابداری', 'book-open-text'),
                 ...($moduleAccess->available('Inventory') && $user->can('inventory.view') ? [$link('Accounting','accounting-purchases.view','panel.accounting.purchases','خرید و تأمین‌کنندگان','shopping-bag') + ['matches' => ['panel.accounting.purchases*', ...(request()->route('side') === 'purchase' ? ['panel.accounting.returns'] : [])]]] : []),
                 ...(\Modules\Accounting\Support\ValuationAccess::visible() ? [$link('Accounting', 'accounting-valuation.view', 'panel.accounting.valuation', 'ارزش‌گذاری موجودی', 'boxes')] : []),

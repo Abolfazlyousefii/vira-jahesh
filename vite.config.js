@@ -10,6 +10,8 @@ export default defineConfig({
                 'resources/css/vira-print.css',
                 'resources/css/vira-form-feedback.css',
                 'resources/js/app.js',
+                'Modules/Accounting/resources/js/treasury-control.js',
+                'Modules/Accounting/resources/css/treasury-control.css',
                 'Modules/Accounting/resources/js/returns.js',
                 'Modules/Accounting/resources/css/returns.css',
                 'Modules/Accounting/resources/js/collections.js',

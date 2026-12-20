@@ -9,6 +9,7 @@ use Modules\Accounting\Http\Controllers\JournalOutputController;
 use Modules\Accounting\Http\Controllers\PartyLedgerOutputController;
 use Modules\Accounting\Http\Controllers\PurchaseController;
 use Modules\Accounting\Http\Controllers\ReturnController;
+use Modules\Accounting\Http\Controllers\TreasuryControlController;
 use Modules\Accounting\Http\Controllers\TreasuryOutputController;
 use Modules\Accounting\Http\Controllers\TrialBalanceOutputController;
 use Modules\Accounting\Http\Controllers\ValuationController;
@@ -50,6 +51,11 @@ Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Accounting'
         });
         Route::middleware('can:accounting-treasury.view')->group(function (): void {
             Route::get('/treasury', TreasuryPage::class)->name('.treasury');
+            foreach (['reconcile', 'liquidity'] as $desk) {
+                Route::get('/treasury/'.$desk, [TreasuryControlController::class, 'index'])->name('.treasury.'.$desk);
+                Route::get('/treasury/'.$desk.'/{format}', [TreasuryControlController::class, 'index'])->whereIn('format', ['print', 'xlsx'])->name('.treasury.'.$desk.'.output');
+                Route::post('/treasury/'.$desk, [TreasuryControlController::class, $desk])->name('.treasury.'.$desk.'.save');
+            }
             Route::get('/treasury/output/{format}', [TreasuryOutputController::class, 'archive'])->whereIn('format', ['print', 'xlsx'])->name('.treasury.output');
             Route::get('/treasury/{id}/print', [TreasuryOutputController::class, 'document'])->whereNumber('id')->name('.treasury.print');
         });

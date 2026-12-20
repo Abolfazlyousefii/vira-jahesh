@@ -7,6 +7,8 @@
     <div class="tr-section">
         <h2>ماندهٔ حساب‌ها <small>تا پایان سال انتخابی · تومان</small></h2>
         <div class="tr-actions">
+            <a class="tr-link" href="{{ route('panel.accounting.treasury.reconcile', ['year'=>$year]) }}"><i data-lucide="list-checks"></i>مغایرت‌گیری</a>
+            <a class="tr-link" href="{{ route('panel.accounting.treasury.liquidity') }}"><i data-lucide="calendar-range"></i>برنامه نقدینگی</a>
             <button type="button" class="tr-link" @click="funds=!funds" :aria-expanded="funds" aria-controls="fund-list">ریز حساب‌ها<i data-lucide="chevron-down"></i></button>
             @if($canSetup)<button class="tr-link" wire:click="openSetup"><i data-lucide="plus"></i>تعریف حساب</button>@endif
         </div>

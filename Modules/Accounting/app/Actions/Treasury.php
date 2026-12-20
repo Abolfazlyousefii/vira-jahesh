@@ -62,13 +62,18 @@ final class Treasury
         return ['cash' => $defaults['cash'] ?? '1101', 'bank' => $defaults['bank'] ?? '1102', 'terminal' => '1103'];
     }
 
-    public function balances(int $year): Collection
+    /** Map the book's treasury accounts to their roles, retaining historical balances. */
+    public function fundCodes(): array
     {
         $codes = $this->codes();
-        $period = $this->report->period($year);
+        $methods = array_flip($codes) + ['1101' => 'cash', '1102' => 'bank', '1103' => 'terminal'];
+        $changes = DB::table('accounting_chart_changes')->where('book_id', 1)->where('operation', 'defaults')->orderByDesc('revision')->pluck('changes');
+        foreach ($changes as $change) {
+            $previous = json_decode($change, true, flags: JSON_THROW_ON_ERROR)['before'];
+            $methods += array_flip(array_intersect_key($previous, $codes));
+        }
 
         // A former override still contributes to the balance after reverting to book defaults.
-        $methods = array_flip($codes);
         $used = DB::table('accounting_rule_versions as v')
             ->join('accounting_journals as j', fn ($join) => $join->on('j.rule_version_id', '=', 'v.id')->orOn('j.sale_receipt_rule_id', '=', 'v.id'))
             ->join('accounting_lines as l', 'l.journal_id', '=', 'j.id')
@@ -83,6 +88,14 @@ final class Treasury
                 $methods[$binding->code] = $method;
             }
         }
+
+        return $methods;
+    }
+
+    public function balances(int $year, ?string $asOf = null): Collection
+    {
+        $methods = $this->fundCodes();
+        $period = $this->report->period($year, to: $asOf ?? '');
 
         return LedgerMovements::posted($period)->whereIn('a.code', array_keys($methods))
             ->select('a.id', 'a.code', 'a.name', 'l.detail_id')

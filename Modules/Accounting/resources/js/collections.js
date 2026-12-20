@@ -1,10 +1,25 @@
+import { financeRequest } from './finance-request.js';
+import {
+    icon,
+    esc,
+    fa,
+    fmt,
+    money,
+    sum,
+    num,
+    btn,
+    link,
+    select,
+    hint,
+    pill,
+    table,
+} from './finance-view.js';
 import {
     amount,
     allocation,
     filtered,
     latin,
     normalized,
-    optionEntries,
 } from './collection-math.js';
 import {
     Wallet,
@@ -23,7 +38,7 @@ import {
     ArrowRight,
     Info,
     UserRound,
-    FileText,
+    Undo2,
     Store,
     Clock3,
 } from 'lucide';
@@ -81,57 +96,9 @@ function start(root) {
         cheque: 'violet',
         review: 'rose',
     };
-    const icon = (data, size = 18) =>
-        `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${data
-            .map(
-                ([tag, attr]) =>
-                    `<${tag} ${Object.entries(attr)
-                        .map(([k, v]) => `${k}="${v}"`)
-                        .join(' ')}/>`,
-            )
-            .join('')}</svg>`;
-    const esc = (v) =>
-        String(v ?? '').replace(
-            /[<>"'&]/g,
-            (k) =>
-                ({
-                    '<': '&lt;',
-                    '>': '&gt;',
-                    '"': '&quot;',
-                    "'": '&#39;',
-                    '&': '&amp;',
-                })[k],
-        );
-    const fa = (v) => esc(v).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
-    const fmt = new Intl.NumberFormat('fa-IR'),
-        money = (n) => `<bdi dir="ltr">${fmt.format(n)}</bdi>`;
-    const sum = (rows, key) =>
-        rows.reduce((n, r) => n + BigInt(r[key] || 0), 0n);
-    const num = (v) => `<bdi dir="ltr">${fa(v)}</bdi>`;
-    const btn = (act, text, i, cls = '', attrs = '') =>
-        `<button type="button" class="btn ${cls}" data-action="${act}" ${attrs}>${i ? icon(i) : ''}${text}</button>`;
-    const link = (href, text, i, cls = 'link') =>
-        `<a href="${esc(href)}" class="btn ${cls}" target="_blank" rel="noopener">${i ? icon(i) : ''}${text}</a>`;
     const doc = (type, id, text) =>
         link(root.dataset[type].replace('_id_', Number(id)), text);
-    const select = (key, label, options, val, attr = '') =>
-        `<select aria-label="${label}" ${attr || `id="${key}"`}>${optionEntries(
-            options,
-        )
-            .map(
-                ([k, t]) =>
-                    `<option value="${esc(k)}" ${String(val ?? '') === k ? 'selected' : ''}>${esc(t)}</option>`,
-            )
-            .join('')}</select>`;
-    const hint = (text, cls = 'blue') =>
-        `<div class="notice ${cls}">${icon(Info, 17)}<div>${text}</div></div>`;
-    const pill = (text, c) =>
-        `<span class="pill ${c}"><i></i>${esc(text)}</span>`;
     const status = (x) => pill(db.states[x.status], colors[x.status]);
-    const table = (headers, rows, empty = 'موردی پیدا نشد.') =>
-        rows.length
-            ? `<table class="responsive"><thead><tr>${headers.map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, i) => `<td data-label="${headers[i]}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`
-            : `<div class="empty">${icon(FileText, 26)}<p>${empty}</p></div>`;
     const invoice = (id) => db.invoices.find((x) => x.id === id);
     const canReceive = () =>
         db.access.write && (db.access.treasury || db.access.cheques);
@@ -149,8 +116,8 @@ function start(root) {
         const customer =
             filters.party &&
             db.invoices.find((x) => x.party === filters.party)?.customer;
-        main.innerHTML = `<div class="heading"><div class="title"><span class="symbol">${icon(Wallet, 25)}</span><div><h1>مطالبات و تسویه فروش</h1><p>${customer ? esc(customer) : 'پیگیری دریافت‌ها و ماندهٔ فاکتورهای فروش'}</p></div></div><div class="tools">
-      <a class="btn" id="print" target="_blank" rel="noopener">${icon(Printer)}چاپ</a><a class="btn" id="xlsx" download>${icon(Sheet)}اکسل</a>${canReceive() && tabs('open').length ? btn('choose', 'ثبت دریافت', Plus, 'primary') : ''}</div></div>
+        main.innerHTML = `<div class="heading"><div class="title"><span class="symbol">${icon(Wallet, 25)}</span><div><h1>مطالبات و تسویه فروش</h1><p>${customer ? esc(customer) : 'پیگیری دریافت‌ها و ماندهٔ فاکتورهای فروش'}</p></div></div><div class="tools return-tools">
+      <a class="btn" href="${root.dataset.returns}?year=${db.year}">${icon(Undo2)}برگشت از فروش</a><a class="btn" id="print"  target="_blank" rel="noopener">${icon(Printer)}چاپ</a><a class="btn" id="xlsx" download>${icon(Sheet)}اکسل</a>${canReceive() && tabs('open').length ? btn('choose', 'ثبت دریافت', Plus, 'primary') : ''}</div></div>
       <div class="metrics">${metric('ماندهٔ قابل دریافت', 'open', 'open', ReceiptText, 'blue')}${metric('چک در جریان', 'cheques', 'cheques', Clock3, 'violet')}${metric('فاکتورهای تسویه‌شده', 'paid', 'received', FileCheck2, 'green')}</div>
       <section class="panel"><div class="tabs">${Object.entries(modes)
           .map(([k, v]) => [k, tabs(k).length, v])
@@ -208,7 +175,7 @@ function start(root) {
                     : [
                           'مشتری / فروشنده',
                           'فاکتور / تاریخ',
-                          'مبلغ کل',
+                          'خالص فاکتور',
                           'وصول‌شده',
                           'چک در جریان',
                           'مانده',
@@ -284,7 +251,7 @@ function start(root) {
     const line = (t, v) =>
         `<div><small>${t}</small><strong>${v}</strong></div>`;
     const summary = (x) =>
-        `<div class="summary">${line('مبلغ فاکتور', money(x.total))}${line('وصول‌شده', money(x.received))}${line('چک در جریان', money(x.cheques))}${line('ماندهٔ قابل دریافت', x.reason ? '—' : money(x.open))}</div>`;
+        `<div class="summary">${line(x.returned && !x.reason ? 'خالص فاکتور' : 'مبلغ فاکتور', money(x.total))}${line('وصول‌شده', money(x.received))}${line('چک در جریان', money(x.cheques))}${line('ماندهٔ قابل دریافت', x.reason ? '—' : money(x.open))}</div>`;
     function detail(x) {
         const history = x.history.map((h) => [
             num(h.date),
@@ -315,10 +282,17 @@ function start(root) {
             ]);
         show(
             'فاکتور ' + num(x.invoice) + ' · ' + esc(x.customer),
-            `<div class="pair">${status(x)}<small>${num(x.date)} · ${fa(x.age)} روز از صدور</small></div>${summary(x)}${x.terms ? hint(esc(x.terms)) : ''}${x.reason ? hint(esc(x.reason) + (x.returned ? ' · بازپرداخت ' + money(x.returned) + ' تومان' : ''), 'amber') : ''}
+            `<div class="pair">${status(x)}<small>${num(x.date)} · ${fa(x.age)} روز از صدور</small></div>${summary(x)}${x.returned && !x.reason ? hint('مبلغ اولیه ' + money(x.gross) + ' · برگشت از فروش ' + money(x.returned) + ' تومان') : ''}${x.terms ? hint(esc(x.terms)) : ''}${x.reason ? hint(esc(x.reason) + (x.returned ? ' · مبلغ مرجوعی ' + money(x.returned) + ' تومان' : ''), 'amber') : ''}
     <h3>سوابق دریافت و تخصیص <small>تومان</small></h3>${table(['تاریخ', 'روش', 'مبلغ', 'وضعیت', 'سررسید', 'پیگیری'], history, 'دریافتی به این فاکتور تخصیص داده نشده است.')}`,
             doc('invoice', x.id, 'فاکتور فروش') +
                 doc('journal', x.journal, 'سند فروش') +
+                (x.returned || (x.method === 'terms' && x.open)
+                    ? link(
+                          `${root.dataset.returns}?sale=${x.id}`,
+                          'برگشت از فروش',
+                          Undo2,
+                      )
+                    : '') +
                 (x.eligible && canReceive()
                     ? btn('pay:' + x.id, 'ثبت دریافت', Plus, 'primary')
                     : ''),
@@ -657,40 +631,7 @@ function start(root) {
             'review',
         );
     }
-    async function request(data, href = url) {
-        let res;
-        try {
-            res = await fetch(href, {
-                method: data ? 'POST' : 'GET',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN':
-                        document.querySelector('[name=csrf-token]').content,
-                },
-                body: data ? JSON.stringify(data) : undefined,
-                cache: 'no-store',
-            });
-        } catch {
-            throw Error(
-                'ارتباط قطع شد. پیش از تلاش دوباره وضعیت ثبت را بررسی کنید.',
-            );
-        }
-        const result = await res.json().catch(() => null);
-        if (!res.ok || !result)
-            throw Error(
-                (res.status === 422 &&
-                    Object.values(result?.errors || {}).flat()[0]) ||
-                    {
-                        403: 'دسترسی لازم را ندارید.',
-                        404: 'فاکتور یا برگه دیگر در دسترس نیست.',
-                        419: 'نشست پایان یافته است. صفحه را تازه کنید.',
-                        401: 'دوباره وارد ویرا شوید.',
-                    }[res.status] ||
-                    'پاسخ معتبر دریافت نشد. وضعیت دفتر را بررسی کنید.',
-            );
-        return result;
-    }
+    const request = financeRequest(url);
     async function submit(confirming) {
         if (busy) return;
         const d = draft;

@@ -120,13 +120,14 @@
             <aside class="acct-card fy-checks">
                 <div class="fy-head"><h2><i data-lucide="list-checks"></i> کنترل‌های پایان سال</h2></div>
                 <ul>
-                    @foreach(['empty'=>'اسناد قطعی','drafts'=>'پیش‌نویس‌ها','treasury'=>'خزانه‌داری','expenses'=>'برگه‌های هزینه','purchases'=>'فاکتورهای خرید','pos'=>'فروش‌های صندوق','valuation'=>'بهای خروج فروش','balance'=>'توازن اسناد','next'=>'آمادگی سال مقصد','account'=>'حساب‌های دارای مانده'] as $key=>$title)
-                        @if(in_array($key,['account','treasury','expenses','purchases','valuation','pos'],true) && !isset($fy->blocks[$key])) @continue @endif
+                    @foreach(['empty'=>'اسناد قطعی','drafts'=>'پیش‌نویس‌ها','treasury'=>'خزانه‌داری','expenses'=>'برگه‌های هزینه','purchases'=>'فاکتورهای خرید','pos'=>'فروش‌های صندوق','returns'=>'مرجوعی فروش','valuation'=>'بهای خروج فروش','balance'=>'توازن اسناد','next'=>'آمادگی سال مقصد','account'=>'حساب‌های دارای مانده'] as $key=>$title)
+                        @if(in_array($key,['account','treasury','expenses','purchases','valuation','pos','returns'],true) && !isset($fy->blocks[$key])) @continue @endif
                         <li @class(['fy-blocked'=>isset($fy->blocks[$key])])>
                             <i data-lucide="{{ isset($fy->blocks[$key]) ? 'clock-alert':'check-circle-2' }}"></i>
                             <div><strong>{{ $title }}</strong>
                                 @if(isset($fy->blocks[$key]))<p>{{ $fy->blocks[$key] }}</p>@endif
                             </div>
+                            @if($key==='returns' && \Modules\Accounting\Support\ReturnAccess::visible('sale'))<a href="{{ route('panel.accounting.returns',['side'=>'sale','year'=>$year->id,'mode'=>'pending']) }}">بررسی مرجوعی‌ها</a>@endif
                             @if($key==='pos' && \Modules\Accounting\Actions\PosPosting::visible())<a href="{{ route('panel.accounting.collections',['year'=>$year->id,'mode'=>'pos']) }}">بررسی صف صندوق</a>@endif
                             @if($key==='expenses' && auth()->user()->can('accounting-expenses.view'))<a href="{{ route('panel.accounting.expenses',['year'=>$year->id]) }}">بررسی</a>@endif
                             @if($key==='treasury' && auth()->user()->can('accounting-treasury.view'))<a href="{{ route('panel.accounting.treasury',['year'=>$year->id,'state'=>'draft']) }}">بررسی</a>@elseif($key==='next' && !$fy->next && $canConfigure && !$creatingYear)<button type="button" class="fy-add" wire:click="showYearForm">تعریف سال</button>@elseif($key==='drafts' && $fy->drafts)<a href="{{ $draftUrl }}">بررسی</a>@elseif($key==='empty')<a href="{{ $link('journals',['status'=>'posted']) }}">{{ $fy->posted }} سند</a>@endif
@@ -169,7 +170,7 @@
                     @else
                         <p>انتقال به هر دو مجوز مدیریت سال مالی و ثبت قطعی نیاز دارد.</p>
                     @endif
-                    @if($canConfigure && !$fy->posted && !$fy->drafts && !isset($fy->blocks['treasury']) && !isset($fy->blocks['expenses']) && !isset($fy->blocks['purchases']) && !isset($fy->blocks['pos']))
+                    @if($canConfigure && !$fy->posted && !$fy->drafts && !isset($fy->blocks['treasury']) && !isset($fy->blocks['expenses']) && !isset($fy->blocks['purchases']) && !isset($fy->blocks['pos']) && !isset($fy->blocks['returns']))
                         <details><summary>قفل سال خالی بدون انتقال</summary>
                             <form class="acct-form" wire:submit="closeYear">
                                 <label>علت قفل دوره<input wire:model="closingReason" maxlength="500" required></label>

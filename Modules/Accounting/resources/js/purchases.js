@@ -227,8 +227,8 @@ function start(root) {
         const card = (title, val, i, c, t, caption) =>
             `<button class="metric" data-action="tab:${t}"><span class="symbol ${c}">${icon(i, 21)}</span><span class="metric-txt"><span>${title}</span><strong>${money(val)} <small>تومان</small></strong></span><span class="metric-count">${caption}${icon('ChevronLeft', 14)}</span></button>`;
         return `<div class="metrics">${card(
-            'خرید قطعی سال',
-            sum(a, (r) => totals(r).total),
+            'خالص خرید سال',
+            sum(a, (r) => totals(r).total - (r.returned || 0)),
             'ShoppingBag',
             'blue',
             'all',
@@ -264,7 +264,7 @@ function start(root) {
         const [title, i] = sections[section],
             buying = section === 'purchases';
         main.innerHTML = `<div class="heading"><div class="title"><span class="symbol green">${icon(i, 25)}</span><div><h1>${title}</h1><p>${{ purchases: 'بررسی رسیدها، ثبت خرید و پیگیری مانده فاکتورها', receipts: 'رسیدهای قطعی انبار و فاکتور مرتبط', ledger: 'گردش قطعی حساب پرداختنی در سال مالی انتخاب‌شده', entries: 'سندهای قطعی به تفکیک فاکتور خرید' }[section]}</p></div></div>
-      <div class="tools">${buying ? btn('print', 'چاپ فهرست', 'Printer') : ''}${canWrite && db.active.length ? btn('new', 'ثبت فاکتور خرید', 'Plus', 'primary') : ''}</div></div>
+      <div class="tools return-tools"><a class="btn" href="${root.dataset.returns}?year=${year}">${icon('History')}برگشت از خرید</a>${buying ? btn('print', 'چاپ فهرست', 'Printer') : ''}${canWrite && db.active.length ? btn('new', 'ثبت فاکتور خرید', 'Plus', 'primary') : ''}</div></div>
       ${buying ? metrics() : ''}${shortcuts()}
       <section class="panel list">
       ${
@@ -347,6 +347,7 @@ function start(root) {
                 : m.priceDiff
                   ? pill('اختلاف قیمت', 'rose')
                   : pill('آماده تأیید', 'green');
+        if (r.credit) return pill('طلب از تأمین‌کننده', 'violet');
         return !t.open
             ? pill('تسویه شده', 'green')
             : late(r)
@@ -498,10 +499,12 @@ function start(root) {
                     draft
                         ? `<div class="progress ${m.complete ? '' : 'partial'}">${fa(m.got)} از ${fa(m.ordered)} ردیف<span><i style="width:${ratio}%"></i></span></div>`
                         : date(r.due),
-                    `<strong>${money(t.total)}</strong>`,
+                    `<strong>${money(t.total)}</strong>${r.returned ? `<small>برگشت ${money(r.returned)}</small>` : ''}`,
                     draft
                         ? `<span class="recnum">${icon('PackageCheck', 16)}${fa(r.links.length)} رسید</span>`
-                        : money(t.open),
+                        : r.credit
+                          ? money(r.credit)
+                          : money(t.open),
                     status(r),
                     go('view:' + r.id, draft ? 'بررسی' : 'جزئیات'),
                 ];
@@ -624,15 +627,16 @@ function start(root) {
         const r = current,
             t = totals(r),
             amount = sum(payments, (p) => p.amount),
-            diff = t.open - amount;
+            diff = t.open - amount - (r.credit || 0);
         return `<div class="sumlines">
         <div><span>جمع کالاها</span>${money(t.subtotal)}</div>
         <div><span>تخفیف</span>${money(-r.discount)}</div>
         <div><span>کرایه حمل</span>${money(r.freight)}</div><div><span>مالیات</span>${money(r.tax)}</div>
         <div class="subtotal"><b>مبلغ فاکتور</b><strong>${money(t.total)}</strong></div>
+        ${r.returned ? `<div><span>برگشت از خرید</span>${money(-r.returned)}</div><div><span>خالص خرید</span>${money(t.total - r.returned)}</div>` : ''}
         ${r.posted ? `<div><span>پرداخت ثبت‌شده</span>${money(t.paid)}</div>` : ''}
         ${payments.length ? `<div><span>پرداخت جدید</span>${money(amount)}</div>` : ''}
-        <div class="remain ${diff < 0 ? 'minus' : ''}"><span>${diff < 0 ? 'مازاد پرداخت' : 'مانده فاکتور'}</span><strong>${money(Math.abs(diff))} <small>تومان</small></strong></div>
+        <div class="remain ${diff < 0 ? 'minus' : ''}"><span>${r.credit ? 'طلب از تأمین‌کننده' : diff < 0 ? 'مازاد پرداخت' : 'مانده فاکتور'}</span><strong>${money(Math.abs(diff))} <small>تومان</small></strong></div>
     </div>`;
     }
     function matchInfo() {
@@ -1014,7 +1018,11 @@ function start(root) {
                 totals(r).open > 0 &&
                 (access.treasury || access.cheques)
                     ? btn('pay', 'ثبت پرداخت', 'Wallet', 'primary')
-                    : '') + btn('print', 'چاپ فاکتور', 'Printer');
+                    : '') +
+                (r.posted
+                    ? `<a class="btn" href="${root.dataset.returns}?year=${year}&purchase=${r.id}">${icon('History')}برگشت از خرید</a>`
+                    : '') +
+                btn('print', 'چاپ فاکتور', 'Printer');
         } else if (review) {
             const copy = { ...r, payments: [...r.payments, ...payments] };
             content =

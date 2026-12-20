@@ -123,7 +123,7 @@ final class PurchaseSettlement
         $query = DB::table('accounting_purchases')->where('id', $row->purchase_id);
         $invoice = $query->lockForUpdate()->sole();
         $paid = $invoice->paid + ($active ? $row->amount : -$row->amount);
-        PurchaseBook::ensure($paid >= 0 && $paid <= $invoice->total, 'این عملیات باعث اضافه‌پرداخت فاکتور خرید می‌شود. تسویه را بررسی کنید.');
+        PurchaseBook::ensure($paid >= 0 && (! $active || $paid <= $invoice->total - $invoice->returned), 'این عملیات باعث اضافه‌پرداخت فاکتور خرید می‌شود. تسویه را بررسی کنید.');
         $query->update(['paid' => $paid, 'version' => $invoice->version + 1, 'updated_at' => now()]);
         DB::table('accounting_purchase_payments')->where('id', $row->id)->update(['released_at' => $active ? null : now()]);
         PurchaseBook::log($invoice->id, $reason, (string) Str::uuid());

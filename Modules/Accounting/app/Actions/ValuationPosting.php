@@ -81,7 +81,7 @@ final class ValuationPosting
         ValuationAccess::check(true);
         $plan = $this->plan($year, $this->selection($movementIds), Ledger::parseDate($date, 'date'), false);
 
-        return Arr::only($plan, ['digest', 'lines', 'amount', 'date', 'label', 'ids']);
+        return Arr::only($plan, ['digest', 'lines', 'amount', 'reversed', 'net', 'date', 'label', 'ids']);
     }
 
     private function plan(int $year, array $ids, string $iso, bool $lock): array
@@ -92,7 +92,7 @@ final class ValuationPosting
         $source = $this->valuation->report($year, $lock);
         $pending = collect($source['pending'])->keyBy('id');
         $issues = [];
-        $amount = 0;
+        $amount = $reversed = 0;
         foreach ($ids as $id) {
             $issue = $pending->get($id);
             self::ensure($issue && ! $issue['journal'] && $issue['cost'] > 0 && $issue['sale_id'] && $issue['revenue'] !== null,
@@ -100,8 +100,14 @@ final class ValuationPosting
             self::ensure($issue['date'] <= $iso && $issue['date'] >= $period->starts_on, 'تاریخ سند باید در همان سال و در تاریخ خروج یا بعد از آن باشد.');
             self::ensure($issue['cost'] <= Ledger::MAX_AMOUNT - $amount, 'جمع بها از سقف مجاز سند بیشتر است. ردیف‌ها را در چند سند ثبت کنید.');
             $amount += $issue['cost'];
-            $issues[] = Arr::only($issue, ['id', 'date', 'wh', 'warehouse', 'item', 'qty', 'sku', 'name', 'ref', 'sale_id', 'invoice', 'cost', 'revenue']);
+            foreach ($issue['returns'] as $return) {
+                self::ensure($return['date'] <= $iso, 'تاریخ سند بها نباید پیش از سند برگشت فروش باشد.');
+                $reversed += $return['cost'];
+            }
+            $issues[] = Arr::only($issue, ['id', 'date', 'wh', 'warehouse', 'item', 'qty', 'sku', 'name', 'ref', 'sale_id', 'invoice', 'cost', 'revenue', 'returns']);
         }
+        $net = $amount - $reversed;
+        self::ensure($net >= 0, 'بهای برگشت بیش از بهای خروج است.');
         $saleIds = array_unique(array_column($issues, 'sale_id'));
         $recognized = $this->ledger->journals($year)->where('status', 'posted')->where('treasury_kind', 'sale')
             ->whereIn('sale_id', $saleIds)->where('document_date', '<=', $iso)->count();
@@ -124,11 +130,20 @@ final class ValuationPosting
             $rows[] = ['account_id' => $account->id] + $side;
             $lines[] = ['code' => $code, 'name' => $account->name] + $side;
         }
+        if ($reversed) {
+            $label .= ' · با برگشت فروش';
+            foreach ([$stock, $cost] as $code) {
+                $account = $accounts->get($code);
+                $side = ['debit' => $code === $stock ? $reversed : 0, 'credit' => $code === $cost ? $reversed : 0];
+                $rows[] = ['account_id' => $account->id] + $side;
+                $lines[] = ['code' => $code, 'name' => $account->name] + $side;
+            }
+        }
         $this->ledger->review($date, $label, $rows, null);
         $chart = DB::table('accounting_books')->where('id', 1)->value('chart_version');
         $digest = hash('sha256', json_encode([auth()->id(), $year, $iso, $issues, $chart, $rule->id, $purchase->id, $rows, $lines, $label], JSON_THROW_ON_ERROR));
 
-        return compact('ids', 'digest', 'issues', 'rule', 'rows', 'lines', 'date', 'amount', 'label');
+        return compact('ids', 'digest', 'issues', 'rule', 'rows', 'lines', 'date', 'amount', 'reversed', 'net', 'label');
     }
 
     public function post(int $year, array $movementIds, string $date, string $digest): stdClass
@@ -164,6 +179,16 @@ final class ValuationPosting
                     'digest' => $digest, 'snapshot' => json_encode($issue, JSON_THROW_ON_ERROR), 'created_at' => now(),
                 ], $chunk));
             }
+            // Link each deferred cost once. The existing financial journal stays immutable.
+            $links = DB::table('accounting_valuation_issues')->where('journal_id', $journal->id)->pluck('id', 'movement_id');
+            foreach ($plan['issues'] as $issue) {
+                foreach ($issue['returns'] as $return) {
+                    $changed = DB::table('accounting_sale_returns')->where('return_id', $return['return'])
+                        ->where('journal_id', $return['journal'])->whereNull('issue_id')->whereNull('cost')
+                        ->update(['issue_id' => $links[$issue['id']], 'cost' => $return['cost']]);
+                    self::ensure($changed === 1, 'سابقهٔ برگشت فروش تغییر کرده است. پیش‌نمایش جدید بگیرید.');
+                }
+            }
 
             return $journal;
         }, 5);
@@ -190,6 +215,13 @@ final class ValuationPosting
         }
         if (! $active) {
             return $clear;
+        }
+        $pendingReturns = DB::table('accounting_sale_returns as r')
+            ->join('accounting_journals as j', 'j.id', '=', 'r.journal_id')
+            ->where('j.year_id', $year)->where('j.status', 'posted')->where('j.treasury_kind', 'sale_return')
+            ->where(fn ($query) => $query->whereNull('r.issue_id')->orWhereNull('r.cost'))->exists();
+        if ($pendingReturns) {
+            return ['block' => 'پیش از بستن سال، سند بهای خروج فروش‌های مرجوعی را تکمیل کنید.', 'warning' => null];
         }
         $priced = DB::table('accounting_valuation_issues')->where('year_id', $year)->groupBy('sale_id')
             ->selectRaw('sale_id, SUM(sale_toman) as recognized');

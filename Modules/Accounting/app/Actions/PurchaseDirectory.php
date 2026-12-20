@@ -83,6 +83,7 @@ final class PurchaseDirectory
             }
             $invoices[] = ['id' => $row->id, 'version' => $row->version, 'vendor' => $v, 'supplierName' => $row->supplier_name, 'ref' => $row->reference, 'links' => collect($links->get($row->id))->pluck('receipt_id'),
                 'lines' => json_decode($row->lines, true, flags: JSON_THROW_ON_ERROR), 'discount' => $row->discount, 'freight' => $row->freight, 'tax' => $row->tax,
+                'total' => $row->total, 'returned' => $row->returned, 'open' => max(0, $row->total - $row->paid - $row->returned), 'credit' => max(0, $row->paid + $row->returned - $row->total),
                 'note' => $row->note ?? '', 'proof' => (bool) $row->proof, 'date' => Ledger::jalali($row->date), 'due' => Ledger::jalali($row->due),
                 'posted' => (bool) $row->journal_id, 'journal' => $row->journal_id, 'number' => $journals->get($row->journal_id), 'postDate' => Ledger::jalali($row->date),
                 'payments' => $payments, 'history' => $history, 'events' => collect($events->get($row->id))->map(function ($e) {

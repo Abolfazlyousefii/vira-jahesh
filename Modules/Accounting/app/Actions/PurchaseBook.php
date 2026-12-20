@@ -56,14 +56,15 @@ final class PurchaseBook
         DB::table('accounting_purchase_events')->insert(['purchase_id' => $id, 'user_id' => auth()->id(), 'created_at' => now()] + compact('token', 'fingerprint', 'title'));
     }
 
-    public static function journalPreview(string $title, string $date, int $party, array $amounts): array
+    public static function journalPreview(string $title, string $date, int $party, array $amounts, ?string $varianceCode = null): array
     {
         $accounts = DB::table('accounting_accounts')->where('book_id', 1)->where('active', true)->where('level', 3)->whereIn('code', array_keys($amounts))->get()->keyBy('code');
         $rows = [];
         foreach ($amounts as $code => $amount) {
             $account = $accounts->get($code);
             $trade = in_array((string) $code, ['2101', '2102'], true);
-            self::ensure($account && $account->kind === ($trade ? 'liability' : 'asset'), 'معین فعال و سازگار برای سند خرید موجود نیست. کدینگ را بررسی کنید.');
+            $kind = $trade ? 'liability' : ((string) $code === $varianceCode ? 'cost' : 'asset');
+            self::ensure($account && $account->kind === $kind, 'معین فعال و سازگار برای سند خرید موجود نیست. کدینگ را بررسی کنید.');
             self::ensure((string) $code !== '1206' || $account->name === 'اعتبار مالیات بر ارزش افزوده خرید', 'معین ۱۲۰۶ برای اعتبار مالیاتی خرید تنظیم نشده است.');
             $rows[] = ['account_id' => $account->id, 'party_id' => $trade ? $party : null, $amount > 0 ? 'debit' : 'credit' => abs($amount)];
         }
@@ -125,7 +126,7 @@ final class PurchaseBook
                 } else {
                     $purchase = $this->matching->prepare($year, $f, $action !== 'draft', $old);
                 }
-                $open = $purchase['total'] - ($old?->paid ?? 0);
+                $open = max(0, $purchase['total'] - ($old?->paid ?? 0) - ($old?->returned ?? 0));
                 if ($action !== 'draft') {
                     $docs = [];
                     $rule = null;

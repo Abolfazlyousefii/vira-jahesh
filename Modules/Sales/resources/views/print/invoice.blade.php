@@ -14,7 +14,7 @@
         @php
             $refunds = $sale->items->flatMap->returns->sum('refund_toman');
         @endphp
-        @if($refunds)<p><span>بازپرداخت مرجوعی</span><span><bdi>{{ number_format($refunds) }}</bdi> تومان</span></p><p><span>خالص پس از مرجوعی</span><strong><bdi>{{ number_format($sale->total_toman - $refunds) }}</bdi> تومان</strong></p>@endif
+        @if($refunds)<p><span>{{ $sale->payment_method === 'terms' ? 'کاهش بدهی بابت مرجوعی' : 'بازپرداخت مرجوعی' }}</span><span><bdi>{{ number_format($refunds) }}</bdi> تومان</span></p><p><span>خالص پس از مرجوعی</span><strong><bdi>{{ number_format($sale->total_toman - $refunds) }}</bdi> تومان</strong></p>@endif
     </section>
     @if($sale->payment_terms_note)<p class="vp-note"><strong>شرایط پرداخت:</strong> {{ $sale->payment_terms_note }}</p>@endif
     @if($sale->invoice_note)<p class="vp-note"><strong>توضیحات:</strong> {{ $sale->invoice_note }}</p>@endif

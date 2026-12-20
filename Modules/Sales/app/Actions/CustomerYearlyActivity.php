@@ -22,7 +22,7 @@ final class CustomerYearlyActivity
 
         $start = $this->startOfYear($year);
         $end = $this->startOfYear($year + 1);
-        $months = array_fill(1, 12, ['gross' => 0, 'refunds' => 0, 'net' => 0]);
+        $months = array_fill(1, 12, ['gross' => 0, 'refunds' => 0, 'debt_reductions' => 0, 'return_amount' => 0, 'net' => 0]);
 
         return DB::transaction(function () use ($customerId, $year, $start, $end, $months) {
             $allowed = app(CustomerSalesHistory::class)->directoryQuery()->where('customer_id', $customerId)->select('sales.id');
@@ -34,13 +34,14 @@ final class CustomerYearlyActivity
                 ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
                 ->whereIn('sales.id', $allowed)
                 ->where('sale_returns.created_at', '>=', $start)->where('sale_returns.created_at', '<', $end)
-                ->select('sale_returns.refund_toman', 'sale_returns.created_at')->orderBy('sale_returns.id')->limit(10001)->get();
+                ->select('sale_returns.refund_toman', 'sale_returns.refund_method', 'sale_returns.created_at')->orderBy('sale_returns.id')->limit(10001)->get();
             if ($sales->count() > 10000 || $refunds->count() > 10000) {
                 throw ValidationException::withMessages(['year' => 'سوابق این سال بسیار زیاد است؛ بازه کوتاه‌تری برای گزارش لازم است.']);
             }
 
             $gross = 0;
             $refunded = 0;
+            $returned = 0;
             foreach ($sales as $sale) {
                 $amount = (int) $sale->total_toman;
                 $month = Jalalian::fromCarbon(Carbon::parse($sale->created_at, 'UTC')->timezone('Asia/Tehran'))->getMonth();
@@ -50,11 +51,16 @@ final class CustomerYearlyActivity
             foreach ($refunds as $refund) {
                 $amount = (int) $refund->refund_toman;
                 $month = Jalalian::fromCarbon(Carbon::parse($refund->created_at, 'UTC')->timezone('Asia/Tehran'))->getMonth();
-                $months[$month]['refunds'] = $this->add($months[$month]['refunds'], $amount);
-                $refunded = $this->add($refunded, $amount);
+                $field = $refund->refund_method === 'debt' ? 'debt_reductions' : 'refunds';
+                $months[$month][$field] = $this->add($months[$month][$field], $amount);
+                $months[$month]['return_amount'] = $this->add($months[$month]['return_amount'], $amount);
+                $returned = $this->add($returned, $amount);
+                if ($field === 'refunds') {
+                    $refunded = $this->add($refunded, $amount);
+                }
             }
             foreach ($months as &$row) {
-                $row['net'] = $row['gross'] - $row['refunds'];
+                $row['net'] = $row['gross'] - $row['return_amount'];
             }
             unset($row);
 
@@ -62,7 +68,9 @@ final class CustomerYearlyActivity
                 'year' => $year,
                 'gross' => $gross,
                 'refunds' => $refunded,
-                'net' => $gross - $refunded,
+                'net' => $gross - $returned,
+                'return_amount' => $returned,
+                'debt_reductions' => $returned - $refunded,
                 'sale_count' => $sales->count(),
                 'months' => array_values($months),
             ];

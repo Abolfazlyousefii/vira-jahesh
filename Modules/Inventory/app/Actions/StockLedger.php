@@ -75,6 +75,21 @@ final class StockLedger
         $this->move($line->sale->warehouse_id, $line->product_id, $return->quantity, 'مرجوعی #'.$return->id.' فاکتور #'.$line->sale_id, 'sale-return:'.$return->id, 'returnQuantity');
     }
 
+    /** The caller owns the linked return and journal in the same transaction. */
+    public function postPurchaseReturn(int $returnId, int $warehouseId, array $quantities): void
+    {
+        WorkspaceAccess::check('Inventory', 'inventory.manage');
+        abort_unless(DB::transactionLevel() > 0 && $returnId > 0 && $quantities, 422);
+        $reference = 'purchase-return:'.$returnId;
+        Warehouse::lockForUpdate()->findOrFail($warehouseId);
+        abort_if(StockMovement::where('reference', $reference)->exists(), 409);
+        ksort($quantities);
+        foreach ($quantities as $product => $qty) {
+            abort_unless(is_int($qty) && $qty > 0, 422);
+            $this->move($warehouseId, $product, -$qty, 'برگشت از خرید #'.$returnId, $reference, 'lines');
+        }
+    }
+
     public function postIndependentDocument(WarehouseDocument $document, int $productId, int $quantity): void
     {
         WorkspaceAccess::check('Inventory', 'inventory.manage');

@@ -59,7 +59,7 @@
                 <div>
                     <small>مجموع خرید خالص</small>
                     <strong>{{ number_format($summary['net']) }} <em>تومان</em></strong>
-                    <span>فروش {{ number_format($summary['gross']) }} · مرجوعی {{ number_format($summary['refunds']) }}</span>
+                    <span>فروش {{ number_format($summary['gross']) }} · مرجوعی {{ number_format($summary['return_amount']) }}</span>
                 </div>
             </article>
             <article class="vcw-metric">
@@ -129,7 +129,7 @@
             <p class="vcw-receipt-total">مبلغ فروش اصلی: <strong>{{ number_format($selectedSale->total_toman) }} تومان</strong> · {{ $selectedSale->channel === 'pos' ? 'صندوق' : 'فروش مستقیم' }} · {{ $selectedSale->payment_label }}</p>
             @foreach($selectedSale->items as $line)
                 @foreach($line->returns as $return)
-                    <p class="vcw-refund-line">مرجوعی #{{ $return->id }} · {{ $line->name }} · {{ number_format($return->refund_toman) }} تومان · {{ $return->reason }} · {{ $return->user->name }}</p>
+                    <p class="vcw-refund-line">مرجوعی #{{ $return->id }} · {{ $line->name }} · {{ $return->refund_method === 'debt' ? 'کاهش بدهی' : 'بازپرداخت' }} · {{ number_format($return->refund_toman) }} تومان · {{ $return->reason }} · {{ $return->user->name }}</p>
                 @endforeach
             @endforeach
         </section>
@@ -317,17 +317,17 @@
                         @endif
 
                         <details class="vcw-collapse">
-                            <summary>مرجوعی‌ها و بازپرداخت‌ها <span>{{ number_format($refunds->total()) }} سند</span></summary>
+                            <summary>مرجوعی‌ها <span>{{ number_format($refunds->total()) }} سند</span></summary>
                             @if($refunds->count())
                                 <div class="vcw-table-wrap">
                                     <table class="vcw-table">
-                                        <thead><tr><th>سند / کالا</th><th>تعداد</th><th>بازپرداخت</th><th>دلیل و زمان</th></tr></thead>
+                                        <thead><tr><th>سند / کالا</th><th>تعداد</th><th>اثر مرجوعی</th><th>دلیل و زمان</th></tr></thead>
                                         <tbody>
                                             @foreach($refunds as $return)
                                                 <tr wire:key="refund-{{ $return->id }}">
                                                     <td><strong>مرجوعی #{{ $return->id }}</strong><small>فاکتور {{ \Modules\Sales\Models\Sale::invoiceNumberFor($return->item->sale_id) }} · {{ $return->item->name }}</small></td>
                                                     <td>{{ $return->quantity }}</td>
-                                                    <td>{{ number_format($return->refund_toman) }} تومان</td>
+                                                    <td>{{ $return->refund_method === 'debt' ? 'کاهش بدهی' : 'بازپرداخت' }} · {{ number_format($return->refund_toman) }} تومان</td>
                                                     <td>{{ $return->reason }}<small>{{ \Morilog\Jalali\Jalalian::fromCarbon($return->created_at->copy()->timezone('Asia/Tehran'))->format('Y/m/d') }} · {{ $return->user->name }}</small></td>
                                                 </tr>
                                             @endforeach

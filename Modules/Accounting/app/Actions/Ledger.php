@@ -62,6 +62,7 @@ final class Ledger
             $this->require(! $this->journals($id)->where('status', 'posted')->exists(), 'closingReason', 'برای سال دارای سند قطعی، ابتدا عملیات پایان سال را انجام دهید.');
             $this->require(! DB::table('accounting_vouchers')->where('year_id', $id)->whereNull('journal_id')->whereNull('cancel_reason')->exists(), 'closingReason', 'ابتدا پیش‌نویس‌های خزانه را تعیین تکلیف کنید.');
             $this->require(! PurchaseBook::hasDrafts($id), 'closingReason', 'ابتدا پیش‌نویس فاکتورهای خرید را تعیین تکلیف کنید.');
+            $this->require(! SaleReturns::hasPending($id), 'closingReason', 'ابتدا سند مرجوعی‌های فروش این دوره را ثبت کنید.');
             $this->require(! PosPosting::hasPending($id), 'closingReason', 'ابتدا سند فروش‌های صندوق این دوره را ثبت کنید.');
             $this->require(! ExpenseBook::hasOpenExpenses($id), 'closingReason', 'ابتدا هزینه‌های باز سال را تعیین تکلیف کنید.');
             $this->require(! $this->journals($id)->where('status', 'draft')->exists(), 'closingReason', 'ابتدا تکلیف پیش‌نویس‌های این سال مالی را مشخص کنید.');
@@ -281,6 +282,7 @@ final class Ledger
         return DB::transaction(function () use ($id, $date, $reason): stdClass {
             $this->lockBook();
             $original = $this->journal($id);
+            $this->require(! in_array($original->treasury_kind, ['sale_return', 'buy_return'], true), 'journal', 'سند مرجوعی به کالا و طرف‌حساب متصل است و جداگانه معکوس نمی‌شود.');
             $this->require($original->treasury_kind !== 'cost', 'journal', 'سند بهای تمام‌شده به خروج کالا متصل است و جداگانه معکوس نمی‌شود.');
             $this->require($original->treasury_kind !== 'purchase', 'journal', 'سند خرید متصل به فاکتور جداگانه معکوس نمی‌شود.');
             $this->require($original->sale_id === null, 'journal', 'سند فروش به فاکتور متصل است و جداگانه معکوس نمی‌شود.');

@@ -51,7 +51,7 @@ final class SalesReport
             $returns = $scope(DB::table('sale_returns')->join('sale_items', 'sale_items.id', '=', 'sale_returns.sale_item_id')->join('sales', 'sales.id', '=', 'sale_items.sale_id'))
                 ->join('warehouses', 'warehouses.id', '=', 'sales.warehouse_id')
                 ->where('sale_returns.created_at', '>=', $start)->where('sale_returns.created_at', '<', $end)
-                ->select('sale_returns.id', 'sale_returns.quantity', 'sale_returns.refund_toman', 'sale_returns.created_at', 'sales.channel', 'warehouses.name as warehouse', 'sale_items.sale_id', 'sale_items.product_id', 'sale_items.name', 'sale_items.sku', 'sale_items.id as line_id')
+                ->select('sale_returns.id', 'sale_returns.quantity', 'sale_returns.refund_toman', 'sale_returns.refund_method', 'sale_returns.created_at', 'sales.channel', 'warehouses.name as warehouse', 'sale_items.sale_id', 'sale_items.product_id', 'sale_items.name', 'sale_items.sku', 'sale_items.id as line_id')
                 ->orderBy('sale_returns.id')->limit(10001)->get();
             $lines = $scope(DB::table('sale_items')->join('sales', 'sales.id', '=', 'sale_items.sale_id'))
                 ->where('sales.created_at', '>=', $start)->where('sales.created_at', '<', $end)
@@ -59,17 +59,17 @@ final class SalesReport
             if ($sales->count() > 10000 || $returns->count() > 10000 || $lines->count() > 20000) {
                 throw ValidationException::withMessages(['from' => 'گزارش بزرگ است؛ بازهٔ کوتاه‌تر، انبار یا کانال مشخص انتخاب کنید.']);
             }
-            $totals = ['gross' => 0, 'refunds' => 0, 'net' => 0, 'sale_count' => $sales->count(), 'return_count' => $returns->count()];
+            $totals = ['gross' => 0, 'refunds' => 0, 'debt_reductions' => 0, 'net' => 0, 'sale_count' => $sales->count(), 'return_count' => $returns->count()];
             $daily = [];
             for ($day = $start->copy()->timezone('Asia/Tehran'); $day->lt($end); $day->addDay()) {
                 $key = $day->format('Y-m-d');
-                $daily[$key] = ['date' => Jalalian::fromCarbon($day)->format('Y/m/d'), 'gross' => 0, 'refunds' => 0, 'net' => 0];
+                $daily[$key] = ['date' => Jalalian::fromCarbon($day)->format('Y/m/d'), 'gross' => 0, 'refunds' => 0, 'debt_reductions' => 0, 'net' => 0];
             }
             $events = [];
             foreach ([['rows' => $sales, 'type' => 'sale', 'amount' => 'total_toman'], ['rows' => $returns, 'type' => 'return', 'amount' => 'refund_toman']] as $group) {
                 foreach ($group['rows'] as $row) {
                     $date = Carbon::parse($row->created_at, 'UTC')->timezone('Asia/Tehran');
-                    $field = $group['type'] === 'sale' ? 'gross' : 'refunds';
+                    $field = $group['type'] === 'sale' ? 'gross' : ($row->refund_method === 'debt' ? 'debt_reductions' : 'refunds');
                     $amount = (int) $row->{$group['amount']};
                     $totals[$field] = $this->add($totals[$field], $amount);
                     $key = $date->format('Y-m-d');
@@ -77,13 +77,13 @@ final class SalesReport
                     $events[] = ['type' => $group['type'], 'id' => $row->id, 'sale_id' => $group['type'] === 'sale' ? $row->id : $row->sale_id,
                         'invoice_number' => Sale::invoiceNumberFor($group['type'] === 'sale' ? $row->id : $row->sale_id),
                         'date' => Jalalian::fromCarbon($date)->format('Y/m/d'), 'time' => $date->format('H:i'), 'warehouse' => $row->warehouse, 'channel' => $row->channel,
-                        'gross' => $field === 'gross' ? $amount : 0, 'refunds' => $field === 'refunds' ? $amount : 0,
+                        'gross' => $field === 'gross' ? $amount : 0, 'refunds' => $field === 'refunds' ? $amount : 0, 'debt_reductions' => $field === 'debt_reductions' ? $amount : 0,
                         'net' => $field === 'gross' ? $amount : -$amount, 'sort' => $row->created_at];
                 }
             }
-            $totals['net'] = $totals['gross'] - $totals['refunds'];
+            $totals['net'] = $totals['gross'] - $this->add($totals['refunds'], $totals['debt_reductions']);
             foreach ($daily as &$row) {
-                $row['net'] = $row['gross'] - $row['refunds'];
+                $row['net'] = $row['gross'] - $this->add($row['refunds'], $row['debt_reductions']);
             }
             unset($row);
             $products = [];
@@ -95,7 +95,7 @@ final class SalesReport
             }
             foreach ($products as &$row) {
                 $row['net_quantity'] = $row['sold_quantity'] - $row['returned_quantity'];
-                $row['net'] = $row['gross'] - $row['refunds'];
+                $row['net'] = $row['gross'] - $this->add($row['refunds'], $row['debt_reductions']);
             }
             unset($row);
 
@@ -133,12 +133,12 @@ final class SalesReport
         $id = $line->product_id;
         $lineId = $line->line_id ?? $line->id;
         $products[$id] ??= ['product_id' => $id, 'name' => $line->name, 'sku' => $line->sku, 'last_line_id' => $lineId,
-            'sold_quantity' => 0, 'returned_quantity' => 0, 'gross' => 0, 'refunds' => 0];
+            'sold_quantity' => 0, 'returned_quantity' => 0, 'gross' => 0, 'refunds' => 0, 'debt_reductions' => 0];
         if ($lineId >= $products[$id]['last_line_id']) {
             $products[$id] = [...$products[$id], 'name' => $line->name, 'sku' => $line->sku, 'last_line_id' => $lineId];
         }
         $products[$id][$refund ? 'returned_quantity' : 'sold_quantity'] += $quantity;
-        $field = $refund ? 'refunds' : 'gross';
+        $field = $refund ? ($line->refund_method === 'debt' ? 'debt_reductions' : 'refunds') : 'gross';
         $products[$id][$field] = $this->add($products[$id][$field], $amount);
     }
 }

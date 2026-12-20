@@ -155,14 +155,15 @@ final class SalesDashboardReport
                         $amount = $this->add($amount, -$r->refund_toman);
                         $products[$pid]['returned'] += $r->quantity;
                         $totals['returnAmount'] = $this->add($totals['returnAmount'], $r->refund_toman);
-                        $totals['refunds'] = $this->add($totals['refunds'], $r->refund_toman);
+                        $refund = $r->refund_method === 'debt' ? 0 : $r->refund_toman;
+                        $totals['refunds'] = $this->add($totals['refunds'], $refund);
                         $totals['sales'] = $this->add($totals['sales'], -$r->refund_toman);
                         $sellers[$key]['sales'] = $this->add($sellers[$key]['sales'], -$r->refund_toman);
                         $bucket = $r->created_at->copy()->timezone('Asia/Tehran')->format($daily ? 'Y-m-d' : 'Y-m-d H:00');
                         if (isset($timeline[$bucket])) {
                             $timeline[$bucket]['value'] = $this->add($timeline[$bucket]['value'], -$r->refund_toman);
                         }
-                        $events[] = $this->event($s, 'return', $r->id, $r->created_at, -$r->refund_toman, $r->refund_toman, $r->refund_method, $key);
+                        $events[] = $this->event($s, 'return', $r->id, $r->created_at, -$r->refund_toman, $refund, $r->refund_method, $key);
                     }
                     $products[$pid]['quantity'] += $qty;
                     $products[$pid]['sales'] = $this->add($products[$pid]['sales'], $amount);
@@ -208,6 +209,6 @@ final class SalesDashboardReport
         [$start,$end] = $this->bounds($f);
         abort_unless(($sale->created_at->gte($start) && $sale->created_at->lt($end)) || $sale->returns()->where('sale_returns.created_at', '>=', $start)->where('sale_returns.created_at', '<', $end)->exists(), 404);
 
-        return ['id' => $sale->id, 'number' => $sale->invoice_number, 'customer' => $sale->customer_name ?: 'مشتری گذری', 'seller' => $sale->assignedEmployee?->name ?? 'فاقد انتساب فروشنده', 'issuer' => $sale->issuer?->name, 'issuance_seller' => $sale->issuance_seller_name, 'issuance_team' => $sale->issuance_attribution['organization_unit_name'] ?? 'ثبت نشده', 'date' => Jalalian::fromCarbon($sale->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i'), 'total' => $sale->total_toman, 'received' => $sale->received_toman, 'balance' => $sale->balance_toman, 'method' => $sale->payment_label, 'items' => $sale->items->map(fn ($i) => ['name' => $i->name, 'sku' => $i->sku, 'quantity' => $i->quantity, 'price' => $i->unit_price_toman, 'amount' => $this->amount($i->quantity, $i->unit_price_toman), 'returned' => $i->returned_quantity])->all(), 'returns' => $sale->returns()->get()->map(fn ($r) => ['id' => $r->id, 'quantity' => $r->quantity, 'amount' => $r->refund_toman, 'date' => Jalalian::fromCarbon($r->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i')])->all()];
+        return ['id' => $sale->id, 'number' => $sale->invoice_number, 'customer' => $sale->customer_name ?: 'مشتری گذری', 'seller' => $sale->assignedEmployee?->name ?? 'فاقد انتساب فروشنده', 'issuer' => $sale->issuer?->name, 'issuance_seller' => $sale->issuance_seller_name, 'issuance_team' => $sale->issuance_attribution['organization_unit_name'] ?? 'ثبت نشده', 'date' => Jalalian::fromCarbon($sale->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i'), 'total' => $sale->total_toman, 'received' => $sale->received_toman, 'balance' => $sale->balance_toman, 'method' => $sale->payment_label, 'items' => $sale->items->map(fn ($i) => ['name' => $i->name, 'sku' => $i->sku, 'quantity' => $i->quantity, 'price' => $i->unit_price_toman, 'amount' => $this->amount($i->quantity, $i->unit_price_toman), 'returned' => $i->returned_quantity])->all(), 'returns' => $sale->returns()->get()->map(fn ($r) => ['id' => $r->id, 'quantity' => $r->quantity, 'amount' => $r->refund_toman, 'method' => $r->refund_method, 'date' => Jalalian::fromCarbon($r->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i')])->all()];
     }
 }

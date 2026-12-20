@@ -20,6 +20,10 @@ final class ValuationReplay
 
     private array $sales = [];
 
+    private array $corrections = [];
+
+    private array $deferred = [];
+
     private array $missing = [];
 
     private array $exceptions = [];
@@ -33,6 +37,8 @@ final class ValuationReplay
         private readonly array $bases,
         private readonly array $costs,
         private readonly array $revenue,
+        private array $refunds = [],
+        private array $buyReturns = [],
     ) {}
 
     public function run(array $movements, array $unshipped): array
@@ -40,6 +46,8 @@ final class ValuationReplay
         foreach ($movements as $movement) {
             $this->apply($movement);
         }
+        // A posted return must resolve exactly once to its physical movement.
+        $this->ensure(! $this->refunds && ! $this->buyReturns);
         $waiting = [];
         $turnover = 0;
         foreach ($unshipped as $sale) {
@@ -58,7 +66,10 @@ final class ValuationReplay
 
         $pending = $unknown = [];
         $confirmed = $estimated = $cogs = $outgoing = 0;
-        foreach ($this->sales as $sale) {
+        foreach ($this->sales as $index => $sale) {
+            $returns = $this->deferred[$sale['line']] ?? [];
+            $sale['returnCost'] = array_sum(array_column($returns, 'cost'));
+            $this->sales[$index] = $sale;
             $turnover = ValuationMath::bounded($turnover + $sale['revenue']);
             if ($sale['cost'] === null) {
                 $unknown[] = $sale;
@@ -71,13 +82,23 @@ final class ValuationReplay
                 $cogs = ValuationMath::bounded($cogs + $sale['cost']);
                 $confirmed = ValuationMath::bounded($confirmed + $sale['profit']);
             } else {
-                $pending[] = $sale;
+                $pending[] = $sale + ['returns' => $returns];
+            }
+        }
+        foreach ($this->corrections as $row) {
+            if ($row['cost'] === null) {
+                continue;
+            }
+            $estimated = ValuationMath::bounded($estimated + $row['profit']);
+            if ($row['journal']) {
+                $cogs = ValuationMath::bounded($cogs + $row['cost']);
+                $confirmed = ValuationMath::bounded($confirmed + $row['profit']);
             }
         }
 
         return compact('waiting', 'value', 'openingValue', 'pending', 'unknown', 'confirmed', 'estimated', 'cogs') + [
             'rows' => $this->rows, 'stock' => array_values($this->stock), 'sales' => $this->sales,
-            'missing' => $this->missing, 'exceptions' => $this->exceptions,
+            'missing' => $this->missing, 'exceptions' => $this->exceptions, 'corrections' => $this->corrections,
         ];
     }
 
@@ -124,6 +145,10 @@ final class ValuationReplay
         $knownDelta = ($value ?? 0) - ($beforeValue ?? 0);
         $this->stock[$key] = ['qty' => $after, 'value' => $value, 'avg' => $avg] + ($prior ? ['openingQty' => $after, 'openingValue' => $value] : []) + $b;
         $m += compact('cost', 'after', 'value', 'avg', 'knownDelta', 'beforeValue');
+        if ($m['kind'] === 'return' && isset($this->refunds[$m['return']])) {
+            $this->correction($m, $this->refunds[$m['return']]);
+            unset($this->refunds[$m['return']]);
+        }
         if ($inward && $cost === null && ! in_array($m['kind'], ['transfer', 'return'], true)) {
             $this->missing[] = $m;
         }
@@ -133,15 +158,46 @@ final class ValuationReplay
 
         if ($m['kind'] === 'sale') {
             $this->sales[] = $this->issue($m);
-        } elseif ($m['kind'] === 'return' || (! $inward && ($m['kind'] !== 'transfer' || $cost === null))) {
+        } elseif (! $m['journal'] && ($m['kind'] === 'return' || (! $inward && ($m['kind'] !== 'transfer' || $cost === null)))) {
             $m['reason'] = match ($m['kind']) {
-                'return' => 'برگشت از فروش؛ ثبت مالی برگشت جداگانه بررسی شود.',
+                'return' => 'برگشت از فروش در انتظار تطبیق مالی است.',
                 'transfer' => 'بهای مبنای انتقال در انبار مبدأ مشخص نیست.',
                 default => 'خروج غیر‌فروشی؛ اثر مالی آن در دفتر بررسی شود.',
             };
             $this->exceptions[] = $m;
         }
         $this->rows[] = $m;
+    }
+
+    /** A financial return adjusts profit on its journal date. Kardex quantity and cost remain positive. */
+    private function correction(array &$m, stdClass $refund): void
+    {
+        $this->ensure($refund->sale_id === $m['sale_id'] && $refund->quantity === $m['qty'] && $refund->amount === -$m['revenue']);
+        $m['journal'] = $refund->journal_id;
+        $m['number'] = $refund->number;
+        if ($refund->year_id !== $this->period->id) {
+            return;
+        }
+        $issue = $this->sold[$m['line']]['issue'];
+        $cost = $m['cost'];
+        $journal = null;
+        $number = null;
+        if ($issue) {
+            $this->ensure($refund->issue_id === $issue->id && $refund->cost === $cost);
+            $reversal = ($refund->deferred ?? false) ? $issue : $refund;
+            $journal = $reversal->journal_id;
+            $number = $reversal->number;
+        } else {
+            $this->ensure($refund->issue_id === null && $refund->cost === null);
+            $this->deferred[$m['line']][] = [
+                'return' => $m['return'], 'cost' => $cost, 'date' => $refund->document_date, 'journal' => $refund->journal_id,
+            ];
+        }
+        $this->corrections[] = [
+            'date' => $refund->document_date, 'journal' => $journal, 'number' => $number, 'qty' => -$m['qty'],
+            'refund_journal' => $refund->journal_id, 'refund_number' => $refund->number,
+            'cost' => $cost === null ? null : -$cost, 'profit' => $cost === null ? null : $m['revenue'] + $cost,
+        ] + $m;
     }
 
     private function incoming(array &$m, bool $prior): ?int
@@ -163,7 +219,8 @@ final class ValuationReplay
                 return null;
             }
             $cost = ValuationMath::share($sale['cost'], $sale['qty'], $qty);
-            $this->sold[$m['line']] = ['qty' => $sale['qty'] - $qty, 'cost' => $sale['cost'] - $cost];
+            $this->sold[$m['line']]['qty'] -= $qty;
+            $this->sold[$m['line']]['cost'] -= $cost;
 
             return $cost;
         }
@@ -220,7 +277,17 @@ final class ValuationReplay
                 $m['journal'] = $posted->journal_id;
                 $m['number'] = $posted->number;
             }
-            $this->sold[$m['line']] = compact('qty', 'cost');
+            $this->sold[$m['line']] = compact('qty', 'cost') + ['issue' => $posted];
+        } elseif ($m['kind'] === 'purchase_return') {
+            $return = $this->buyReturns[$m['purchaseReturn']][$m['item']] ?? null;
+            $this->ensure($return && $return['wh'] === $m['wh'] && $return['qty'] === $qty && $cost !== null && $return['cost'] === $cost);
+            $m['ref'] = PurchaseReturnDirectory::number($m['purchaseReturn']);
+            $m['journal'] = $return['journal'];
+            $m['number'] = $return['number'];
+            unset($this->buyReturns[$m['purchaseReturn']][$m['item']]);
+            if (! $this->buyReturns[$m['purchaseReturn']]) {
+                unset($this->buyReturns[$m['purchaseReturn']]);
+            }
         }
 
         return $cost;

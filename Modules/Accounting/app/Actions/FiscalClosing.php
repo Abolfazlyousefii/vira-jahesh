@@ -15,6 +15,9 @@ final class FiscalClosing
 
     public static function label(object $document): string
     {
+        if (in_array($document->treasury_kind ?? null, ['sale_return', 'buy_return'], true)) {
+            return $document->treasury_kind === 'sale_return' ? 'برگشت از فروش' : 'برگشت از خرید';
+        }
         if (($document->treasury_kind ?? null) === 'cost') {
             return 'بهای تمام‌شده فروش';
         }
@@ -73,6 +76,9 @@ final class FiscalClosing
         }
         if (PurchaseBook::hasDrafts($yearId)) {
             $blocks['purchases'] = 'پیش‌نویس فاکتورهای خرید را قطعی یا لغو کنید.';
+        }
+        if (SaleReturns::hasPending($yearId)) {
+            $blocks['returns'] = 'مرجوعی‌های فروش این دوره سند اصلاحی ندارند. ابتدا اسناد آن‌ها را ثبت کنید.';
         }
         if (PosPosting::hasPending($yearId)) {
             $blocks['pos'] = 'ابتدا فروش‌های صندوق در انتظار بررسی مالی را در بخش وصول مطالبات ثبت کنید.';

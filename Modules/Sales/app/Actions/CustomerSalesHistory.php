@@ -41,14 +41,15 @@ final class CustomerSalesHistory
 
         return DB::transaction(function () use ($salesQuery, $customerId) {
             $sales = $salesQuery->select('id', 'total_toman', 'created_at')->orderByDesc('created_at')->orderByDesc('id')->limit(10001)->get();
-            $returns = $this->returns($customerId)->select('id', 'refund_toman')->orderBy('id')->limit(10001)->get();
+            $returns = $this->returns($customerId)->select('id', 'refund_toman', 'refund_method')->orderBy('id')->limit(10001)->get();
             if ($sales->count() > 10000 || $returns->count() > 10000) {
                 throw ValidationException::withMessages(['profileTotals' => 'تعداد سوابق برای جمع کل این پرونده زیاد است؛ محاسبهٔ جداگانه لازم دارد. فهرست سوابق همچنان در دسترس است.']);
             }
             $gross = $this->sum($sales->pluck('total_toman')->all());
-            $refunds = $this->sum($returns->pluck('refund_toman')->all());
+            $amount = $this->sum($returns->pluck('refund_toman')->all());
+            $refunds = $this->sum($returns->where('refund_method', '!=', 'debt')->pluck('refund_toman')->all());
 
-            return ['gross' => $gross, 'refunds' => $refunds, 'net' => $gross - $refunds,
+            return ['gross' => $gross, 'refunds' => $refunds, 'net' => $gross - $amount, 'return_amount' => $amount, 'debt_reductions' => $amount - $refunds,
                 'sale_count' => $sales->count(), 'return_count' => $returns->count(), 'last_sale_at' => $sales->first()?->created_at];
         });
     }

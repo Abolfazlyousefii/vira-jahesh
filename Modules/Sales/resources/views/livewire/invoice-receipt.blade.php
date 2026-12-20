@@ -16,13 +16,13 @@
                 <div class="v-cart-total"><span>مبلغ کل فاکتور</span><strong>{{ number_format($selectedSale->total_toman) }} تومان</strong></div>
                 <p class="v-help">دریافت اولیه: {{ number_format($selectedSale->received_toman) }} تومان · ماندهٔ پرداخت هنگام صدور: {{ number_format($selectedSale->balance_toman) }} تومان</p>
                 @php($refundTotal = $selectedSale->items->flatMap->returns->sum('refund_toman'))
-                @if($refundTotal > 0)<p class="v-help">بازپرداخت‌های ثبت‌شده: {{ number_format($refundTotal) }} تومان · مبلغ پس از مرجوعی: {{ number_format($selectedSale->total_toman - $refundTotal) }} تومان</p>@endif
+                @if($refundTotal > 0)<p class="v-help">{{ $selectedSale->payment_method === 'terms' ? 'کاهش بدهی بابت مرجوعی' : 'بازپرداخت‌های ثبت‌شده' }}: {{ number_format($refundTotal) }} تومان · مبلغ پس از مرجوعی: {{ number_format($selectedSale->total_toman - $refundTotal) }} تومان</p>@endif
             </div>
             <div class="v-cart-lines">
                 @foreach($selectedSale->items as $line)
                     <div><div class="s-panelhead"><div><strong>{{ $line->name }}</strong><span class="v-subtext">قابل مرجوع: {{ $line->quantity - $line->returned_quantity }} عدد · مرجوع‌شده: {{ $line->returned_quantity }} عدد</span></div>
                         @can('sales.manage')@if($line->returned_quantity < $line->quantity)<button type="button" class="s-btn" wire:click="beginReturn({{ $line->id }})" aria-label="مرجوع کردن {{ $line->name }}">مرجوع کردن</button>@endif@endcan</div>
-                        @foreach($line->returns as $return)<p class="v-help">مرجوعی #{{ $return->id }} · {{ $return->quantity }} عدد · {{ number_format($return->refund_toman) }} تومان · {{ $return->refund_method === 'cash' ? 'نقدی' : 'کارت — ثبت دستی' }} · {{ $return->reason }} · {{ $return->user->name }} · {{ \Morilog\Jalali\Jalalian::fromCarbon($return->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</p>@endforeach
+                        @foreach($line->returns as $return)<p class="v-help">مرجوعی #{{ $return->id }} · {{ $return->quantity }} عدد · {{ number_format($return->refund_toman) }} تومان · {{ match($return->refund_method) { 'debt'=>'کاهش بدهی مشتری', 'cash'=>'نقدی', default=>'کارت — ثبت دستی' } }} · {{ $return->reason }} · {{ $return->user->name }} · {{ \Morilog\Jalali\Jalalian::fromCarbon($return->created_at->timezone('Asia/Tehran'))->format('Y/m/d H:i') }}</p>@endforeach
                     </div>
                 @endforeach
             </div>

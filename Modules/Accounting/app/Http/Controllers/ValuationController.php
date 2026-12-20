@@ -72,7 +72,7 @@ final class ValuationController
             $row['exception'] = $problems[$row['id']] ?? null;
             $data['rows'][] = $row;
         }
-        foreach (['missing', 'waiting'] as $set) {
+        foreach (['missing', 'waiting', 'corrections'] as $set) {
             $data[$set] = array_map(static function (array $row) use ($day) {
                 $row['date'] = $day($row['date']);
 

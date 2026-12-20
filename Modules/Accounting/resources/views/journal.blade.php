@@ -32,6 +32,11 @@
                     @if($saleParty)
                         <a href="{{ route('panel.accounting.parties.show',[$saleParty,'customer','year'=>$document->year_id]) }}">گردش حساب مشتری</a>
                     @endif
+                @elseif(in_array($document?->treasury_kind,['sale_return','buy_return'],true))
+                    @php($returnSide = $document->treasury_kind === 'sale_return' ? 'sale' : 'purchase')
+                    @if(\Modules\Accounting\Support\ReturnAccess::visible($returnSide))
+                        <a href="{{ route('panel.accounting.returns',['side'=>$returnSide,'year'=>$document->year_id,'journal'=>$document->id]) }}">مشاهدهٔ مرجوعی</a>
+                    @endif
                 @elseif($document?->treasury_kind==='purchase')
                     @if(app(\App\Support\ModuleAccess::class)->available('Inventory') && auth()->user()->can('inventory.view') && auth()->user()->can('accounting-purchases.view'))
                         <a href="{{ route('panel.accounting.purchases',['year'=>$document->year_id,'journal'=>$document->id]) }}">مشاهدهٔ فاکتور خرید</a>
@@ -311,7 +316,7 @@
         @endif
         @if($reversed || $document->reverses_id)
             <a class="acct-button" href="{{ route('panel.accounting.journal', ['journalId' => $reversed ?: $document->reverses_id, 'archive' => $archiveQuery]) }}">{{ $reversed ? 'مشاهدهٔ سند معکوس' : 'مشاهدهٔ سند اصلی' }}</a>
-        @elseif($immutable && !in_array($document->treasury_kind,['purchase','cost'],true) && !$document->sale_id && !$document->fiscal_kind && auth()->user()->can('accounting-posting.manage') && (!$document->treasury_kind || (auth()->user()->can('accounting.manage') && match($document->treasury_kind) {
+        @elseif($immutable && !in_array($document->treasury_kind,['purchase','cost','sale_return','buy_return'],true) && !$document->sale_id && !$document->fiscal_kind && auth()->user()->can('accounting-posting.manage') && (!$document->treasury_kind || (auth()->user()->can('accounting.manage') && match($document->treasury_kind) {
             'cheque' => auth()->user()->can('accounting-cheques.view') && auth()->user()->can('accounting-cheques.manage'),
             'expense','petty' => auth()->user()->can('accounting-expenses.view') && auth()->user()->can('accounting-expenses.manage'),
             default => auth()->user()->can('accounting-treasury.view') && auth()->user()->can('accounting-treasury.manage')

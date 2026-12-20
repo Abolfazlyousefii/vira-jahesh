@@ -2,7 +2,9 @@
 
 namespace Modules\Accounting\Actions;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Support\ValuationAccess;
 use Modules\Inventory\Actions\ValuationSources;
 
@@ -32,7 +34,7 @@ final class StockValuation
                 ->join('accounting_years as y', 'y.id', '=', 'j.year_id')
                 ->where('y.book_id', 1)->where('j.status', 'posted')->where('j.treasury_kind', 'cost')
                 ->whereColumn('i.year_id', 'j.year_id')->where('j.document_date', '<=', $through)
-                ->get(['i.movement_id', 'i.sale_id', 'i.warehouse_id', 'i.product_id', 'i.quantity', 'i.cost_toman', 'i.sale_toman', 'j.number', 'j.id as journal_id'])
+                ->get(['i.id', 'i.movement_id', 'i.sale_id', 'i.warehouse_id', 'i.product_id', 'i.quantity', 'i.cost_toman', 'i.sale_toman', 'j.number', 'j.id as journal_id'])
                 ->keyBy('movement_id')->all();
             $revenue = DB::table('accounting_journals as j')
                 ->join('accounting_years as y', 'y.id', '=', 'j.year_id')
@@ -40,12 +42,70 @@ final class StockValuation
                 ->where('j.document_date', '<=', $through)
                 ->get(['j.id', 'j.year_id', 'j.sale_id', 'j.document_date'])->keyBy('sale_id')->all();
             $purchases = $this->purchases($through);
-            $report = (new ValuationReplay($period, $firstYear, $source['products'], $source['warehouses'], $purchases, $bases, $costs, $revenue))->run($source['movements'], $source['waiting']);
-            [$book,$stockCodes] = $this->inventoryLedger($year, $through);
+            $report = (new ValuationReplay(
+                $period, $firstYear, $source['products'], $source['warehouses'], $purchases, $bases, $costs, $revenue,
+                $this->saleReturns($through), $this->purchaseReturns($through),
+            ))->run($source['movements'], $source['waiting']);
+            [$book, $stockCodes] = $this->inventoryLedger($year, $through);
             $gap = ValuationMath::bounded($book - $report['value']);
 
             return $report + compact('book', 'gap', 'stockCodes');
         });
+    }
+
+    private function saleReturns(string $through): array
+    {
+        $refunds = $this->returns('accounting_sale_returns', 'sale_return', $through)
+            ->get(['r.return_id', 'r.quantity', 'r.amount', 'r.sale_id', 'r.issue_id', 'r.cost', 'r.journal_id', 'j.number', 'j.document_date', 'j.year_id'])
+            ->keyBy('return_id')->all();
+        // Only the issue snapshot can identify a reversal included in a later cost posting.
+        if ($refunds) {
+            $linked = array_filter(array_unique(array_column($refunds, 'issue_id')));
+            $issues = DB::table('accounting_valuation_issues')->whereIntegerInRaw('id', $linked)
+                ->select(['id', 'snapshot'])->cursor();
+            foreach ($issues as $issue) {
+                $snapshot = json_decode($issue->snapshot, true, flags: JSON_THROW_ON_ERROR);
+                foreach ($snapshot['returns'] ?? [] as $offset) {
+                    $refund = $refunds[$offset['return']] ?? null;
+                    if (! $refund || $refund->issue_id !== $issue->id || $refund->cost !== $offset['cost']
+                        || $refund->journal_id !== $offset['journal']) {
+                        throw ValidationException::withMessages(['valuation' => 'بهای برگشت با سابقهٔ خروج فروش یکسان نیست.']);
+                    }
+                    $refund->deferred = true;
+                }
+            }
+        }
+
+        return $refunds;
+    }
+
+    private function purchaseReturns(string $through): array
+    {
+        $buyReturns = [];
+        foreach ($this->returns('accounting_purchase_returns', 'buy_return', $through)
+            ->select(['r.id', 'r.lines', 'r.cost', 'r.warehouse_id', 'r.journal_id', 'j.number'])->cursor() as $return) {
+            $lines = json_decode($return->lines, true, flags: JSON_THROW_ON_ERROR);
+            if (! $lines || array_sum(array_column($lines, 'cost')) !== $return->cost
+                || count(array_unique(array_column($lines, 'product'))) !== count($lines)) {
+                throw ValidationException::withMessages(['valuation' => 'اقلام برگشت از خرید با بهای ثبت‌شده در دفتر هم‌خوانی ندارد.']);
+            }
+            foreach ($lines as $line) {
+                $buyReturns[$return->id][$line['product']] = [
+                    'wh' => $return->warehouse_id, 'qty' => $line['qty'], 'cost' => $line['cost'],
+                    'journal' => $return->journal_id, 'number' => $return->number,
+                ];
+            }
+        }
+
+        return $buyReturns;
+    }
+
+    private function returns(string $table, string $kind, string $through): Builder
+    {
+        return DB::table($table.' as r')->join('accounting_journals as j', 'j.id', '=', 'r.journal_id')
+            ->join('accounting_years as y', 'y.id', '=', 'j.year_id')
+            ->where('y.book_id', 1)->where('j.status', 'posted')->where('j.treasury_kind', $kind)
+            ->where('j.document_date', '<=', $through);
     }
 
     /**

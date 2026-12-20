@@ -68,7 +68,10 @@ final class ValuationSources
         Validator::make(compact('through'), ['through' => 'required|date_format:Y-m-d'], [], ['through' => 'تاریخ پایان'])->validate();
         $until = CarbonImmutable::parse($through, 'Asia/Tehran')->startOfDay()->addDay()->utc();
         $warehouses = $this->warehouses($lock);
+        // A posting transaction may have made earlier reads before waiting for a warehouse lock.
+        // Read the latest committed movements under that lock, not a stale repeatable-read snapshot.
         $stock = DB::table('stock_movements')->where('created_at', '<', $until)->where('delta', '!=', 0)
+            ->when($lock, fn ($q) => $q->sharedLock())
             ->orderBy('id')->get(['id', 'warehouse_id', 'product_id', 'created_at', 'reference', 'delta']);
 
         $issued = $children = [];
@@ -117,6 +120,11 @@ final class ValuationSources
                     default => $source['invoice'],
                 };
                 unset($sales['rows'][$entry->reference][$item]);
+            } elseif ($type === 'purchase-return') {
+                if ($id < 1 || $delta >= 0) {
+                    $this->mismatch();
+                }
+                $source = ['kind' => 'purchase_return', 'purchaseReturn' => $id];
             } elseif ($type === 'stock-document') {
                 $doc = $documents->get($id);
                 if (! $doc || $doc->product_id !== $item || $doc->quantity !== $qty) {

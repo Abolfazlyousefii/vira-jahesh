@@ -2,7 +2,7 @@
     @push('head')
         @vite(['Modules/Accounting/resources/css/purchases.css', 'Modules/Accounting/resources/js/purchases.js'])
     @endpush
-    <div id="purchase-app" data-url="{{ route('panel.accounting.purchases', [], false) }}"
+    <div data-returns="{{ route('panel.accounting.returns', ['side'=>'purchase'], false) }}" id="purchase-app" data-url="{{ route('panel.accounting.purchases', [], false) }}"
         @if($data['access']['write'] && app(\Modules\Core\Actions\PartyDirectory::class)->canManage('supplier'))
             data-supplier-url="{{ route('panel.parties.create', ['role' => 'supplier'], false) }}"
         @endif

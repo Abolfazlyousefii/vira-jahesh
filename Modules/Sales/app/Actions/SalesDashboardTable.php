@@ -74,7 +74,7 @@ final class SalesDashboardTable
             'teams' => $r['sellers'],'products' => $this->nodes($r, $s),default => $r['events']
         };
         if ($s['view'] === 'payments') {
-            $rows = array_values(array_filter($rows, fn ($e) => $s['paymentTab'] === 'cheques' ? false : ($s['paymentTab'] === 'refunds' ? $e['type'] === 'return' : $e['type'] === 'sale' && $e['received'] > 0) && ($s['method'] === 'all' || $e['method'] === $s['method'])));
+            $rows = array_values(array_filter($rows, fn ($e) => $s['paymentTab'] === 'cheques' ? false : ($s['paymentTab'] === 'refunds' ? $e['type'] === 'return' && $e['method'] !== 'debt' : $e['type'] === 'sale' && $e['received'] > 0) && ($s['method'] === 'all' || $e['method'] === $s['method'])));
         }
         $q = mb_strtolower(WorkspaceAccess::digits($s['query']));
         $rows = array_filter($rows, fn ($row) => $q === '' || str_contains(mb_strtolower(WorkspaceAccess::digits(implode(' ', array_filter([$row['name'] ?? '', $row['search'] ?? '', $row['sku'] ?? '', $row['customer'] ?? '', $row['number'] ?? '', $row['seller_name'] ?? ''])))), $q));
@@ -91,7 +91,7 @@ final class SalesDashboardTable
         };
 
         return ['headers' => $headers, 'rows' => array_map(fn ($e) => match ($s['view']) {
-            'teams' => [$e['name'], $e['sales'], $e['invoiceCount'], self::units($e['units']), $e['received'], $e['outstanding']],'products' => [$e['name'], $e['sku'], $e['category'], $e['attributes'], self::units($e['units']), $e['returned'], $e['sales']],default => [$e['type'] === 'sale' ? 'صدور و دریافت اولیه' : 'مرجوعی و بازپرداخت', $e['number'], $e['date'], $e['customer'], $e['seller_name'], $e['amount'], $e['received'], ['cash' => 'نقدی', 'card' => 'کارت', 'terms' => 'شرایطی'][$e['method']] ?? $e['method']]
+            'teams' => [$e['name'], $e['sales'], $e['invoiceCount'], self::units($e['units']), $e['received'], $e['outstanding']],'products' => [$e['name'], $e['sku'], $e['category'], $e['attributes'], self::units($e['units']), $e['returned'], $e['sales']],default => [$e['type'] === 'sale' ? 'صدور و دریافت اولیه' : ($e['method'] === 'debt' ? 'مرجوعی و کاهش بدهی' : 'مرجوعی و بازپرداخت'), $e['number'], $e['date'], $e['customer'], $e['seller_name'], $e['amount'], $e['received'], ['cash' => 'نقدی', 'card' => 'کارت', 'terms' => 'شرایطی', 'debt' => 'کاهش بدهی'][$e['method']] ?? $e['method']]
         }, $rows)];
     }
 }

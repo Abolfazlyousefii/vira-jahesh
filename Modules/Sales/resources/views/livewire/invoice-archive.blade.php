@@ -34,7 +34,7 @@
                     @else
                         <small class="va-received">دریافت اولیه {{ number_format($sale->received_toman) }} <span>· مانده {{ number_format($sale->balance_toman) }}</span></small>
                     @endif
-                    @if($sale->refunded_toman)<small class="va-returned-amount">بازپرداخت: {{ number_format($sale->refunded_toman) }}</small>@endif</td>
+                    @if($sale->refunded_toman)<small class="va-returned-amount">{{ $sale->payment_method === 'terms' ? 'کاهش بدهی' : 'بازپرداخت' }}: {{ number_format($sale->refunded_toman) }}</small>@endif</td>
                 <td class="va-actions" x-data="invoiceActions()">@if($isPos)<button type="button" class="s-btn va-view" wire:click="selectSale({{ $sale->id }})">مشاهده</button>@else<a class="s-btn va-view" href="{{ route('panel.sales.show', $sale->id) }}">مشاهده</a>@endif
                     <button type="button" class="s-btn va-more" @click="toggle($refs.menu, $el)" :aria-expanded="open" aria-label="عملیات فاکتور {{ $sale->invoice_number }}" aria-controls="invoice-actions-{{ $sale->id }}"><span aria-hidden="true">•••</span></button>
                     <div class="va-action-popover" popover="auto" id="invoice-actions-{{ $sale->id }}" x-ref="menu" @toggle="open = $event.newState === 'open'" aria-label="عملیات فاکتور {{ $sale->invoice_number }}">

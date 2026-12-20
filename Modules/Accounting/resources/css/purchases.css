@@ -1557,3 +1557,27 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Allow the return action and the existing print/export actions to wrap as full buttons. */
+@media (max-width: 700px) {
+    :is(#purchase-app, #collections-app) .heading .tools.return-tools {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    :is(#purchase-app, #collections-app) .heading .tools.return-tools .btn {
+        padding-inline: 5px;
+        min-width: 0;
+        white-space: normal;
+    }
+    :is(#purchase-app, #collections-app) .return-tools > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+#purchase-app .return-tools > a.btn {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+#purchase-app .return-tools > a.btn:hover {
+    background: var(--frame);
+}

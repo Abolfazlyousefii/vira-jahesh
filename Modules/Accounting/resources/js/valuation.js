@@ -146,7 +146,7 @@ if (root?.querySelector('#valuation-data')) {
     };
     const val = (n) => (n === null ? pill('فاقد بها', 'amber') : money(n));
     const pct = (n, r) =>
-        r
+        r > 0
             ? `<bdi dir="ltr">${new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1, style: 'percent' }).format(n / r)}</bdi>`
             : '—';
     const small = (s) => `<small>${s}</small>`;
@@ -209,6 +209,7 @@ if (root?.querySelector('#valuation-data')) {
         sale: 'خروج فروش',
         transfer: 'انتقال داخلی',
         return: 'برگشت از فروش',
+        purchase_return: 'برگشت از خرید',
         issue: 'خروج انبار',
         receipt: 'ورود انبار',
         adjustment: 'اصلاح موجودی',
@@ -249,6 +250,7 @@ if (root?.querySelector('#valuation-data')) {
     function install(data) {
         a = data;
         a.sales = a.rows.filter((x) => x.kind === 'sale');
+        a.profitRows = [...a.sales, ...(a.corrections || [])];
         a.pending = a.sales.filter((x) => !x.journal && x.cost !== null);
         a.unknown = a.sales.filter((x) => x.cost === null);
         a.exceptions = a.rows.filter((x) => x.exception);
@@ -257,7 +259,10 @@ if (root?.querySelector('#valuation-data')) {
         filter = resetFilter();
     }
     install(JSON.parse($('#valuation-data').textContent));
-    const sourceBtn = (x) => link('source:' + x.id, ref(x));
+    const sourceBtn = (x) =>
+        x.refund_journal
+            ? journalLink(x.refund_journal, 'سند برگشت')
+            : link('source:' + x.id, ref(x));
     function trend() {
         if (
             !a.stock.length ||
@@ -326,17 +331,17 @@ if (root?.querySelector('#valuation-data')) {
                 ],
                 [
                     'بهای تمام‌شده قطعی',
-                    a.sales.some((x) => x.journal) || !a.sales.length
+                    a.profitRows.some((x) => x.journal) || !a.profitRows.length
                         ? a.cogs
                         : null,
                     'ReceiptText',
                     'a2',
                     'posted',
-                    fa(a.sales.filter((x) => x.journal).length) + ' ردیف',
+                    fa(a.profitRows.filter((x) => x.journal).length) + ' ردیف',
                 ],
                 [
                     'سود ناخالص ثبت‌شده',
-                    a.sales.some((x) => x.journal) || !a.sales.length
+                    a.profitRows.some((x) => x.journal) || !a.profitRows.length
                         ? a.confirmed
                         : null,
                     'ChartNoAxesCombined',
@@ -355,7 +360,7 @@ if (root?.querySelector('#valuation-data')) {
      link('section:match', 'تطبیق دفتر'),
  )}</div>` +
             panel(
-                'آخرین خروج‌های فروش',
+                'آخرین خروج‌های فروش · پیش از برگشت',
                 table(
                     [
                         'کالا و تنوع',
@@ -631,7 +636,7 @@ if (root?.querySelector('#valuation-data')) {
               : esc(g.rows[0][group] || 'ثبت نشده');
     function breakdown() {
         const map = new Map();
-        for (const x of a.sales) {
+        for (const x of a.profitRows) {
             if (scope === 'posted' && !x.journal) continue;
             const key =
                 group === 'invoice'
@@ -722,7 +727,7 @@ if (root?.querySelector('#valuation-data')) {
                     ),
             ) +
             callout(
-                `این گزارش پیش از برگشت از فروش و هزینه‌های عملیاتی است. ${fa(a.unknown.length)} خروج نیازمند بررسی و ${fa(a.waiting.length)} ردیف ارسال‌نشده در جمع سود نیستند. ${group === 'seller' ? 'مبنای فروشنده، مسئول فعلی فاکتور است.' : ''}`,
+                `اثر مرجوعی‌های دارای سند در سود منظور شده است. اختلاف قیمت برگشت خرید و هزینه‌های عملیاتی در سود هر فاکتور نیست. ${fa(a.unknown.length)} خروج نیازمند بررسی و ${fa(a.waiting.length)} ردیف ارسال‌نشده در جمع سود نیستند. ${group === 'seller' ? 'مبنای فروشنده، مسئول فعلی فاکتور است.' : ''}`,
             )
         );
     }
@@ -784,7 +789,12 @@ if (root?.querySelector('#valuation-data')) {
             ]),
         ];
         const open = a.gap || items.length,
-            rest = BigInt(a.gap) - BigInt(sum(a.pending, 'cost'));
+            pendingCost = a.pending.reduce(
+                (value, x) =>
+                    value + BigInt(x.cost) - BigInt(x.returnCost || 0),
+                0n,
+            ),
+            rest = BigInt(a.gap) - pendingCost;
         return (
             `<section class="panel"><div class="bar"><h2>کنترل حساب موجودی کالا</h2>${open ? pill('نیازمند بررسی', 'amber') : pill('برابری مانده‌ها', 'green')}</div>
  ${strip([
@@ -792,7 +802,7 @@ if (root?.querySelector('#valuation-data')) {
      ['کاردکس قیمت‌دار', money(a.value)],
      ['دفتر منهای کاردکس', money(a.gap)],
  ])}
- <div class="pad">${callout(`بهای خروج آماده ثبت ${money(sum(a.pending, 'cost'))} تومان است. اختلاف پس از لحاظ این خروج‌ها ${fmt.format(rest)} تومان خواهد بود. ${a.missing.length ? 'اقلام بدون بها در ارزش کاردکس محاسبه نمی‌شوند.' : ''} ${rest ? 'گردش معین‌های موجودی، اسناد دستی و مانده ابتدای دوره را هم بررسی کنید.' : ''}`, open ? 'amber' : 'green')}</div></section>` +
+ <div class="pad">${callout(`بهای خروج آماده ثبت ${money(pendingCost)} تومان است. اختلاف پس از لحاظ این خروج‌ها ${fmt.format(rest)} تومان خواهد بود. ${a.missing.length ? 'اقلام بدون بها در ارزش کاردکس محاسبه نمی‌شوند.' : ''} ${rest ? 'گردش معین‌های موجودی، اسناد دستی و مانده ابتدای دوره را هم بررسی کنید.' : ''}`, open ? 'amber' : 'green')}</div></section>` +
             panel(
                 'موارد قابل بررسی',
                 results(
@@ -853,7 +863,7 @@ if (root?.querySelector('#valuation-data')) {
  )}</div></div>
  <div class="on-paper">ویرا · ${esc(a.years[a.year])} · مبالغ به تومان ${section === 'profit' ? `· ${dimensions[group]} · ${scope === 'all' ? 'قطعی و برآوردی' : 'فقط قطعی'}` : section === 'pricing' ? `· ${date(filter.from)} تا ${date(filter.to)} · ${modes[filter.mode]}` : ''}</div>
  <div class="vbody">${a.closed ? callout('سال مالی بسته است. مانده دفتر پیش از سند اختتامیه نمایش داده می‌شود.') : ''}${card ? kardex() : { home: overview, stock, pricing, profit, match }[section]()}</div>
- <footer>${icon('CalendarDays', 15)} ${date(a.start)} تا ${date(a.end)} · مبالغ به تومان ${['home', 'profit'].includes(section) ? '· سود پیش از برگشت از فروش' : ''}</footer>`;
+ <footer>${icon('CalendarDays', 15)} ${date(a.start)} تا ${date(a.end)} · مبالغ به تومان ${['home', 'profit'].includes(section) ? '· سود با احتساب مرجوعی‌های دارای سند' : ''}</footer>`;
         const all = $('#all');
         if (all && !all.checked && chosen().length) all.indeterminate = true;
         if (start) {
@@ -904,7 +914,7 @@ if (root?.querySelector('#valuation-data')) {
                         money(l.credit || null),
                     ]),
                 ) +
-                `<div class="balanced">${icon('CircleCheck')} سند تراز است · ${money(plan.amount)} تومان</div>` +
+                `<div class="balanced">${icon('CircleCheck')} سند تراز است · ${money(plan.amount)} تومان${plan.reversed ? ` · برگشت ${money(plan.reversed)} · خالص ${money(plan.net)} تومان` : ''}</div>` +
                 callout(
                     'با تأیید، سند قطعی در دفتر این سال ثبت می‌شود. تعداد کالا دوباره کم نمی‌شود. ویرایش یا حذف مستقیم این سند مجاز نیست.',
                     'amber',
@@ -914,7 +924,7 @@ if (root?.querySelector('#valuation-data')) {
         );
     }
     function journal(id) {
-        const list = a.sales.filter((x) => x.journal === id);
+        const list = a.profitRows.filter((x) => x.journal === id);
         if (!list.length) {
             toast('سند بهای انتخابی در این سال یافت نشد.');
             return;
@@ -972,29 +982,37 @@ if (root?.querySelector('#valuation-data')) {
             body += line('دفتر', journalLink(x.sale_journal, 'سند درآمد فروش'));
         if (x.purchase_journal)
             body += line('دفتر', journalLink(x.purchase_journal, 'سند خرید'));
-        const next = x.journal
-            ? btn(
-                  'journal:' + x.journal,
-                  'سند بهای فروش',
-                  'BookOpen',
-                  'primary',
-              )
-            : x.editable && a.access.post
-              ? btn('resolve:' + id, 'تکمیل بها', 'Calculator', 'primary')
-              : buy && urls.purchases
-                ? jump(
-                      urls.purchases +
-                          '?year=' +
-                          a.year +
-                          (x.purchase_journal
-                              ? '&journal=' + x.purchase_journal
-                              : ''),
-                      'بررسی خرید',
-                      'secondary',
-                  )
-                : sale && x.cost !== null && a.access.post
-                  ? btn('price:' + id, 'قیمت‌گذاری', 'Calculator', 'primary')
-                  : '';
+        const next =
+            x.journal && ['return', 'purchase_return'].includes(x.kind)
+                ? journalLink(x.journal, 'سند برگشت')
+                : x.journal
+                  ? btn(
+                        'journal:' + x.journal,
+                        'سند بهای فروش',
+                        'BookOpen',
+                        'primary',
+                    )
+                  : x.editable && a.access.post
+                    ? btn('resolve:' + id, 'تکمیل بها', 'Calculator', 'primary')
+                    : buy && urls.purchases
+                      ? jump(
+                            urls.purchases +
+                                '?year=' +
+                                a.year +
+                                (x.purchase_journal
+                                    ? '&journal=' + x.purchase_journal
+                                    : ''),
+                            'بررسی خرید',
+                            'secondary',
+                        )
+                      : sale && x.cost !== null && a.access.post
+                        ? btn(
+                              'price:' + id,
+                              'قیمت‌گذاری',
+                              'Calculator',
+                              'primary',
+                          )
+                        : '';
         modal((names[x.kind] || 'گردش') + ' ' + ref(x), body, ok + next);
     }
     function resolve(id) {
@@ -1223,7 +1241,12 @@ if (root?.querySelector('#valuation-data')) {
                     table(
                         ['فاکتور', 'کالا', 'فروش', 'بهای خروج', 'سود', 'وضعیت'],
                         g.rows.map((x) => [
-                            link('source:' + x.id, date(x.invoice)),
+                            x.refund_journal
+                                ? journalLink(
+                                      x.refund_journal,
+                                      'برگشت ' + date(x.invoice),
+                                  )
+                                : link('source:' + x.id, date(x.invoice)),
                             label(x),
                             money(x.revenue),
                             money(x.cost),

@@ -60,7 +60,13 @@ export function totals(r) {
     const stock = subtotal - r.discount + r.freight;
     const total = stock + r.tax,
         paid = sum(r.payments, (p) => p.amount);
-    return { subtotal, stock, total, paid, open: total - paid };
+    return {
+        subtotal,
+        stock,
+        total,
+        paid,
+        open: Math.max(0, total - paid - (r.returned || 0)),
+    };
 }
 export function match(db, r) {
     const received = receivedItems(db, r.links);

@@ -3,6 +3,7 @@
         @vite(['Modules/Accounting/resources/css/collections.css', 'Modules/Accounting/resources/js/collections.js'])
     @endpush
     <div id="collections-app" data-url="{{ route('panel.accounting.collections', [], false) }}"
+         data-returns="{{ route('panel.accounting.returns', ['side'=>'sale'], false) }}"
          data-journal="{{ route('panel.accounting.journal', ['journalId'=>'_id_'], false) }}"
          data-invoice="{{ route('panel.sales.show', ['_id_'], false) }}"
          data-ledger="{{ route('panel.accounting.parties', [], false) }}"

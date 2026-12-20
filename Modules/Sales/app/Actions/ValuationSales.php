@@ -9,10 +9,31 @@ use Modules\Accounting\Actions\FiscalClosing;
 use Modules\Core\Support\SalesReportAccess;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Sales\Models\Sale;
+use Modules\Sales\Models\SaleItem;
 
 /** Inventory valuation is a company-wide report. A filtered set of movements would distort the average. */
 final class ValuationSales
 {
+    /** Returns of one SKU serialize on SaleItem. IDs therefore follow its physical restock order. */
+    public function returnSource(int $itemId, int $quantity, ?int $returnId): array
+    {
+        WorkspaceAccess::check('Sales', 'sales.view');
+        $line = SaleItem::findOrFail($itemId);
+        $sale = Sale::visible()->findOrFail($line->sale_id);
+        $refunds = DB::table('sale_returns')->where('sale_item_id', $itemId)
+            ->orderBy('id')->pluck('quantity', 'id');
+        if ($quantity < 1 || ($returnId === null
+            ? $quantity > $line->quantity - $refunds->sum()
+            : $refunds->get($returnId) !== $quantity)) {
+            throw ValidationException::withMessages(['quantity' => 'تعداد برگشت با ردیف فروش هم‌خوانی ندارد.']);
+        }
+
+        return [
+            'sale' => $sale->id, 'wh' => $sale->warehouse_id, 'item' => $line->product_id,
+            'qty' => $line->quantity, 'refunds' => $refunds->all(),
+        ];
+    }
+
     /** Internal fiscal close check, restricted to an existence result for the book's linked sales. */
     public function hasDispatch(array $saleIds, array $dispatchIds): bool
     {

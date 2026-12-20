@@ -182,7 +182,7 @@ class CommerceInvoicePhaseThreeTest extends TestCase
         try {
             $this->assertTrue($zip->open($path));
             $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
-            foreach (['فروشنده تیم', 'تیم فروش اول', 'مسئول تازه', 'A1:N'] as $label) {
+            foreach (['فروشنده تیم', 'تیم فروش اول', 'مسئول تازه', 'اثر مرجوعی', 'A1:O'] as $label) {
                 $this->assertStringContainsString($label, $sheet);
             }
         } finally {

@@ -8,6 +8,7 @@ use Modules\Accounting\Http\Controllers\JournalEvidenceController;
 use Modules\Accounting\Http\Controllers\JournalOutputController;
 use Modules\Accounting\Http\Controllers\PartyLedgerOutputController;
 use Modules\Accounting\Http\Controllers\PurchaseController;
+use Modules\Accounting\Http\Controllers\ReturnController;
 use Modules\Accounting\Http\Controllers\TreasuryOutputController;
 use Modules\Accounting\Http\Controllers\TrialBalanceOutputController;
 use Modules\Accounting\Http\Controllers\ValuationController;
@@ -39,6 +40,8 @@ Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Accounting'
             Route::get('/output/{format}', [CollectionController::class, 'output'])->whereIn('format', ['print', 'xlsx'])->name('.output');
             Route::post('/', [CollectionController::class, 'save'])->name('.save');
         });
+        Route::get('/returns/{side}', [ReturnController::class, 'index'])->whereIn('side', ['sale', 'purchase'])->name('.returns');
+        Route::post('/returns/{side}', [ReturnController::class, 'save'])->whereIn('side', ['sale', 'purchase'])->name('.returns.save');
         Route::get('/rules', PostingRulesPage::class)->middleware('can:accounting-settings.manage')->name('.rules');
         Route::get('/cheques', ChequesPage::class)->middleware('can:accounting-cheques.view')->name('.cheques');
         Route::middleware('can:accounting-expenses.view')->group(function (): void {

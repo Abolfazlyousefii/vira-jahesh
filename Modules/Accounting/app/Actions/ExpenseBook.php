@@ -191,7 +191,8 @@ final class ExpenseBook
         $voucher = DB::table('accounting_voucher_lines as l')->join('accounting_vouchers as v', 'v.id', '=', 'l.voucher_id')
             ->leftJoin('accounting_journals as r', 'r.reverses_id', '=', 'v.journal_id')->whereNull('r.id')->whereNotNull('v.journal_id')
             ->where('v.date', $date)->where('l.detail_id', $detail)->where('l.method', 'bank')->whereRaw('LOWER(l.tracking) = ?', [$key]);
-        ExpenseSetup::check(! $expense->exists() && ! $voucher->exists(), 'کد پیگیری برای این حساب و تاریخ قبلاً ثبت شده است.', 'tracking');
+        $refund = DB::table('accounting_sale_returns')->where(['document_date' => $date, 'bank_id' => $detail, 'tracking' => $key]);
+        ExpenseSetup::check(! $expense->exists() && ! $voucher->exists() && ! $refund->exists(), 'کد پیگیری برای این حساب و تاریخ قبلاً ثبت شده است.', 'tracking');
     }
 
     public function save(array $input, string $token, int $version, string $status, ?string $digest = null, ?UploadedFile $proof = null): object

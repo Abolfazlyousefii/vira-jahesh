@@ -149,8 +149,9 @@ final class CollectionSources
         if ($active) {
             $paid = DB::table('accounting_collection_allocations')->whereIn('sale_id', $rows->pluck('sale_id')->unique())
                 ->whereNull('released_at')->select('sale_id')->selectRaw('SUM(amount) as paid')->groupBy('sale_id')->pluck('paid', 'sale_id');
+            $reductions = SaleReturns::reductions($rows->pluck('sale_id')->unique()->all());
             foreach ($rows->groupBy('sale_id') as $id => $allocations) {
-                if ((int) $paid->get($id, 0) + $allocations->sum('amount') > $allocations->first()->invoice_total) {
+                if ((int) $paid->get($id, 0) + $allocations->sum('amount') > $allocations->first()->invoice_total - (int) $reductions->get($id, 0)) {
                     throw ValidationException::withMessages(['cheque' => 'فعال‌سازی دوبارهٔ چک از ماندهٔ فاکتور فروش بیشتر می‌شود. ابتدا دریافت جایگزین را بررسی کنید.']);
                 }
             }

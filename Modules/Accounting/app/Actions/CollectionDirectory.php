@@ -57,7 +57,7 @@ final class CollectionDirectory
             return [];
         }
 
-        return array_map(fn ($row) => Arr::only($row, ['year', 'received', 'cheques', 'cleared', 'open', 'status', 'initial', 'total', 'returned']),
+        return array_map(fn ($row) => Arr::only($row, ['year', 'received', 'cheques', 'cleared', 'open', 'status', 'initial', 'total', 'gross', 'returned']),
             $this->rows(ids: $saleIds));
     }
 
@@ -98,6 +98,7 @@ final class CollectionDirectory
             return [];
         }
         $payments = $this->payments($sales->keys()->all(), $lock, $access);
+        $reductions = SaleReturns::reductions($sales->keys()->all());
         $today = CarbonImmutable::today('Asia/Tehran');
         $rows = [];
         foreach ($journals as $id => $j) {
@@ -105,7 +106,9 @@ final class CollectionDirectory
             if (! $s) {
                 continue;
             }
-            $total = $s->total_toman;
+            $gross = $s->total_toman;
+            $posted = (int) $reductions->get($id, 0);
+            $total = $gross - $posted;
             $initial = $s->received_toman;
             $returned = (int) $s->returned;
             $terms = $s->payment_method === 'terms';
@@ -113,18 +116,18 @@ final class CollectionDirectory
             $active = $history->where('released', false);
             $cheques = $active->where('method', 'cheque')->where('state', '!=', 'cleared')->sum('amount');
             $cleared = $active->where('method', 'cheque')->where('state', 'cleared')->sum('amount');
-            $received = $initial + $active->sum('amount') - $cheques;
+            $received = $initial + $active->sum('amount') - $cheques - ($terms ? 0 : $posted);
             $open = $total - $received - $cheques;
             $reason = match (true) {
-                $returned > 0 => 'این فروش مرجوعی دارد. تطبیق سند اصلاحی با دفتر لازم است.',
-                $total < 1 || $open < 0 || $initial !== ($terms ? 0 : $total) => 'مبلغ فاکتور و دریافت‌های ثبت‌شده نیاز به بررسی دارند.',
-                $terms && (! $j->party_id || $j->party_id !== $s->party_id || $j->debit !== $total || $j->code !== PartyLedgerReport::ROLES['customer'][0]) => 'تفصیلی مشتری یا مبلغ سند با فاکتور هم‌خوانی ندارد.',
+                $returned !== $posted => 'این فروش مرجوعی دارد. تطبیق سند اصلاحی با دفتر لازم است.',
+                $gross < 1 || $total < 0 || $open < 0 || $initial !== ($terms ? 0 : $gross) => 'مبلغ فاکتور و دریافت‌های ثبت‌شده نیاز به بررسی دارند.',
+                $terms && (! $j->party_id || $j->party_id !== $s->party_id || $j->debit !== $gross || $j->code !== PartyLedgerReport::ROLES['customer'][0]) => 'تفصیلی مشتری یا مبلغ سند با فاکتور هم‌خوانی ندارد.',
                 $terms && $j->archived_at && $open > 0 => 'طرف‌حساب فاکتور بایگانی شده است.',
                 default => null,
             };
             if ($forWrite) {
                 if ($terms && ! $reason) {
-                    $rows[$id] = compact('total', 'open') + ['sale_id' => $id, 'party_id' => $j->party_id,
+                    $rows[$id] = ['total' => $gross, 'open' => $open, 'sale_id' => $id, 'party_id' => $j->party_id,
                         'date' => $j->document_date, 'number' => $s->invoice_number, 'journal_id' => $j->id];
                 }
 
@@ -139,7 +142,7 @@ final class CollectionDirectory
             };
             $eligible = $terms && ! $reason && $open > 0;
             $open = $reason === null ? $open : 0;
-            $rows[$id] = compact('id', 'total', 'initial', 'returned', 'received', 'cheques', 'cleared', 'open', 'status', 'eligible', 'reason') + [
+            $rows[$id] = compact('id', 'total', 'gross', 'initial', 'returned', 'received', 'cheques', 'cleared', 'open', 'status', 'eligible', 'reason') + [
                 'invoice' => $s->invoice_number, 'date' => Ledger::jalali($j->document_date),
                 'age' => (int) max(0, CarbonImmutable::parse($j->document_date, 'Asia/Tehran')->diffInDays($today, false)),
                 'customerId' => $s->customer_id, 'customer' => $s->customer_name ?? 'مشتری گذری',

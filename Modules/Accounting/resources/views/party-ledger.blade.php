@@ -25,6 +25,9 @@
         </div>
         @if($period)
             <div class="pal-actions">
+                @if((!$statement || $side==='customer') && \Modules\Accounting\Support\CollectionAccess::visible())
+                    <a class="pal-button pal-collections" href="{{ route('panel.accounting.collections',['year'=>$period->id,'party'=>$statement['party']->id ?? null]) }}"><i data-lucide="wallet" aria-hidden="true"></i>مطالبات و تسویه فروش</a>
+                @endif
                 @if($statement && !$statement['party']->archived_at && !$period->closed_at && auth()->user()->can('accounting-treasury.view') && auth()->user()->can('accounting-treasury.manage') && auth()->user()->can('accounting.manage'))
                     <a class="pal-button" href="{{ route('panel.accounting.treasury',['year'=>$period->id,'person'=>$statement['party']->id,'action'=>$side==='customer'?'receipt':'payment']) }}"><i data-lucide="wallet" aria-hidden="true"></i>{{ $side==='customer'?'ثبت دریافت':'ثبت پرداخت' }}</a>
                 @endif

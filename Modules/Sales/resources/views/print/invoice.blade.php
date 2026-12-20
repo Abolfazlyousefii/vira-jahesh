@@ -2,7 +2,7 @@
     <section class="vp-meta" aria-label="مشخصات فاکتور">
         <p><strong>مشتری:</strong> {{ $sale->customer_name }}</p><p><strong>ثبت‌کننده:</strong> {{ $sale->issuer?->name ?? 'کاربر حذف‌شده' }}</p>
         <p><strong>فروشنده زمان صدور:</strong> {{ $sale->issuance_seller_name }}</p><p><strong>مسئول جاری:</strong> {{ $sale->assignedEmployee?->name ?? 'بدون مسئول' }}</p>
-        <p><strong>وضعیت:</strong> {{ $sale->payment_status }}</p><p><strong>دریافت:</strong> {{ $sale->payment_label }}</p>
+        <p><strong>وضعیت:</strong> {{ $sale->payment_status }}</p><p><strong>روش پرداخت:</strong> {{ $sale->payment_label }}</p>
     </section>
     <div class="vp-scroll"><table><thead><tr><th scope="col" class="vp-row-number">ردیف</th><th scope="col">شرح کالا / کد</th><th scope="col">تعداد</th><th scope="col">فی ـ تومان</th><th scope="col">جمع ـ تومان</th></tr></thead><tbody>
         @foreach($sale->items as $line)<tr><td class="vp-row-number">{{ $loop->iteration }}</td><td>{{ $line->name }}<small><bdi>{{ $line->sku }}</bdi>@if($line->returned_quantity) · مرجوع‌شده: {{ $line->returned_quantity }}@endif</small></td><td>{{ $line->quantity }}</td><td><bdi class="vp-amount">{{ number_format($line->unit_price_toman) }}</bdi></td><td><bdi class="vp-amount">{{ number_format($line->unit_price_toman * $line->quantity) }}</bdi></td></tr>@endforeach
@@ -10,7 +10,7 @@
     <section class="vp-totals" aria-label="جمع مبالغ به تومان">
         <p><span>مبلغ کل</span><strong><bdi>{{ number_format($sale->total_toman) }}</bdi> تومان</strong></p>
         <p><span>دریافت‌شدهٔ اولیه</span><span><bdi>{{ number_format($sale->received_toman) }}</bdi> تومان</span></p>
-        <p><span>ماندهٔ پرداخت</span><strong><bdi>{{ number_format($sale->balance_toman) }}</bdi> تومان</strong></p>
+        <p><span>ماندهٔ زمان صدور</span><strong><bdi>{{ number_format($sale->balance_toman) }}</bdi> تومان</strong></p>
         @php
             $refunds = $sale->items->flatMap->returns->sum('refund_toman');
         @endphp

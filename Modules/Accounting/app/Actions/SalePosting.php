@@ -69,7 +69,8 @@ final class SalePosting
             Treasury::access(true);
         }
         $card = $source['method'] === 'card';
-        $date = now('Asia/Tehran')->toDateString();
+        $pos = $source['source'] === 'pos';
+        $date = $pos ? $source['date'] : now('Asia/Tehran')->toDateString();
         $jalali = Ledger::jalali($date);
         $amount = $source['amount'];
         $party = $source['party'];
@@ -101,7 +102,7 @@ final class SalePosting
         if ($paid) {
             self::ensure($accounts->has($codes[$cashKey]) && $this->rules->validSalesAccount($cashKey, $codes[$cashKey]), 'معین دریافت وجه با روش پرداخت سازگار نیست.');
         }
-        $label = $rule->prefix.'فروش '.match ($source['method']) {
+        $label = $rule->prefix.($pos ? 'فروش صندوق ' : 'فروش ').match ($source['method']) {
             'terms' => 'شرایطی','cash' => 'نقدی','card' => 'کارت‌خوان'
         };
         $rows = [];

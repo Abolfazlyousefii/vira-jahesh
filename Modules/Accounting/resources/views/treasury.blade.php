@@ -18,6 +18,9 @@
             </div>
         </div>
         <div class="tr-actions">
+            @if($list && \Modules\Accounting\Support\CollectionAccess::visible())
+                <a class="tr-btn" href="{{ route('panel.accounting.collections',['year'=>$period?->id]) }}"><i data-lucide="receipt-text" aria-hidden="true"></i>تسویه فروش</a>
+            @endif
             @if($list && auth()->user()->can('accounting-cheques.view'))
                 <a class="tr-btn" href="{{ route('panel.accounting.cheques') }}"><i data-lucide="book-open-text"></i>دفتر چک</a>
             @endif

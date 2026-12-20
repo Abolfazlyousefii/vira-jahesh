@@ -1,0 +1,426 @@
+@import './purchases.css';
+#collections-app {
+    #modal-title:focus {
+        outline: none;
+    }
+    .tools a.btn {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+    }
+    .tools a.btn:hover {
+        background: var(--frame);
+    }
+    .sources bdi {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .tabs {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+    .pos-tab {
+        margin-inline-start: auto;
+    }
+    .tab {
+        padding-inline: 3px;
+    }
+    .metric-txt {
+        text-align: start;
+    }
+    .metric-count {
+        white-space: nowrap;
+    }
+    .metric strong {
+        font-size: clamp(16px, 1.35vw, 22px);
+    }
+    .metric {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+    .row-tools,
+    .pair,
+    .sources,
+    #totals,
+    .summary,
+    .pay-line,
+    .modalbody,
+    .party-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .row-tools {
+        justify-content: flex-end;
+    }
+    .row-tools .btn {
+        min-height: 36px;
+        padding: 5px 11px;
+    }
+    .row-tools .square {
+        width: 36px;
+        padding: 0;
+    }
+    .pair,
+    .party-option {
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+    .pair h3 small,
+    h3 small {
+        display: inline;
+    }
+    .modalbody,
+    .pay-line {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .modalbody .finder {
+        max-width: none;
+        flex: none;
+    }
+    .modalbody .grid {
+        padding: 0;
+        gap: 10px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .modalbody .fields {
+        grid-template-columns: 1fr 1fr 1.35fr;
+    }
+    .grid > label:not(.tick) {
+        display: grid;
+        min-width: 0;
+        gap: 6px;
+        color: var(--ink);
+        font-size: 13px;
+    }
+    .pay-line {
+        padding: 13px;
+        background: #f6fafb;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+    }
+    .pay-line + .pay-line,
+    .party-option + .party-option {
+        margin-top: 10px;
+    }
+    .pay-line .pay-top {
+        grid-template-columns: 1fr 1fr auto;
+        align-items: end;
+    }
+    .pay-top label:first-child:nth-last-child(2) + label {
+        grid-column: 2/-1;
+    }
+    .pay-line .square {
+        color: var(--rose);
+    }
+    .pay-line .full,
+    .grid .notice {
+        grid-column: 1/-1;
+    }
+    .split-rows {
+        max-height: 300px;
+        overflow: auto;
+        scroll-padding-block: 50px 12px;
+    }
+    .split-rows th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+    .split-rows .tick {
+        flex-wrap: wrap;
+    }
+    .split-rows input[data-part] {
+        max-width: 180px;
+    }
+    .split-rows tr:has(:checked) {
+        background: #f0faf8;
+    }
+    .party-option {
+        width: 100%;
+        text-align: start;
+        white-space: normal;
+    }
+    .party-option b {
+        margin-inline-start: auto;
+    }
+    .summary,
+    .sources {
+        border: 1px solid var(--line);
+        background: #f6fafb;
+        border-radius: 10px;
+        padding: 14px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .summary > div {
+        flex: 1;
+        min-width: 90px;
+        overflow-wrap: anywhere;
+    }
+    .summary > div:last-child {
+        color: var(--teal);
+    }
+    .sources,
+    .notice,
+    .pair {
+        overflow-wrap: anywhere;
+    }
+    .sources {
+        font-size: 13px;
+        gap: 10px 24px;
+    }
+    #totals {
+        flex-wrap: wrap;
+        margin-inline-end: auto;
+        gap: 6px 16px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+    #totals b {
+        font-size: 14px;
+        color: var(--ink);
+    }
+    #totals .diff,
+    #totals .diff b {
+        color: var(--rose);
+    }
+    .bar h2 {
+        flex: 1;
+        overflow-wrap: anywhere;
+    }
+    .warning,
+    #error {
+        background: #fff1e0;
+        color: #8f4b00;
+        padding: 12px 14px;
+        border-radius: 8px;
+    }
+    #error {
+        background: #fef0f3;
+        color: #932d44;
+    }
+    .tick input[type='checkbox'] {
+        flex-shrink: 0;
+    }
+    .end .btn.primary {
+        margin-inline-start: auto;
+    }
+    dialog {
+        margin: auto;
+        scroll-padding-block: 78px 92px;
+    }
+    dialog .end {
+        top: auto;
+    }
+    dialog [data-field='amount'],
+    dialog [data-part] {
+        font-weight: 700;
+    }
+    dialog .modalbody .notice {
+        margin: 0;
+    }
+    dialog .btn.link {
+        padding: 6px;
+    }
+    .empty {
+        color: var(--muted);
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+    }
+    footer {
+        margin: 14px 0;
+        align-items: flex-start;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.9;
+        display: flex;
+        gap: 7px;
+    }
+    footer svg {
+        margin-top: 3px;
+    }
+    .violet {
+        background: #f0edfc;
+        color: #6942a1;
+    }
+}
+@media (min-width: 761px) and (max-width: 1300px) {
+    #jstudio #collections-app #results :is(th, td) {
+        font-size: 12px;
+        padding: 12px 6px;
+    }
+    #collections-app #results .avatar,
+    #collections-app .metric-count {
+        display: none;
+    }
+    #collections-app .row-tools {
+        gap: 2px;
+    }
+    #collections-app .tab {
+        font-size: 12px;
+        padding-inline: 0;
+    }
+    #collections-app .tabs {
+        gap: 0 12px;
+    }
+    #collections-app .row-tools .secondary {
+        padding-inline: 6px;
+    }
+}
+@media (max-width: 760px), (min-width: 921px) and (max-width: 985px) {
+    #collections-app {
+        .pos-tab {
+            margin-inline-start: 0;
+        }
+        .tabs {
+            padding-inline: 12px;
+            column-gap: 13px;
+        }
+        .tab {
+            min-height: 44px;
+            font-size: 12px;
+            gap: 4px;
+            padding-inline: 0;
+        }
+        .tab span {
+            min-width: 18px;
+        }
+        .responsive td:last-child:before,
+        .responsive td[data-label='وضعیت']:before {
+            display: none;
+        }
+        .responsive td:not([data-label='عملیات']):last-child:before {
+            display: block;
+        }
+        #results .responsive td:nth-child(2) {
+            text-align: end;
+        }
+        #results .responsive td:first-child:before,
+        #results .responsive td:nth-child(2):before {
+            display: none;
+        }
+        #results .responsive td:first-child {
+            grid-column: auto;
+        }
+        #results .responsive td[data-label='عملیات'] {
+            justify-self: end;
+        }
+        #results .responsive td[data-label='عملیات'] .btn {
+            min-height: 44px;
+        }
+        #results .responsive .avatar {
+            display: none;
+        }
+        .split-rows .responsive td:first-child {
+            grid-column: 1/-1;
+        }
+        .split-rows .responsive td:first-child:before {
+            display: none;
+        }
+        .split-rows .responsive tr {
+            gap: 4px 12px;
+        }
+        .split-rows .tick {
+            min-height: 35px;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .heading .tools .btn {
+            padding-inline: 7px;
+        }
+        .modalbody .fields {
+            grid-template-columns: 1fr 1fr;
+        }
+        .fields label:last-child {
+            grid-column: 1/-1;
+        }
+        .modalbody,
+        .pay-line {
+            gap: 10px;
+        }
+        .modalbody {
+            padding: 12px;
+        }
+        .bar.end {
+            gap: 6px;
+            padding: 10px 12px;
+        }
+        .bar.end .btn {
+            padding: 6px 9px;
+        }
+        dialog {
+            scroll-padding-bottom: 148px;
+        }
+        .listfoot {
+            flex-wrap: wrap;
+        }
+        #totals {
+            width: 100%;
+            justify-content: space-between;
+            gap: 4px;
+        }
+        #totals b {
+            display: block;
+        }
+    }
+}
+@media (max-width: 460px) {
+    #collections-app {
+        .pay-line .pay-top {
+            grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .pay-top label:nth-child(2) {
+            grid-column: 1/-1 !important;
+        }
+        .pay-line .square {
+            grid-row: 1;
+            grid-column: 2;
+        }
+        .pay-line .pay-extra {
+            grid-template-columns: 1fr;
+        }
+        .modalbody .grid select {
+            max-width: 100%;
+        }
+        .pay-line .pay-top label:only-of-type,
+        .pay-line .pay-top label:first-child:nth-last-child(2) {
+            grid-column: 1/-1;
+        }
+        .pay-line .tick {
+            font-size: 12px;
+        }
+        .modalbody .pair .btn {
+            min-height: 42px;
+        }
+        .summary > div {
+            min-width: 0;
+        }
+        .modalbody .grid label {
+            overflow-wrap: anywhere;
+        }
+        .metric strong {
+            font-size: 15px;
+        }
+        .bar.end .btn {
+            font-size: 12px;
+        }
+    }
+}
+@media (max-width: 355px) {
+    #collections-app .heading .tools .btn {
+        font-size: 12px;
+        padding-inline: 5px;
+    }
+    #collections-app .modalbody .fields {
+        grid-template-columns: 1fr;
+    }
+    #collections-app .heading .tools .btn:not(.primary) svg {
+        display: none;
+    }
+}

@@ -155,6 +155,7 @@ final class ChequeBook
     {
         ExpenseSettlement::onCheque($ch);
         PurchaseSettlement::syncCheque($ch);
+        CollectionSources::syncCheque($ch);
         DB::table('accounting_cheque_events')->insert(['cheque_id' => $ch->id, 'operation' => $op, 'user_id' => auth()->id(), 'state' => $ch->state,
             'date' => $ch->last_date, 'token' => $token, 'fingerprint' => $fingerprint, 'holder' => $holder, 'note' => $note, 'reference' => $reference, 'journal_id' => $journalId,
             'prior' => $prior ? json_encode($prior, JSON_THROW_ON_ERROR) : null, 'created_at' => now()]);

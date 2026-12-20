@@ -66,6 +66,7 @@ class InvoiceDetail extends SalesPage
 
         return view('sales::livewire.invoice-detail', [
             'saleJournal' => InvoiceAccounting::journal($sale->id),
+            'settlement' => InvoiceAccounting::settlements([$sale->id])[$sale->id] ?? null,
             'selectedSale' => $sale,
             'fulfillmentStatus' => $tracking ? (FulfillInvoice::LABELS[$sale->fulfillmentOrder?->status] ?? null) : null,
             'fulfillmentHistory' => app(InvoiceFulfillmentHistory::class)->entries($sale, $tracking),

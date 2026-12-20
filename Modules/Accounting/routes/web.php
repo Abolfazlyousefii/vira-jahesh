@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Accounting\Http\Controllers\AccountLedgerOutputController;
+use Modules\Accounting\Http\Controllers\CollectionController;
 use Modules\Accounting\Http\Controllers\ExpenseProofController;
 use Modules\Accounting\Http\Controllers\JournalEvidenceController;
 use Modules\Accounting\Http\Controllers\JournalOutputController;
@@ -31,6 +32,12 @@ Route::middleware(['web', 'auth', 'can:panel.access', 'module.active:Accounting'
         Route::middleware(['module.active:Inventory', 'module.active:Sales', 'can:inventory.view', 'can:sales.view', 'can:accounting-valuation.view'])->group(function (): void {
             Route::get('/valuation', [ValuationController::class, 'index'])->name('.valuation');
             Route::post('/valuation', [ValuationController::class, 'save'])->name('.valuation.save');
+        });
+        Route::middleware(['module.active:Sales', 'can:sales.view', 'can:accounting-collections.view'])->prefix('collections')->name('.collections')->group(function (): void {
+            Route::get('/', [CollectionController::class, 'index']);
+            Route::get('/sources/{party}', [CollectionController::class, 'sources'])->whereNumber('party')->name('.sources');
+            Route::get('/output/{format}', [CollectionController::class, 'output'])->whereIn('format', ['print', 'xlsx'])->name('.output');
+            Route::post('/', [CollectionController::class, 'save'])->name('.save');
         });
         Route::get('/rules', PostingRulesPage::class)->middleware('can:accounting-settings.manage')->name('.rules');
         Route::get('/cheques', ChequesPage::class)->middleware('can:accounting-cheques.view')->name('.cheques');

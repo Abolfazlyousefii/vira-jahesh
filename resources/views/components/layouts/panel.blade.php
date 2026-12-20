@@ -49,7 +49,7 @@
         ['key' => 'finance', 'title' => 'مالی', 'icon' => 'wallet-cards', 'items' => [
             $link('Accounting', 'accounting.view', 'panel.accounting', 'دفتر حسابداری', 'calculator') + ['matches' => ['panel.accounting']],
             $link('Accounting', 'accounting.view', 'panel.accounting.journals', 'اسناد حسابداری', 'files') + ['matches' => ['panel.accounting.journals', 'panel.accounting.create', 'panel.accounting.journal']],
-            $link('Accounting', 'accounting.view', 'panel.accounting.parties', 'گردش حساب اشخاص', 'book-open-text'),
+            $link('Accounting', 'accounting.view', 'panel.accounting.parties', 'گردش حساب اشخاص', 'book-open-text') + ['matches' => ['panel.accounting.parties*', 'panel.accounting.collections*']],
             ...($user->can('accounting.view') ? [
                 $link('Accounting', 'accounting-treasury.view', 'panel.accounting.treasury', 'خزانه‌داری', 'wallet'),
                 $link('Accounting', 'accounting-cheques.view', 'panel.accounting.cheques', 'چک‌های حسابداری', 'book-open-text'),

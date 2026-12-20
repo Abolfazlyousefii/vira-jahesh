@@ -62,6 +62,7 @@ final class Ledger
             $this->require(! $this->journals($id)->where('status', 'posted')->exists(), 'closingReason', 'برای سال دارای سند قطعی، ابتدا عملیات پایان سال را انجام دهید.');
             $this->require(! DB::table('accounting_vouchers')->where('year_id', $id)->whereNull('journal_id')->whereNull('cancel_reason')->exists(), 'closingReason', 'ابتدا پیش‌نویس‌های خزانه را تعیین تکلیف کنید.');
             $this->require(! PurchaseBook::hasDrafts($id), 'closingReason', 'ابتدا پیش‌نویس فاکتورهای خرید را تعیین تکلیف کنید.');
+            $this->require(! PosPosting::hasPending($id), 'closingReason', 'ابتدا سند فروش‌های صندوق این دوره را ثبت کنید.');
             $this->require(! ExpenseBook::hasOpenExpenses($id), 'closingReason', 'ابتدا هزینه‌های باز سال را تعیین تکلیف کنید.');
             $this->require(! $this->journals($id)->where('status', 'draft')->exists(), 'closingReason', 'ابتدا تکلیف پیش‌نویس‌های این سال مالی را مشخص کنید.');
             DB::table('accounting_years')->where('id', $id)->update([
@@ -322,6 +323,8 @@ final class Ledger
             } elseif ($original->treasury_kind === 'payment') {
                 ExpenseSettlement::onReversal($id);
                 PurchaseSettlement::releaseVoucher($id);
+            } elseif ($original->treasury_kind === 'receipt') {
+                CollectionSources::reverseReceipt($id, $date);
             }
 
             return $document;

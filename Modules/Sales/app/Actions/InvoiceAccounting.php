@@ -5,6 +5,7 @@ namespace Modules\Sales\Actions;
 use App\Support\ModuleAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Modules\Accounting\Actions\CollectionDirectory;
 use Modules\Accounting\Actions\SalePosting;
 use Modules\Customers\Models\Customer;
 use Modules\Sales\Models\Proforma;
@@ -27,6 +28,30 @@ final class InvoiceAccounting
     public static function journal(?int $id): ?object
     {
         return $id && app(ModuleAccess::class)->available('Accounting') ? SalePosting::linked($id) : null;
+    }
+
+    /** Optional live position; disabling new postings must not hide previously posted invoices. */
+    public static function settlements(array $saleIds): array
+    {
+        if (! $saleIds || ! app(ModuleAccess::class)->available('Accounting')) {
+            return [];
+        }
+
+        $rows = app(CollectionDirectory::class)->summaries($saleIds);
+        foreach ($rows as $id => $row) {
+            [$label, $tone] = match ($row['status']) {
+                'open' => ['در انتظار دریافت', 'warning'],
+                'partial' => ['تسویهٔ جزئی', 'info'],
+                'cheque' => ['در انتظار وصول چک', 'info'],
+                'paid' => ['تسویه‌شده', 'success'],
+                default => ['نیازمند بررسی', 'warning'],
+            };
+            $rows[$id] += compact('label', 'tone') + [
+                'url' => route('panel.accounting.collections', ['year' => $row['year'], 'sale' => $id]),
+            ];
+        }
+
+        return $rows;
     }
 
     public static function options(Proforma|Sale|null $source): ?array

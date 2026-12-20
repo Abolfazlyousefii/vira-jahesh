@@ -2,11 +2,13 @@
 
 namespace Modules\Sales\Actions;
 
+use App\Support\ModuleAccess;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Modules\Accounting\Actions\PosPosting;
 use Modules\Catalog\Actions\ProductDirectory;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Customers\Actions\CustomerDirectory;
@@ -67,6 +69,9 @@ final class RecordSale
                     }
                 }
                 $sale->update(['total_toman' => $total, 'received_toman' => $paymentMethod === 'terms' ? 0 : $total]);
+                if ($channel === 'pos' && app(ModuleAccess::class)->available('Accounting')) {
+                    PosPosting::enqueue($sale);
+                }
                 if ($queueForFulfillment) {
                     app(FulfillInvoice::class)->register($sale, $fulfillmentLines);
                 }

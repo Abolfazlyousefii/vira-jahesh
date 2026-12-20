@@ -116,7 +116,9 @@ class SalesDashboardTest extends TestCase
         }
         $page->set('view', 'products')->call('drill', 'category', 'بدون گروه')->assertSet('category', 'بدون گروه')->call('drill', 'product', 'p'.$sale->items()->first()->product_id)->assertHasNoErrors();
         $page->call('drill', 'variant', (string) $sale->items()->first()->product_id)->call('showInvoice', $sale->id)->assertSee('فاکتور '.$sale->invoice_number)->call('backToDetails')->assertSet('invoiceId', null);
-        $page->set('view', 'payments')->set('paymentTab', 'cheques')->assertSee('منبع چک هنوز فعال نیست.');
+        $page->set('view', 'payments')->set('paymentTab', 'cheques')
+            ->assertSee('ماندهٔ اولیهٔ فاکتورها')->assertSee('چک‌ها در گزارش صدور نیستند.')
+            ->assertDontSee('منبع چک هنوز فعال نیست.')->assertDontSee('در نسخه فعلی ثبت نمی‌شوند');
     }
 
     public function test_csv_uses_all_rows_and_preserves_codes_and_formula_safety(): void
@@ -246,6 +248,7 @@ class SalesDashboardTest extends TestCase
         $this->fixture();
         $query = 'from=1405/09/20&to=1405/09/20&channel=all&warehouse=&seller=&team=&view=overview&query=&sort=sales&direction=desc&category=&product=&paymentTab=receipts&method=all&unit=';
         $this->get('/panel/reports/dashboard/export?'.$query)->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-        $this->get('/panel/reports/dashboard/print?'.$query)->assertOk()->assertSee('داشبورد فروش');
+        $this->get('/panel/reports/dashboard/print?'.$query)->assertOk()->assertSee('داشبورد فروش')
+            ->assertSee('هنگام صدور فاکتور')->assertDontSee('منبع فعال ندارند');
     }
 }

@@ -1,17 +1,23 @@
 <div class="commerce-surface v-workspace v-unified-workspace vi-detail vi-detail-v2" x-data="{ returnOrigin: null }" @invoice-return-open.window="$refs.returnDialog.showModal()" @invoice-return-close.window="$refs.returnDialog.close()">
+    @php($current = $settlement && $settlement['status'] !== 'review' && $selectedSale->payment_method === 'terms')
     <header class="vi-document-head">
-        <div><a class="vi-back" href="{{ route($backRoute) }}"><i data-lucide="arrow-right"></i> {{ $backRoute === 'panel.sales.proformas' ? 'بازگشت به پیش‌فاکتورها' : 'بازگشت به فاکتورها' }}</a><div class="vi-title-row"><h1 tabindex="-1" x-ref="invoiceTitle">فاکتور <bdi>{{ $selectedSale->invoice_number }}</bdi></h1><x-commerce.badge :tone="$selectedSale->balance_toman > 0 ? 'warning' : 'success'" icon="check-circle-2">{{ $selectedSale->payment_status }}</x-commerce.badge></div><p>{{ \Morilog\Jalali\Jalalian::fromCarbon($selectedSale->created_at->timezone('Asia/Tehran'))->format('Y/m/d · H:i') }} <span>·</span> {{ $selectedSale->channel === 'pos' ? 'صندوق حضوری' : 'فروش مستقیم' }}</p></div>
+        <div><a class="vi-back" href="{{ route($backRoute) }}"><i data-lucide="arrow-right"></i> {{ $backRoute === 'panel.sales.proformas' ? 'بازگشت به پیش‌فاکتورها' : 'بازگشت به فاکتورها' }}</a><div class="vi-title-row"><h1 tabindex="-1" x-ref="invoiceTitle">فاکتور <bdi>{{ $selectedSale->invoice_number }}</bdi></h1><x-commerce.badge :tone="$settlement['tone'] ?? ($selectedSale->balance_toman > 0 ? 'warning' : 'success')" :icon="($settlement['tone'] ?? '') === 'success' ? 'check-circle-2' : 'receipt-text'">{{ $settlement['label'] ?? $selectedSale->payment_status }}</x-commerce.badge></div><p>{{ \Morilog\Jalali\Jalalian::fromCarbon($selectedSale->created_at->timezone('Asia/Tehran'))->format('Y/m/d · H:i') }} <span>·</span> {{ $selectedSale->channel === 'pos' ? 'صندوق حضوری' : 'فروش مستقیم' }}</p></div>
         <a class="s-btn vi-print" href="{{ route('panel.sales.print', $selectedSale->id) }}" target="_blank" rel="noopener"><i data-lucide="printer"></i> چاپ فاکتور</a>
     </header>
     <x-workspace.feedback :notice="$notice" />
     <section class="vi-financial-summary" aria-label="خلاصه مالی فاکتور">
         <div class="vi-metric vi-metric-blue"><span class="vi-metric-icon"><i data-lucide="receipt-text"></i></span><div><h2>مبلغ کل فاکتور</h2><strong>{{ number_format($selectedSale->total_toman) }} <small>تومان</small></strong></div></div>
-        <div class="vi-metric vi-metric-green"><span class="vi-metric-icon"><i data-lucide="wallet"></i></span><div><h2>دریافت‌شدهٔ اولیه</h2><strong>{{ number_format($selectedSale->received_toman) }} <small>تومان</small></strong><p>{{ $selectedSale->payment_label }}</p></div></div>
-        <div class="vi-metric vi-metric-neutral"><span class="vi-metric-icon"><i data-lucide="check-circle-2"></i></span><div><h2>ماندهٔ پرداخت</h2><strong>{{ number_format($selectedSale->balance_toman) }} <small>تومان</small></strong><p>{{ $selectedSale->balance_toman ? 'در انتظار وصول' : 'تسویه‌شده' }}</p></div></div>
+        <div class="vi-metric vi-metric-green"><span class="vi-metric-icon"><i data-lucide="wallet"></i></span><div><h2>{{ $current ? 'وصول‌شده' : 'دریافت‌شدهٔ اولیه' }}</h2><strong>{{ number_format($current ? $settlement['received'] : $selectedSale->received_toman) }} <small>تومان</small></strong><p>@if($current)هنگام صدور {{ number_format($selectedSale->received_toman) }} تومان@else{{ $selectedSale->payment_label }}@endif</p></div></div>
+        <div class="vi-metric vi-metric-neutral"><span class="vi-metric-icon"><i data-lucide="check-circle-2"></i></span><div><h2>{{ $current ? 'ماندهٔ قابل دریافت' : 'ماندهٔ پرداخت هنگام صدور' }}</h2><strong>{{ number_format($current ? $settlement['open'] : $selectedSale->balance_toman) }} <small>تومان</small></strong><p>@if($current && $settlement['cheques'])چک در جریان {{ number_format($settlement['cheques']) }} تومان@else{{ $settlement['label'] ?? 'بر اساس ثبت اولیه' }}@endif</p></div></div>
     </section>
     <section class="vi-information" aria-label="اطلاعات ثبت فاکتور">
         @if($saleJournal)
             <div><span class="vi-info-label">سند فروش · قطعی</span><a href="{{ route('panel.accounting.journal',$saleJournal->id) }}"><bdi>{{ str_pad((string)$saleJournal->number,5,'0',STR_PAD_LEFT) }}</bdi><i data-lucide="arrow-left"></i></a></div>
+        @endif
+        @if($settlement)
+            <div><span class="vi-info-label">تسویهٔ فروش</span><a href="{{ $settlement['url'] }}">سوابق دریافت <i data-lucide="arrow-left" aria-hidden="true"></i></a>
+                @if($current)<small>مانده هنگام صدور {{ number_format($selectedSale->balance_toman) }} تومان</small>@endif
+            </div>
         @endif
         @if($fulfillmentStatus)<div><span class="vi-info-label">گردش تحویل</span><strong>{{ $fulfillmentStatus }}</strong></div>@endif
         @if($canOpenProforma)<div><span class="vi-info-label">پیش‌فاکتور مبنا</span><a href="{{ route('panel.sales.proformas', ['document' => $selectedSale->proforma->id]) }}"><bdi>{{ $selectedSale->proforma->number }}</bdi> <i data-lucide="arrow-left" aria-hidden="true"></i></a></div>@endif

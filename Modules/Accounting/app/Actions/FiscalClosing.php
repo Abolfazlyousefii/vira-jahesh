@@ -74,6 +74,9 @@ final class FiscalClosing
         if (PurchaseBook::hasDrafts($yearId)) {
             $blocks['purchases'] = 'پیش‌نویس فاکتورهای خرید را قطعی یا لغو کنید.';
         }
+        if (PosPosting::hasPending($yearId)) {
+            $blocks['pos'] = 'ابتدا فروش‌های صندوق در انتظار بررسی مالی را در بخش وصول مطالبات ثبت کنید.';
+        }
         $valuation = ValuationPosting::closingCheck($year, $lock);
         $valuationWarning = $valuation['warning'];
         if ($valuation['block']) {

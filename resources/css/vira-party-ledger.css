@@ -34,6 +34,8 @@
     min-width: 0;
 }
 .v4-app .pal-identity { gap: 11px; }
+.v4-app .pal-hero:has(.pal-collections), .v4-app .pal-actions:has(.pal-collections) { flex-wrap: wrap; }
+.v4-app .pal-actions:has(.pal-collections) { justify-content: flex-end; }
 .v4-app .pal-hero h1 { font-size: clamp(18px, 1.65vw, 24px); line-height: 1.45; font-weight: 700; overflow-wrap: anywhere; }
 .v4-app .pal-hero p { margin-block-start: 2px; color: var(--pal-muted); font-size: 12px; font-weight: 400; }
 .v4-app .pal-heading-mark, .v4-app .pal-tile-icon, .v4-app .pal-avatar {
@@ -178,6 +180,8 @@
     .v4-app .pal-heading-mark { width: 38px; height: 38px; }
     .v4-app .pal-hero > .pal-actions { width: 100%; }
     .v4-app .pal-hero > .pal-actions .pal-button { flex: 1; }
+    .v4-app .pal-hero > .pal-actions .pal-collections { flex-basis: 100%; }
+    .v4-app .pal-hero > .pal-actions:has(.pal-collections) .pal-button { white-space: normal; text-align: center; padding-inline: 8px; }
     .v4-app .pal :is(.pal-button, select, .pal-search input) { min-height: 44px; }
     .v4-app .pal-period { flex-wrap: wrap; }
     .v4-app .pal-tiles { gap: 6px; margin-block: 10px; }

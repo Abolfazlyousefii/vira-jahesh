@@ -131,7 +131,7 @@ class Sale extends Model
     public function getPaymentLabelAttribute(): string
     {
         return match ($this->payment_method) {
-            'terms' => 'شرایطی · بدون دریافت وجه', 'card' => 'کارت‌خوان · ثبت دستی', default => 'دریافت نقدی'
+            'terms' => 'شرایطی · بدون دریافت اولیه', 'card' => 'کارت‌خوان · ثبت دستی', default => 'دریافت نقدی'
         };
     }
 

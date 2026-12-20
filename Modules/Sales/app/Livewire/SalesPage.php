@@ -12,6 +12,7 @@ use Modules\Core\Livewire\WorkspacePage;
 use Modules\Core\Support\WorkspaceAccess;
 use Modules\Customers\Actions\CustomerDirectory;
 use Modules\Inventory\Actions\StockLedger;
+use Modules\Sales\Actions\InvoiceAccounting;
 use Modules\Sales\Actions\InvoiceArchiveQuery;
 use Modules\Sales\Actions\RecordReturn;
 use Modules\Sales\Actions\RecordSale;
@@ -460,6 +461,10 @@ class SalesPage extends WorkspacePage
             'pos' => (clone $archive)->where('channel', 'pos')->count(),
         ];
 
+        $sales = app(InvoiceArchiveQuery::class)->order($archive, $this->invoiceSort)
+            ->with('issuer:id,name', 'assignedEmployee:id,name')->withSum('returns as refunded_toman', 'refund_toman')->withCount('items')->withExists(['items as has_returns' => fn ($items) => $items->where('returned_quantity', '>', 0)])
+            ->paginate($this->channel === 'pos' ? 12 : $this->invoiceLimit, ['*'], 'page', $this->channel === 'pos' ? null : 1);
+
         return view('sales::livewire.sales', [
             'isPos' => $this->channel === 'pos', 'canWrite' => $canWrite,
             'products' => $products,
@@ -481,9 +486,8 @@ class SalesPage extends WorkspacePage
             'invoiceSelectedCustomer' => $invoiceCustomerDirectory && $this->invoiceCustomerId !== ''
                 ? $invoiceCustomerDirectory->visible()->select('id', 'name', 'mobile')->find($this->invoiceCustomerId) : null,
             'invoiceSellers' => User::query()->select('id', 'name', 'is_active')->whereIn('id', $this->saleQuery()->select('user_id'))->orderBy('name')->get(),
-            'sales' => app(InvoiceArchiveQuery::class)->order($archive, $this->invoiceSort)
-                ->with('issuer:id,name', 'assignedEmployee:id,name')->withSum('returns as refunded_toman', 'refund_toman')->withCount('items')->withExists(['items as has_returns' => fn ($items) => $items->where('returned_quantity', '>', 0)])
-                ->paginate($this->channel === 'pos' ? 12 : $this->invoiceLimit, ['*'], 'page', $this->channel === 'pos' ? null : 1),
+            'sales' => $sales,
+            'settlements' => InvoiceAccounting::settlements($sales->getCollection()->modelKeys()),
             'selectedSale' => $this->selectedSaleId ? $this->saleQuery()->with('items.returns.user')->findOrFail($this->selectedSaleId) : null,
         ])->layoutData(['title' => $this->channel === 'pos' ? 'صندوق فروش' : 'فروش و فاکتورها']);
     }

@@ -20,15 +20,25 @@
             <th scope="col" aria-sort="{{ $invoiceOrder['column'] === 'amount' ? ($invoiceOrder['direction'] === 'asc' ? 'ascending' : 'descending') : 'none' }}">@include('sales::livewire.invoice-sort-button', ['column'=>'amount','label'=>'مبلغ و پرداخت'])<small>تومان</small></th><th scope="col">عملیات</th>
         </tr></thead><tbody>
             @foreach($sales as $sale)
+            @php($settlement = $settlements[$sale->id] ?? null)
+            @php($current = $settlement && $settlement['status'] !== 'review' && $sale->payment_method === 'terms')
             <tr wire:key="archive-invoice-{{ $sale->id }}">
                 <td data-label="شماره / تاریخ"><strong class="va-invoice-id"><span class="va-doc-mark"><i data-lucide="receipt-text"></i></span>@if($isPos)<button type="button" wire:click="selectSale({{ $sale->id }})">{{ $sale->invoice_number }}</button>@else<a href="{{ route('panel.sales.show', $sale->id) }}">{{ $sale->invoice_number }}</a>@endif</strong><small>{{ \Morilog\Jalali\Jalalian::fromCarbon($sale->created_at->timezone('Asia/Tehran'))->format('Y/m/d · H:i') }}</small></td>
                 <td data-label="مشتری"><strong>{{ $sale->customer_name }}</strong><small>{{ number_format($sale->items_count) }} ردیف کالا · {{ $sale->channel === 'pos' ? 'صندوق حضوری' : 'فروش مستقیم' }}</small></td>
                 <td data-label="ثبت‌کننده"><span class="va-seller">{{ $sale->issuer?->name ?? 'کاربر حذف‌شده' }}</span><small>فروشنده زمان صدور: {{ $sale->issuance_seller_name }}</small><small>{{ $sale->payment_label }}</small></td>
-                <td data-label="وضعیت"><x-commerce.badge :tone="$sale->balance_toman > 0 ? 'warning' : 'success'">{{ $sale->payment_status }}</x-commerce.badge>@if($sale->has_returns)<small class="va-returned">دارای مرجوعی</small>@else<small>بدون مرجوعی</small>@endif</td>
-                <td data-label="مبلغ و پرداخت" class="va-amount"><strong>{{ number_format($sale->total_toman) }}</strong><small class="va-received">دریافت: {{ number_format($sale->received_toman) }} <span>· مانده: {{ number_format($sale->balance_toman) }}</span></small>@if($sale->refunded_toman)<small class="va-returned-amount">بازپرداخت: {{ number_format($sale->refunded_toman) }}</small>@endif</td>
+                <td data-label="وضعیت"><x-commerce.badge :tone="$settlement['tone'] ?? ($sale->balance_toman > 0 ? 'warning' : 'success')">{{ $settlement['label'] ?? $sale->payment_status }}</x-commerce.badge>@if($sale->has_returns)<small class="va-returned">دارای مرجوعی</small>@else<small>بدون مرجوعی</small>@endif</td>
+                <td data-label="مبلغ و پرداخت" class="va-amount"><strong>{{ number_format($sale->total_toman) }}</strong>
+                    @if($current)
+                        <small class="va-received">وصول {{ number_format($settlement['received']) }} <span>· مانده {{ number_format($settlement['open']) }}</span></small>
+                        @if($settlement['cheques'])<small>چک در جریان {{ number_format($settlement['cheques']) }}</small>@endif
+                    @else
+                        <small class="va-received">دریافت اولیه {{ number_format($sale->received_toman) }} <span>· مانده {{ number_format($sale->balance_toman) }}</span></small>
+                    @endif
+                    @if($sale->refunded_toman)<small class="va-returned-amount">بازپرداخت: {{ number_format($sale->refunded_toman) }}</small>@endif</td>
                 <td class="va-actions" x-data="invoiceActions()">@if($isPos)<button type="button" class="s-btn va-view" wire:click="selectSale({{ $sale->id }})">مشاهده</button>@else<a class="s-btn va-view" href="{{ route('panel.sales.show', $sale->id) }}">مشاهده</a>@endif
                     <button type="button" class="s-btn va-more" @click="toggle($refs.menu, $el)" :aria-expanded="open" aria-label="عملیات فاکتور {{ $sale->invoice_number }}" aria-controls="invoice-actions-{{ $sale->id }}"><span aria-hidden="true">•••</span></button>
                     <div class="va-action-popover" popover="auto" id="invoice-actions-{{ $sale->id }}" x-ref="menu" @toggle="open = $event.newState === 'open'" aria-label="عملیات فاکتور {{ $sale->invoice_number }}">
+                        @if($settlement)<a href="{{ $settlement['url'] }}">سوابق دریافت</a>@endif
                         @if(auth()->user()->can('sales.view'))<a href="{{ route('panel.sales.show', $sale->id) }}">مشاهده فاکتور</a><a href="{{ route('panel.sales.print', $sale->id) }}" target="_blank" rel="noopener">چاپ فاکتور</a>@else<button type="button" wire:click="selectSale({{ $sale->id }})" @click="$refs.menu.hidePopover()">مشاهده فاکتور</button>@endif
                     </div>
                 </td>
